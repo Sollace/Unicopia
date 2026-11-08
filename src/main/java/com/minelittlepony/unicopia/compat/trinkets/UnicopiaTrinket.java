@@ -3,7 +3,6 @@ package com.minelittlepony.unicopia.compat.trinkets;
 import com.minelittlepony.unicopia.entity.ItemTracker;
 import com.minelittlepony.unicopia.entity.Living;
 import com.minelittlepony.unicopia.item.FriendshipBraceletItem;
-import com.minelittlepony.unicopia.item.WearableItem;
 import com.minelittlepony.unicopia.item.component.Issuer;
 
 import io.wispforest.accessories.api.attributes.AccessoryAttributeBuilder;
@@ -81,14 +80,11 @@ public class UnicopiaTrinket implements Accessory {
     @Override
     public void getDynamicModifiers(ItemStack stack, SlotReference slot, AccessoryAttributeBuilder builder) {
         Accessory.super.getDynamicModifiers(stack, slot, builder);
-
-        if (item instanceof WearableItem wearable) {
-            EquipmentSlot es = wearable.getSlotType(stack);
-            stack.get(DataComponentTypes.ATTRIBUTE_MODIFIERS).modifiers().forEach(entry -> {
-                if (entry.slot().matches(es)) {
-                    builder.addStackable(entry.attribute(), entry.modifier());
-                }
-            });
-        }
+        EquipmentSlot es = slot.entity().getPreferredEquipmentSlot(stack);
+        stack.get(DataComponentTypes.ATTRIBUTE_MODIFIERS).modifiers().forEach(entry -> {
+            if (entry.slot().matches(es)) {
+                builder.addStackable(entry.attribute(), entry.modifier());
+            }
+        });
     }
 }

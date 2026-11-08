@@ -11,7 +11,6 @@ import com.minelittlepony.unicopia.client.render.BraceletFeatureRenderer;
 import com.minelittlepony.unicopia.client.render.BraceletFeatureRenderer.BraceletModel;
 import com.minelittlepony.unicopia.client.render.entity.state.CasterState;
 import com.minelittlepony.unicopia.compat.trinkets.SlotKey;
-import com.minelittlepony.unicopia.compat.trinkets.TrinketsDelegate;
 import net.minecraft.client.model.Dilation;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
@@ -42,7 +41,7 @@ class BangleGear implements Gear {
 
     @Override
     public boolean canRender(PonyModel<?> model, EntityRenderState state) {
-        return !(slot == TrinketsDelegate.MAIN_GLOVE ? CasterState.of(state).mainhandBangle : CasterState.of(state).offhandBangle).empty;
+        return !(slot == SlotKey.MAIN_GLOVE ? CasterState.of(state).mainhandBangle : CasterState.of(state).offhandBangle).empty;
     }
 
     @Override
@@ -64,14 +63,14 @@ class BangleGear implements Gear {
     @Override
     public <S extends BipedEntityRenderState & PonyModel.AttributedHolder> void pose(PonyModel<S> model, S state, boolean rainboom, UUID interpolatorId, float move, float swing, float bodySwing, float ticks) {
         alex = state instanceof PlayerEntityRenderState player && player.skinTextures.model() == Model.SLIM;
-        this.state = slot == TrinketsDelegate.MAIN_GLOVE ? CasterState.of(state).mainhandBangle : CasterState.of(state).offhandBangle;
+        this.state = slot == SlotKey.MAIN_GLOVE ? CasterState.of(state).mainhandBangle : CasterState.of(state).offhandBangle;
         BraceletModel m = alex ? alexModel : steveModel;
 
         if (model instanceof BipedEntityModel<?> biped) {
             m.setAngles(biped);
         }
         Arm mainArm = state.mainArm;
-        m.setVisible(slot == TrinketsDelegate.MAIN_GLOVE ? mainArm : mainArm.getOpposite());
+        m.setVisible(slot == SlotKey.MAIN_GLOVE ? mainArm : mainArm.getOpposite());
     }
 
     @Override

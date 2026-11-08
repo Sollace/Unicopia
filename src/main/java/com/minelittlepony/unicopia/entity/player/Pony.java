@@ -6,6 +6,7 @@ import java.util.stream.Stream;
 import org.jetbrains.annotations.Nullable;
 
 import com.minelittlepony.unicopia.client.render.PlayerPoser.Animation;
+import com.minelittlepony.unicopia.compat.trinkets.SlotKey;
 import com.minelittlepony.unicopia.compat.trinkets.TrinketsDelegate;
 import com.minelittlepony.unicopia.diet.PonyDiets;
 import com.minelittlepony.unicopia.client.render.PlayerPoser.AnimationInstance;
@@ -604,7 +605,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
         }
 
         if (getObservedSpecies() == Race.BAT && !entity.hasPortalCooldown()) {
-            boolean hasShades = TrinketsDelegate.getInstance(entity).getEquipped(entity, TrinketsDelegate.FACE).anyMatch(s -> s.stack().isIn(UTags.Items.PROTECTS_BAT_PONY_EYES));
+            boolean hasShades = TrinketsDelegate.getInstance(entity).getEquipped(entity, SlotKey.FACE).anyMatch(s -> s.stack().isIn(UTags.Items.PROTECTS_BAT_PONY_EYES));
             if (!this.hasShades && hasShades && getObservedSpecies() == Race.BAT) {
                 UCriteria.WEAR_SHADES.trigger(entity);
             }

@@ -10,6 +10,7 @@ import com.minelittlepony.unicopia.Race;
 import com.minelittlepony.unicopia.USounds;
 import com.minelittlepony.unicopia.item.FriendshipBraceletItem;
 import com.minelittlepony.unicopia.item.UItems;
+import com.minelittlepony.unicopia.item.component.Issuer;
 import com.minelittlepony.unicopia.util.serialization.CodecUtils;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -114,7 +115,7 @@ public class CrystalDoorBlock extends DoorBlock implements BlockEntityProvider {
         } else if (!isLocked(world, pos)) {
             if (stack.isOf(UItems.FRIENDSHIP_BRACELET)) {
                 @Nullable
-                UUID signator = FriendshipBraceletItem.getSignatorId(stack);
+                UUID signator = Issuer.getSignatorId(stack);
                 if (signator != null) {
                     BlockEntityUtil.getOrCreateBlockEntity(world, state.get(HALF) == DoubleBlockHalf.LOWER ? pos.up() : pos, UBlockEntities.CRYSTAL_DOOR).ifPresent(data -> {
                         data.setSignator(signator);

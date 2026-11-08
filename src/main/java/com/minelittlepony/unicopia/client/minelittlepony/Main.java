@@ -20,7 +20,7 @@ import com.minelittlepony.client.render.entity.FormChangingPlayerPonyRenderer;
 import com.minelittlepony.unicopia.*;
 import com.minelittlepony.unicopia.client.render.PlayerPoser.Animation;
 import com.minelittlepony.unicopia.client.render.entity.state.CasterState;
-import com.minelittlepony.unicopia.compat.trinkets.TrinketsDelegate;
+import com.minelittlepony.unicopia.compat.trinkets.SlotKey;
 import com.minelittlepony.unicopia.util.AnimationUtil;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -73,8 +73,8 @@ public class Main extends MineLPDelegate implements ClientModInitializer {
         }));
 
         PonyRenderStatePrepareCallback.EVENT.register(this::onPonyModelPrepared);
-        Gear.register(() -> new BangleGear(TrinketsDelegate.MAIN_GLOVE));
-        Gear.register(() -> new BangleGear(TrinketsDelegate.SECONDARY_GLOVE));
+        Gear.register(() -> new BangleGear(SlotKey.MAIN_GLOVE));
+        Gear.register(() -> new BangleGear(SlotKey.SECONDARY_GLOVE));
         Gear.register(HeldEntityGear::new);
         Gear.register(BodyPartGear::pegasusWings);
         Gear.register(BodyPartGear::batWings);

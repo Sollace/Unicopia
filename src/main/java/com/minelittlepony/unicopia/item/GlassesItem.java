@@ -1,6 +1,7 @@
 package com.minelittlepony.unicopia.item;
 
 import com.minelittlepony.unicopia.UTags;
+import com.minelittlepony.unicopia.compat.trinkets.SlotKey;
 import com.minelittlepony.unicopia.compat.trinkets.TrinketsDelegate;
 
 import net.minecraft.component.DataComponentTypes;
@@ -13,12 +14,7 @@ import net.minecraft.text.Text;
 
 public class GlassesItem extends WearableItem {
     public GlassesItem(Item.Settings settings) {
-        super(settings, ArmorMaterials.LEATHER.equipSound());
-    }
-
-    @Override
-    public EquipmentSlot getSlotType(ItemStack stack) {
-        return EquipmentSlot.HEAD;
+        super(settings, ArmorMaterials.LEATHER.equipSound(), EquipmentSlot.HEAD);
     }
 
     public static boolean isCoolAndHasShades(LivingEntity entity) {
@@ -28,7 +24,7 @@ public class GlassesItem extends WearableItem {
     }
 
     public static TrinketsDelegate.EquippedStack getForEntity(LivingEntity entity) {
-        return TrinketsDelegate.getInstance(entity).getEquipped(entity, TrinketsDelegate.FACE, stack -> stack.getItem() instanceof GlassesItem)
+        return TrinketsDelegate.getInstance(entity).getEquipped(entity, SlotKey.FACE, stack -> stack.getItem() instanceof GlassesItem)
                 .findFirst()
                 .orElse(TrinketsDelegate.EquippedStack.EMPTY);
     }

@@ -21,28 +21,21 @@ import net.minecraft.world.World;
 
 public abstract class WearableItem extends Item {
 
-    public WearableItem(Item.Settings settings, RegistryEntry<SoundEvent> equipSound) {
-        super(configureEquipmentSlotSupplier(settings.component(DataComponentTypes.EQUIPPABLE, EquippableComponent.builder(EquipmentSlot.OFFHAND)
-                .equipSound(equipSound)
-                .build())));
+    public WearableItem(Item.Settings settings, RegistryEntry<SoundEvent> equipSound, EquipmentSlot defaultSlot) {
+        super(settings.component(DataComponentTypes.EQUIPPABLE, createEquippable(equipSound, defaultSlot)));
         DispenserBlock.registerBehavior(this, DISPENSER_BEHAVIOR);
         TrinketsDelegate.getInstance(null).registerTrinket(this);
     }
 
-    private static Item.Settings configureEquipmentSlotSupplier(Item.Settings settings) {
-        if (TrinketsDelegate.hasTrinkets()) {
-            return settings;
-        }
-        return settings.equipmentSlot((e, s) -> ((WearableItem)s.getItem()).getSlotType(s));
+    public static EquippableComponent createEquippable(RegistryEntry<SoundEvent> equipSound, EquipmentSlot slot) {
+        return EquippableComponent.builder(slot)
+                .equipSound(equipSound)
+                .build();
     }
 
     @Override
     public ActionResult use(World world, PlayerEntity player, Hand hand) {
         return TrinketsDelegate.getInstance(player).equipStack(player, player.getStackInHand(hand)) ? ActionResult.SUCCESS : ActionResult.FAIL;
-    }
-
-    public EquipmentSlot getSlotType(ItemStack stack) {
-        return EquipmentSlot.OFFHAND;
     }
 
     public static boolean dispenseArmor(BlockPointer pointer, ItemStack armor) {

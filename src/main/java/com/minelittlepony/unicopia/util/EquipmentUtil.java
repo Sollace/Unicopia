@@ -1,6 +1,8 @@
 package com.minelittlepony.unicopia.util;
 
 import java.util.stream.Stream;
+
+import com.minelittlepony.unicopia.compat.trinkets.SlotKey;
 import com.minelittlepony.unicopia.compat.trinkets.TrinketsDelegate;
 
 import net.minecraft.entity.EquipmentSlot;
@@ -29,8 +31,8 @@ public interface EquipmentUtil {
                 .filter(EquipmentSlot::isArmorSlot)
                 .filter(entity::hasStackEquipped)
                 .map(entity::getEquippedStack);
-        return TrinketsDelegate.hasTrinkets() ? Stream.concat(
-                TrinketsDelegate.getInstance(entity).getEquipped(entity, TrinketsDelegate.NECKLACE).map(TrinketsDelegate.EquippedStack::stack),
+        return TrinketsDelegate.getInstance(entity).isPresent() ? Stream.concat(
+                TrinketsDelegate.getInstance(entity).getEquipped(entity, SlotKey.NECKLACE).map(TrinketsDelegate.EquippedStack::stack),
                 baseArmorStacks
         ) : baseArmorStacks;
     }

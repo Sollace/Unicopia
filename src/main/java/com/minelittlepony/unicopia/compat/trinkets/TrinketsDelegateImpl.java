@@ -1,9 +1,16 @@
 package com.minelittlepony.unicopia.compat.trinkets;
 
 import java.util.*;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+
+import org.jetbrains.annotations.Nullable;
+
 import com.minelittlepony.unicopia.container.SpellbookScreenHandler;
 import com.minelittlepony.unicopia.item.enchantment.EnchantmentUtil;
 import com.minelittlepony.unicopia.item.enchantment.UEnchantments;
+import com.minelittlepony.unicopia.util.InventoryUtil;
+
 import io.wispforest.accessories.api.AccessoriesCapability;
 import io.wispforest.accessories.api.AccessoriesContainer;
 import io.wispforest.accessories.api.core.AccessoryRegistry;
@@ -30,7 +37,7 @@ public class TrinketsDelegateImpl implements TrinketsDelegate {
 
     @Override
     public boolean equipStack(LivingEntity entity, ItemStack stack) {
-        return getTrinketComponent(entity).map(component -> component.attemptToEquipAccessory(stack, false)).isPresent();
+        return getTrinketComponent(entity).map(component -> component.attemptToEquipAccessory(stack, true)).isPresent();
     }
 
     @Override
@@ -46,12 +53,29 @@ public class TrinketsDelegateImpl implements TrinketsDelegate {
     }
 
     private Optional<AccessoriesContainer> getContainer(LivingEntity entity, SlotKey slot) {
-        return getTrinketComponent(entity).map(component -> component.getContainers().get(slot.toString()));
+        return getTrinketComponent(entity).stream()
+                .flatMap(component -> slot.alternateNames().stream().map(component.getContainers()::get))
+                .filter(Objects::nonNull)
+                .findFirst();
     }
 
     @Override
-    public Optional<Slot> createSlot(SpellbookScreenHandler handler, LivingEntity entity, SlotKey slotId, int i, int x, int y) {
-        return getContainer(entity, slotId).map(container -> new SpellbookTrinketSlot(handler, AccessoriesBasedSlot.of(container.capability().entity(), container.slotType(), i, x, y)));
+    public Stream<EquippedStack> getEquipped(LivingEntity entity, SlotKey slot, @Nullable Predicate<ItemStack> predicate) {
+        return getContainer(entity, slot).stream().flatMap(container -> {
+            var inventory = container.getAccessories();
+            return InventoryUtil.slots(inventory).map(index -> {
+                ItemStack stack = inventory.getStack(index);
+                if (stack.isEmpty() || !(predicate == null || predicate.test(inventory.getStack(index)))) {
+                    return null;
+                }
+                return new EquippedStack(stack, () -> {}, newStack -> inventory.setStack(index, newStack), newItem -> container.markChanged());
+            }).filter(Objects::nonNull);
+        });
+    }
+
+    @Override
+    public Optional<Slot> createSlot(SpellbookScreenHandler handler, LivingEntity entity, SlotKey slot, int i, int x, int y) {
+        return getContainer(entity, slot).map(container -> new SpellbookTrinketSlot(handler, AccessoriesBasedSlot.of(container.capability().entity(), container.slotType(), i, x, y)));
     }
 
     @Override

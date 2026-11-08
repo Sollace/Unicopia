@@ -10,6 +10,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.component.ComponentsAccess;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.EquippableComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item.TooltipContext;
@@ -34,6 +36,10 @@ public record Issuer(String name, UUID id) implements TooltipAppender {
 
     public static ItemStack set(ItemStack stack, Entity signer) {
         stack.set(UDataComponentTypes.ISSUER, new Issuer(signer.getDisplayName().getString(), signer.getUuid()));
+        EquippableComponent equippable = stack.get(UDataComponentTypes.EQUIPPABLE_WHEN_SIGNED);
+        if (equippable != null) {
+            stack.set(DataComponentTypes.EQUIPPABLE, equippable);
+        }
         return stack;
     }
 

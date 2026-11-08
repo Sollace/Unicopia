@@ -15,6 +15,8 @@ import com.minelittlepony.unicopia.compat.trinkets.TrinketsDelegate;
 import com.minelittlepony.unicopia.entity.AmuletSelectors;
 import com.minelittlepony.unicopia.entity.player.Pony;
 import com.minelittlepony.unicopia.item.component.Issuer;
+import com.minelittlepony.unicopia.item.component.UDataComponentTypes;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
@@ -30,7 +32,7 @@ import net.minecraft.world.World;
 public class FriendshipBraceletItem extends WearableItem {
 
     public FriendshipBraceletItem(Item.Settings settings) {
-        super(settings, ArmorMaterials.LEATHER.equipSound());
+        super(settings.component(UDataComponentTypes.EQUIPPABLE_WHEN_SIGNED, WearableItem.createEquippable(ArmorMaterials.LEATHER.equipSound(), EquipmentSlot.CHEST)), ArmorMaterials.LEATHER.equipSound(), EquipmentSlot.OFFHAND);
     }
 
     @Override
@@ -65,36 +67,6 @@ public class FriendshipBraceletItem extends WearableItem {
         return super.use(world, player, hand);
     }
 
-    @Override
-    public EquipmentSlot getSlotType(ItemStack stack) {
-        return Issuer.isSigned(stack) ? EquipmentSlot.CHEST : super.getSlotType(stack);
-    }
-
-    @Nullable
-    public static String getSignatorName(ItemStack stack) {
-        return Issuer.getSignatorName(stack);
-    }
-
-    @Nullable
-    public static UUID getSignatorId(ItemStack stack) {
-        return Issuer.getSignatorId(stack);
-    }
-
-    @Deprecated
-    public static boolean isSigned(ItemStack stack) {
-        return Issuer.isSigned(stack);
-    }
-
-    @Deprecated
-    public static boolean isSignedBy(ItemStack stack, PlayerEntity player) {
-        return Issuer.isSignedBy(stack, player);
-    }
-
-    @Deprecated
-    public static boolean isSignedBy(ItemStack stack, UUID player) {
-        return Issuer.isSignedBy(stack, player);
-    }
-
     public static boolean isComrade(Owned<?> caster, Entity entity) {
         return entity instanceof LivingEntity l && caster.getMasterId()
                 .filter(id -> getWornBangles(l).anyMatch(stack -> Issuer.isSignedBy(stack.stack(), id)))
@@ -113,16 +85,16 @@ public class FriendshipBraceletItem extends WearableItem {
 
     public static Stream<TrinketsDelegate.EquippedStack> getWornBangles(LivingEntity entity) {
         return Stream.concat(
-                TrinketsDelegate.getInstance(entity).getEquipped(entity, TrinketsDelegate.MAIN_GLOVE, IS_BANGLE),
-                TrinketsDelegate.getInstance(entity).getEquipped(entity, TrinketsDelegate.SECONDARY_GLOVE, IS_BANGLE)
+                TrinketsDelegate.getInstance(entity).getEquipped(entity, SlotKey.MAIN_GLOVE, IS_BANGLE),
+                TrinketsDelegate.getInstance(entity).getEquipped(entity, SlotKey.SECONDARY_GLOVE, IS_BANGLE)
         );
     }
 
     public static Stream<TrinketsDelegate.EquippedStack> getWornBangles(LivingEntity entity, @Nullable Predicate<ItemStack> predicate) {
         predicate = predicate == null ? IS_BANGLE : IS_BANGLE.and(predicate);
         return Stream.concat(
-                TrinketsDelegate.getInstance(entity).getEquipped(entity, TrinketsDelegate.MAIN_GLOVE, predicate),
-                TrinketsDelegate.getInstance(entity).getEquipped(entity, TrinketsDelegate.SECONDARY_GLOVE, predicate)
+                TrinketsDelegate.getInstance(entity).getEquipped(entity, SlotKey.MAIN_GLOVE, predicate),
+                TrinketsDelegate.getInstance(entity).getEquipped(entity, SlotKey.SECONDARY_GLOVE, predicate)
         );
     }
 

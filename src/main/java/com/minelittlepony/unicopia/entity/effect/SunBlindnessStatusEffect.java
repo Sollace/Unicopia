@@ -2,6 +2,7 @@ package com.minelittlepony.unicopia.entity.effect;
 
 import com.minelittlepony.unicopia.EquinePredicates;
 import com.minelittlepony.unicopia.UTags;
+import com.minelittlepony.unicopia.compat.trinkets.SlotKey;
 import com.minelittlepony.unicopia.compat.trinkets.TrinketsDelegate;
 import com.minelittlepony.unicopia.entity.Living;
 import com.minelittlepony.unicopia.entity.damage.UDamageTypes;
@@ -65,7 +66,7 @@ public class SunBlindnessStatusEffect extends SimpleStatusEffect {
             return true;
         }
 
-        if (entity.isSubmergedInWater() || TrinketsDelegate.getInstance(entity).getEquipped(entity, TrinketsDelegate.FACE, i -> i.isIn(UTags.Items.PROTECTS_BAT_PONY_EYES)).findAny().isPresent()) {
+        if (entity.isSubmergedInWater() || TrinketsDelegate.getInstance(entity).getEquipped(entity, SlotKey.FACE, i -> i.isIn(UTags.Items.PROTECTS_BAT_PONY_EYES)).findAny().isPresent()) {
             return false;
         }
 

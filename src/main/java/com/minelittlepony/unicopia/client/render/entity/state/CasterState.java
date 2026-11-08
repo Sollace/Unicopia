@@ -20,6 +20,7 @@ import com.minelittlepony.unicopia.client.render.PlayerPoser.AnimationInstance;
 import com.minelittlepony.unicopia.client.render.spell.SpellEffectsRenderDispatcher;
 import com.minelittlepony.unicopia.client.render.spell.SpellRenderer;
 import com.minelittlepony.unicopia.client.render.spell.SpellRenderer.SpellRenderState;
+import com.minelittlepony.unicopia.compat.trinkets.SlotKey;
 import com.minelittlepony.unicopia.compat.trinkets.TrinketsDelegate;
 import com.minelittlepony.unicopia.entity.AmuletSelectors;
 import com.minelittlepony.unicopia.entity.Creature;
@@ -210,8 +211,8 @@ public class CasterState {
             if (caster instanceof Living<?> l) {
                 amulet.update(AmuletItem.get(l.asEntity()));
                 pegasusAmulet = AmuletSelectors.PEGASUS_AMULET.test(l.asEntity());
-                mainhandBangle.update(FriendshipBraceletItem.getWornBangles(l.asEntity(), TrinketsDelegate.MAIN_GLOVE).findFirst().orElse(TrinketsDelegate.EquippedStack.EMPTY));
-                offhandBangle.update(FriendshipBraceletItem.getWornBangles(l.asEntity(), TrinketsDelegate.SECONDARY_GLOVE).findFirst().orElse(TrinketsDelegate.EquippedStack.EMPTY));
+                mainhandBangle.update(FriendshipBraceletItem.getWornBangles(l.asEntity(), SlotKey.MAIN_GLOVE).findFirst().orElse(TrinketsDelegate.EquippedStack.EMPTY));
+                offhandBangle.update(FriendshipBraceletItem.getWornBangles(l.asEntity(), SlotKey.SECONDARY_GLOVE).findFirst().orElse(TrinketsDelegate.EquippedStack.EMPTY));
                 isLeftPolearm = l.asEntity().getStackInArm(Arm.LEFT).isIn(UTags.Items.POLEARMS);
                 isRightPolearm = l.asEntity().getStackInArm(Arm.RIGHT).isIn(UTags.Items.POLEARMS);
                 eyewear = GlassesItem.getForEntity(l.asEntity());

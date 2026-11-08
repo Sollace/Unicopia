@@ -20,28 +20,25 @@ import net.minecraft.registry.tag.TagKey;
 import net.minecraft.screen.slot.Slot;
 
 public interface TrinketsDelegate {
-    SlotKey MAIN_GLOVE = SlotKey.of("hand", "glove");
-    SlotKey SECONDARY_GLOVE = SlotKey.of("offhand", "glove");
-    SlotKey NECKLACE = SlotKey.of("chest", "necklace");
-    SlotKey FACE = SlotKey.of("head", "face");
-
-    Set<SlotKey> ALL = new TreeSet<>(List.of(MAIN_GLOVE, SECONDARY_GLOVE, NECKLACE, FACE));
-
     TrinketsDelegate EMPTY = new TrinketsDelegate() {};
 
     static TrinketsDelegate getInstance(@Nullable LivingEntity entity) {
-        if (!hasTrinkets() || (entity != null && !(entity instanceof PlayerEntity))) {
+        if (entity != null && !(entity instanceof PlayerEntity)) {
             return EMPTY;
         }
-        return TrinketsDelegateImpl.INSTANCE;
-    }
 
-    static boolean hasTrinkets() {
-        return FabricLoader.getInstance().isModLoaded("accessories");
+        if (FabricLoader.getInstance().isModLoaded("accessories")) {
+            return TrinketsDelegateImpl.INSTANCE;
+        }
+        return EMPTY;
     }
 
     default void bootstrap() {
 
+    }
+
+    default boolean isPresent() {
+        return this != EMPTY;
     }
 
     default boolean equipStack(LivingEntity entity, ItemStack stack) {
@@ -68,13 +65,13 @@ public interface TrinketsDelegate {
 
     default Stream<EquippedStack> getEquipped(LivingEntity entity, SlotKey slot, @Nullable Predicate<ItemStack> predicate) {
 
-        if (slot == FACE && (predicate == null || predicate.test(entity.getEquippedStack(EquipmentSlot.HEAD)))) {
+        if (slot == SlotKey.FACE && (predicate == null || predicate.test(entity.getEquippedStack(EquipmentSlot.HEAD)))) {
             return Stream.of(new EquippedStack(entity, EquipmentSlot.HEAD));
         }
-        if ((slot == NECKLACE || slot == MAIN_GLOVE) && (predicate == null || predicate.test(entity.getEquippedStack(EquipmentSlot.CHEST)))) {
+        if ((slot == SlotKey.NECKLACE || slot == SlotKey.MAIN_GLOVE) && (predicate == null || predicate.test(entity.getEquippedStack(EquipmentSlot.CHEST)))) {
             return Stream.of(new EquippedStack(entity, EquipmentSlot.CHEST));
         }
-        if (slot == SECONDARY_GLOVE && (predicate == null || predicate.test(entity.getEquippedStack(EquipmentSlot.OFFHAND)))) {
+        if (slot == SlotKey.SECONDARY_GLOVE && (predicate == null || predicate.test(entity.getEquippedStack(EquipmentSlot.OFFHAND)))) {
             return Stream.of(new EquippedStack(entity, EquipmentSlot.OFFHAND));
         }
 
