@@ -46,6 +46,8 @@ public class UHud {
 
     public static final int PRIMARY_SLOT_SIZE = 49;
 
+    private static final int OVERLAY_Z_INDEX = -100;
+
     private static final float EQUIPPED_GEMSTONE_SCALE = 0.7F;
 
     public TextRenderer font;
@@ -182,13 +184,13 @@ public class UHud {
             matrices.translate(-48, 0, 0);
         }
 
-        //if (maxPages > 0) {
+        if (maxPages > 0) {
             DrawableUtil.drawScaledText(context, Text.literal((currentPage + 1) + "/" + (maxPages + 1)), 44, 38, 0.5F, Colors.WHITE);
             //down
             context.drawTexture(RenderLayer::getGuiTextured, HUD_TEXTURE, 42, 43, 52, currentPage == 0 ? 6 : 0, 6, 6, HUD_TEXTURE_SIZE, HUD_TEXTURE_SIZE);
             //up
             context.drawTexture(RenderLayer::getGuiTextured, HUD_TEXTURE, 48, 43, 57, currentPage < maxPages ? 0 : 6, 8, 6, HUD_TEXTURE_SIZE, HUD_TEXTURE_SIZE);
-        //}
+        }
 
         matrices.pop();
 
@@ -219,6 +221,8 @@ public class UHud {
         }
     }
 
+
+
     protected void renderViewEffects(Pony pony, DrawContext context, float tickDelta) {
 
         float vortexDistortion = DarkVortexSpellRenderer.getCameraDistortion();
@@ -227,14 +231,14 @@ public class UHud {
         int scaledHeight = context.getScaledWindowHeight();
 
         if (vortexDistortion > 25) {
-            context.fill(RenderLayer.getEndPortal(), 0, 0, scaledWidth, scaledHeight, 0);
+            context.fill(RenderLayer.getEndPortal(), 0, 0, scaledWidth, scaledHeight, OVERLAY_Z_INDEX, 0);
             context.getMatrices().push();
             context.getMatrices().translate(scaledWidth / 2, scaledHeight / 2, 0);
             DrawableUtil.drawArc(context, 0, 20, 0, MathHelper.TAU, 0x000000FF);
             context.getMatrices().pop();
             return;
         } else if (vortexDistortion > 0) {
-            context.fill(0, 0, scaledWidth, scaledHeight, (int)((Math.min(20, vortexDistortion) / 20F) * 255) << 24);
+            context.fill(0, 0, scaledWidth, scaledHeight, OVERLAY_Z_INDEX, (int)((Math.min(20, vortexDistortion) / 20F) * 255) << 24);
         }
 
         boolean hasEffect = client.player.hasStatusEffect(UEffects.SUN_BLINDNESS);
@@ -256,13 +260,13 @@ public class UHud {
                 GradientUtil.fillRadialGradient(context.getMatrices(), 0, 0, scaledWidth, scaledHeight,
                         color | (alpha1 << 24),
                         color | (alpha2 << 24),
-                        0, 1);
+                        OVERLAY_Z_INDEX, 1);
             } else {
                 GradientUtil.fillVerticalGradient(context.getMatrices(), 0, 0, scaledHeight / 2, scaledWidth, scaledHeight,
                         color | (alpha1 << 24),
                         color | (alpha2 << 24),
                         color | (alpha1 << 24),
-                        0);
+                        OVERLAY_Z_INDEX);
             }
         }
 
@@ -271,7 +275,7 @@ public class UHud {
                 final int delay = 7;
                 final int current = client.player.age / delay;
                 final int tint = DyeColor.byIndex(current % DyeColor.values().length).getSignColor();
-                context.fillGradient(0, 0, scaledWidth, scaledHeight, 0x1F000000 | tint, 0x5F000000 | tint);
+                context.fillGradient(0, 0, scaledWidth, scaledHeight, OVERLAY_Z_INDEX, 0x1F000000 | tint, 0x5F000000 | tint);
 
                 if (partySound == null || partySound.isDone()) {
                     client.getSoundManager().play(
@@ -284,7 +288,7 @@ public class UHud {
                 if (partySound != null) {
                     partySound.setMuted(true);
                 }
-                context.fillGradient(0, 0, scaledWidth, scaledHeight, 0x0A000088, 0x7E000000);
+                context.fillGradient(0, 0, scaledWidth, scaledHeight, OVERLAY_Z_INDEX, 0x0A000088, 0x7E000000);
             }
         } else {
             if (partySound != null) {
@@ -324,8 +328,8 @@ public class UHud {
         if (EquinePredicates.RAGING.test(client.player)) {
             context.fillGradient(0, 0, scaledWidth, scaledHeight / 4, 0xAAFF0000, 0x00FF0000);
             int alpha = 0x3A + (int)(125 * Math.abs(MathHelper.sin(client.player.age / 25F)));//3A
-            context.fill(0, 0, scaledWidth, scaledHeight, 0x00FF0000 | (alpha << 24));
-            context.fillGradient(0, (int)(scaledHeight / 1.5), scaledWidth, scaledHeight, 0x00FF0000, 0xAAFF0000);
+            context.fill(0, 0, scaledWidth, scaledHeight, OVERLAY_Z_INDEX, 0x00FF0000 | (alpha << 24));
+            context.fillGradient(0, (int)(scaledHeight / 1.5), scaledWidth, scaledHeight, OVERLAY_Z_INDEX, 0x00FF0000, 0xAAFF0000);
         }
 
         if (pony.getPhysics().isFlyingSurvival) {
@@ -357,10 +361,10 @@ public class UHud {
             float centerX = MathHelper.sin(angle) * innerRadius;
             float centerY = MathHelper.cos(angle) * innerRadius;
 
-            vertexConsumer.vertex(matrix4f, centerX, centerY, 0).color(1F, 1F, 1F, alpha * 0.3F);
-            vertexConsumer.vertex(matrix4f, MathHelper.sin(angle - wedgeAngle) * outerRadius, MathHelper.cos(angle - wedgeAngle) * outerRadius, 0).color(1F, 1F, 1F, alpha);
-            vertexConsumer.vertex(matrix4f, MathHelper.sin(angle + wedgeAngle) * outerRadius, MathHelper.cos(angle + wedgeAngle) * outerRadius, 0).color(1F, 1F, 1F, alpha);
-            vertexConsumer.vertex(matrix4f, centerX, centerY, 0).color(1F, 1F, 1F, alpha * 0.3F);
+            vertexConsumer.vertex(matrix4f, centerX, centerY, OVERLAY_Z_INDEX).color(1F, 1F, 1F, alpha * 0.3F);
+            vertexConsumer.vertex(matrix4f, MathHelper.sin(angle - wedgeAngle) * outerRadius, MathHelper.cos(angle - wedgeAngle) * outerRadius, OVERLAY_Z_INDEX).color(1F, 1F, 1F, alpha);
+            vertexConsumer.vertex(matrix4f, MathHelper.sin(angle + wedgeAngle) * outerRadius, MathHelper.cos(angle + wedgeAngle) * outerRadius, OVERLAY_Z_INDEX).color(1F, 1F, 1F, alpha);
+            vertexConsumer.vertex(matrix4f, centerX, centerY, OVERLAY_Z_INDEX).color(1F, 1F, 1F, alpha * 0.3F);
         }
         context.getMatrices().pop();
     }
@@ -376,7 +380,7 @@ public class UHud {
         GradientUtil.fillRadialGradient(context.getMatrices(), 0, 0, scaledWidth, scaledHeight,
                 color | (int)alpha1 << 24,
                 color | (int)alpha2 << 24,
-                0, Math.min(1, radius));
+                OVERLAY_Z_INDEX, Math.min(1, radius));
     }
 
     public void setMessage(Text message) {
