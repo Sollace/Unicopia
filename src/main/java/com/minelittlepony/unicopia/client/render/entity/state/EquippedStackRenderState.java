@@ -14,4 +14,10 @@ public class EquippedStackRenderState {
         empty = stack.isEmpty();
         key = stack.stack().getRegistryEntry().getKey().orElseThrow();
     }
+
+    @SuppressWarnings("deprecation")
+    public void clear() {
+        empty = true;
+        key = Items.AIR.getRegistryEntry().registryKey();
+    }
 }

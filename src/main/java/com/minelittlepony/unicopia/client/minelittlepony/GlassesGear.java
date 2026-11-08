@@ -25,7 +25,7 @@ class GlassesGear extends GlassesModel implements Gear {
 
     @Override
     public boolean canRender(PonyModel<?> model, EntityRenderState entity) {
-        return !CasterState.of(entity).eyewear.stack().isEmpty();
+        return !CasterState.of(entity).eyewear.empty;
     }
 
     @Override
@@ -35,7 +35,7 @@ class GlassesGear extends GlassesModel implements Gear {
 
     @Override
     public <S extends EntityRenderState> Identifier getTexture(S entity, Context<S, ?> context) {
-        return textures.computeIfAbsent(CasterState.of(entity).eyewear.stack().getRegistryEntry().getKey().get().getValue(), id -> id.withPath(p -> "textures/models/armor/" + p + ".png"));
+        return textures.computeIfAbsent(CasterState.of(entity).eyewear.key.getValue(), id -> id.withPath(p -> "textures/models/armor/" + p + ".png"));
     }
 
     @Override

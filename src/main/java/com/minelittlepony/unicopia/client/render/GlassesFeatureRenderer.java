@@ -16,10 +16,8 @@ import net.minecraft.client.render.entity.state.BipedEntityRenderState;
 import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.Colors;
 import net.minecraft.util.Identifier;
-import net.minecraft.registry.Registries;
 
 public class GlassesFeatureRenderer<S extends BipedEntityRenderState, E extends LivingEntity> implements AccessoryFeatureRenderer.Feature<S> {
 
@@ -36,11 +34,10 @@ public class GlassesFeatureRenderer<S extends BipedEntityRenderState, E extends 
 
     @Override
     public void render(MatrixStack matrices, VertexConsumerProvider renderContext, int lightUv, S entity, float limbDistance, float limbAngle) {
+        var casterState = CasterState.of(entity);
 
-        ItemStack stack = CasterState.of(entity).eyewear.stack();
-
-        if (!stack.isEmpty()) {
-            Identifier texture = textures.computeIfAbsent(Registries.ITEM.getId(stack.getItem()), id -> id.withPath(p -> "textures/models/armor/" + p + ".png"));
+        if (casterState.eyewear != null) {
+            Identifier texture = textures.computeIfAbsent(casterState.eyewear.key.getValue(), id -> id.withPath(p -> "textures/models/armor/" + p + ".png"));
 
             VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(texture), false);
 

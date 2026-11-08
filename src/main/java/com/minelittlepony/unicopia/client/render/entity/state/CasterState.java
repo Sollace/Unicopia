@@ -93,7 +93,7 @@ public class CasterState {
     public final AbilityState activeAbility = new AbilityState();
     public int activeMagicColor;
 
-    public EquippedStackRenderState amulet = new EquippedStackRenderState();
+    public final EquippedStackRenderState amulet = new EquippedStackRenderState();
     public boolean pegasusAmulet;
     public boolean inHell;
 
@@ -102,10 +102,9 @@ public class CasterState {
 
     public final BangleState mainhandBangle = new BangleState();
     public final BangleState offhandBangle = new BangleState();
-    @Deprecated
-    public TrinketsDelegate.EquippedStack eyewear = TrinketsDelegate.EquippedStack.EMPTY;
-
     public boolean hasCoolShades;
+
+    public final EquippedStackRenderState eyewear = new EquippedStackRenderState();
 
     public float leanAmount;
     public float yawOffset;
@@ -155,105 +154,111 @@ public class CasterState {
         animationTime = 0;
         species = Race.UNSET.composite();
         skinFeatures = SkinFeatures.DEFAULT;
-        amulet.update(TrinketsDelegate.EquippedStack.EMPTY);
-        mainhandBangle.update(TrinketsDelegate.EquippedStack.EMPTY);
-        offhandBangle.update(TrinketsDelegate.EquippedStack.EMPTY);
-        eyewear = TrinketsDelegate.EquippedStack.EMPTY;
-        activeAbility.update(null, null);
+        amulet.clear();
+        eyewear.clear();
+        mainhandBangle.clear();
+        offhandBangle.clear();
+        activeAbility.clear();
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void update(@Nullable Caster<?> caster, float tickDelta) {
         clear();
-        if (caster != null) {
-            present = true;
-            living = caster instanceof Living;
-            hasDebugInfo = caster instanceof Pony || caster instanceof CastSpellEntity;
-            type = caster.asEntity().getType();
-            width = caster.asEntity().getWidth();
-            originVector = caster.getOriginVector();
+        if (caster == null) {
+            return;
+        }
 
-            if (type == EntityType.PIG && caster instanceof Creature creature) {
-                eatingHeadAngle = creature.getHeadAngle(tickDelta);
+        present = true;
+        living = caster instanceof Living;
+        hasDebugInfo = caster instanceof Pony || caster instanceof CastSpellEntity;
+        type = caster.asEntity().getType();
+        width = caster.asEntity().getWidth();
+        originVector = caster.getOriginVector();
+
+        if (type == EntityType.PIG && caster instanceof Creature creature) {
+            eatingHeadAngle = creature.getHeadAngle(tickDelta);
+        }
+
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        isCamera = caster.asEntity() == client.cameraEntity && client.options.getPerspective() == Perspective.FIRST_PERSON;
+        isProjectile = caster.asEntity() instanceof MagicProjectileEntity;
+        isPlacement = caster.asEntity() instanceof CastSpellEntity;
+        inHell = caster.asEntity().getWorld().getDimension().ultrawarm();
+
+        showDebugInfo = hasDebugInfo
+                && client.getEntityRenderDispatcher().shouldRenderHitboxes()
+                && !client.hasReducedDebugInfo()
+                && !isCamera;
+
+        appearance = caster.getSpellSlot().get(SpellPredicate.IS_DISGUISE)
+                .map(Disguise.class::cast)
+                .map(Disguise::getAppearance)
+                .map(EntityAppearance::getEntity)
+                .orElse(null);
+
+        if (caster instanceof Pony pony) {
+            species = pony.getCompositeRace();
+            skinFeatures = pony.getSkinFeatures();
+            Vec3d motion = pony.getMotion().getTrackedVelocity();
+            flying = pony.getMotion().isFlying();
+            dashing = (flying && (Math.sqrt(motion.x * motion.x + motion.z * motion.z) > 0.4 || pony.getMotion().isDiving())) || pony.getMotion().isRainbooming();
+            wingsAngle = pony.getMotion().getWingAngle();
+            var stat = pony.getAbilities().getActiveStat().orElse(null);
+            if (stat != null) {
+                activeAbility.update(stat, pony);
             }
+            ponified = MineLPDelegate.getInstance().getPlayerPonyRace(pony.asEntity()).isEquine();
+            animation = pony.getAnimation();
+            animationTime = pony.getAnimationProgress(tickDelta);
+        }
 
-            MinecraftClient client = MinecraftClient.getInstance();
+        if (caster instanceof Living<?> l) {
+            amulet.update(AmuletItem.get(l.asEntity()));
+            pegasusAmulet = AmuletSelectors.PEGASUS_AMULET.test(l.asEntity());
+            FriendshipBraceletItem.getWornBangles(l.asEntity(), SlotKey.MAIN_GLOVE).findFirst().ifPresent(mainhandBangle::update);
+            FriendshipBraceletItem.getWornBangles(l.asEntity(), SlotKey.SECONDARY_GLOVE).findFirst().ifPresent(offhandBangle::update);
+            isLeftPolearm = l.asEntity().getStackInArm(Arm.LEFT).isIn(UTags.Items.POLEARMS);
+            isRightPolearm = l.asEntity().getStackInArm(Arm.RIGHT).isIn(UTags.Items.POLEARMS);
+            var glasses = GlassesItem.getForEntity(l.asEntity());
+            hasCoolShades = glasses.stack().getCustomName() != null && "Cool Shades".equals(glasses.stack().getCustomName().getString());
+            eyewear.update(glasses);
+            leanAmount = ((LivingEntityDuck)l.asEntity()).getLeaningPitch();
+            yawOffset = -(((LivingEntityRenderState)entityState).relativeHeadYaw + ((LivingEntityRenderState)entityState).bodyYaw) * MathHelper.RADIANS_PER_DEGREE;
+            gemYaw = l.asEntity().isSleeping() ? 0 : 180 - ((LivingEntityRenderState)entityState).bodyYaw;
+        }
 
-            isCamera = caster.asEntity() == client.cameraEntity && client.options.getPerspective() == Perspective.FIRST_PERSON;
-            isProjectile = caster.asEntity() instanceof MagicProjectileEntity;
-            isPlacement = caster.asEntity() instanceof CastSpellEntity;
-            inHell = caster.asEntity().getWorld().getDimension().ultrawarm();
+        @Nullable LivingEntity master = caster.getMaster();
+        if (master != null) {
+            masterDisplayName = master.getDisplayName();
+        }
 
-            showDebugInfo = hasDebugInfo
-                    && client.getEntityRenderDispatcher().shouldRenderHitboxes()
-                    && !client.hasReducedDebugInfo()
-                    && !isCamera;
+        spells = caster.getSpellSlot().stream().map(spell -> {
+            SpellRenderer<?, ?> renderer = SpellEffectsRenderDispatcher.INSTANCE.getRenderer(spell);
+            SpellRenderState spellState = renderer.createRenderState();
+            ((SpellRenderer)renderer).updateRenderState(spell, spellState, this, caster, tickDelta);
+            return spellState;
+        }).toList();
+        activeMagicColor = spells.stream().filter(i -> i.type.type() != SpellType.PLACE_CONTROL_SPELL).map(spell -> spell.type.type().getColor()).findFirst().orElse(0);
 
-            appearance = caster.getSpellSlot().get(SpellPredicate.IS_DISGUISE)
-                    .map(Disguise.class::cast)
-                    .map(Disguise::getAppearance)
-                    .map(EntityAppearance::getEntity)
-                    .orElse(null);
-
-            if (caster instanceof Pony pony) {
-                species = pony.getCompositeRace();
-                skinFeatures = pony.getSkinFeatures();
-                Vec3d motion = pony.getMotion().getTrackedVelocity();
-                flying = pony.getMotion().isFlying();
-                dashing = (flying && (Math.sqrt(motion.x * motion.x + motion.z * motion.z) > 0.4 || pony.getMotion().isDiving())) || pony.getMotion().isRainbooming();
-                wingsAngle = pony.getMotion().getWingAngle();
-                activeAbility.update(pony.getAbilities().getActiveStat().orElse(null), pony);
-                ponified = MineLPDelegate.getInstance().getPlayerPonyRace(pony.asEntity()).isEquine();
-                animation = pony.getAnimation();
-                animationTime = pony.getAnimationProgress(tickDelta);
-            }
-
-            if (caster instanceof Living<?> l) {
-                amulet.update(AmuletItem.get(l.asEntity()));
-                pegasusAmulet = AmuletSelectors.PEGASUS_AMULET.test(l.asEntity());
-                mainhandBangle.update(FriendshipBraceletItem.getWornBangles(l.asEntity(), SlotKey.MAIN_GLOVE).findFirst().orElse(TrinketsDelegate.EquippedStack.EMPTY));
-                offhandBangle.update(FriendshipBraceletItem.getWornBangles(l.asEntity(), SlotKey.SECONDARY_GLOVE).findFirst().orElse(TrinketsDelegate.EquippedStack.EMPTY));
-                isLeftPolearm = l.asEntity().getStackInArm(Arm.LEFT).isIn(UTags.Items.POLEARMS);
-                isRightPolearm = l.asEntity().getStackInArm(Arm.RIGHT).isIn(UTags.Items.POLEARMS);
-                eyewear = GlassesItem.getForEntity(l.asEntity());
-                hasCoolShades = eyewear.stack().getCustomName() != null && "Cool Shades".equals(eyewear.stack().getCustomName().getString());
-                leanAmount = ((LivingEntityDuck)l.asEntity()).getLeaningPitch();
-                yawOffset = -(((LivingEntityRenderState)this.entityState).relativeHeadYaw + ((LivingEntityRenderState)this.entityState).bodyYaw) * MathHelper.RADIANS_PER_DEGREE;
-                gemYaw = l.asEntity().isSleeping() ? 0 : 180 - ((LivingEntityRenderState)this.entityState).bodyYaw;
-            }
-
-            @Nullable LivingEntity master = caster.getMaster();
-            if (master != null) {
-                masterDisplayName = master.getDisplayName();
-            }
-
-            spells = caster.getSpellSlot().stream().map(spell -> {
-                SpellRenderer<?, ?> renderer = SpellEffectsRenderDispatcher.INSTANCE.getRenderer(spell);
-                SpellRenderState spellState = renderer.createRenderState();
-                ((SpellRenderer)renderer).updateRenderState(spell, spellState, this, caster, tickDelta);
-                return spellState;
-            }).toList();
-            activeMagicColor = spells.stream().filter(i -> i.type.type() != SpellType.PLACE_CONTROL_SPELL).map(spell -> spell.type.type().getColor()).findFirst().orElse(0);
-
-            if (client.getEntityRenderDispatcher().shouldRenderHitboxes()
-                    && !client.hasReducedDebugInfo()
-                    && !(caster.asEntity() == client.cameraEntity && client.options.getPerspective() == Perspective.FIRST_PERSON)) {
-                if (caster instanceof Pony || caster instanceof CastSpellEntity) {
-                    debugLines = Stream.concat(
+        if (client.getEntityRenderDispatcher().shouldRenderHitboxes()
+                && !client.hasReducedDebugInfo()
+                && !(caster.asEntity() == client.cameraEntity && client.options.getPerspective() == Perspective.FIRST_PERSON)) {
+            if (caster instanceof Pony || caster instanceof CastSpellEntity) {
+                debugLines = Stream.concat(
+                        Stream.of(
+                                caster.asEntity().getDisplayName().copy().append(" (" + Registries.ENTITY_TYPE.getId(caster.asEntity().getType()) + ")"),
+                                caster.getMaster() != null ? Text.literal("Master: ").append(caster.getMaster().getDisplayName()) : Text.empty()
+                        ),
+                        caster.getSpellSlot().stream(SpellPredicate.ALL).flatMap(spell ->
                             Stream.of(
-                                    caster.asEntity().getDisplayName().copy().append(" (" + Registries.ENTITY_TYPE.getId(caster.asEntity().getType()) + ")"),
-                                    caster.getMaster() != null ? Text.literal("Master: ").append(caster.getMaster().getDisplayName()) : Text.empty()
-                            ),
-                            caster.getSpellSlot().stream(SpellPredicate.ALL).flatMap(spell ->
-                                Stream.of(
-                                        Text.literal("UUID: " + spell.getUuid()),
-                                        Text.literal("|>Type: ").append(Text.literal(spell.getTypeAndTraits().type().getId().toString()).styled(s -> s.withColor(spell.getTypeAndTraits().type().getColor()))),
-                                        Text.of("|>Traits: " + spell.getTypeAndTraits().traits()),
-                                        Text.literal("|>HasRenderer: ").append(Text.literal((SpellEffectsRenderDispatcher.INSTANCE.getRenderer(spell) != null) + "").formatted(SpellEffectsRenderDispatcher.INSTANCE.getRenderer(spell) != null ? Formatting.GREEN : Formatting.RED))
-                                )
+                                    Text.literal("UUID: " + spell.getUuid()),
+                                    Text.literal("|>Type: ").append(Text.literal(spell.getTypeAndTraits().type().getId().toString()).styled(s -> s.withColor(spell.getTypeAndTraits().type().getColor()))),
+                                    Text.of("|>Traits: " + spell.getTypeAndTraits().traits()),
+                                    Text.literal("|>HasRenderer: ").append(Text.literal((SpellEffectsRenderDispatcher.INSTANCE.getRenderer(spell) != null) + "").formatted(SpellEffectsRenderDispatcher.INSTANCE.getRenderer(spell) != null ? Formatting.GREEN : Formatting.RED))
                             )
-                    ).toList();
-                }
+                        )
+                ).toList();
             }
         }
     }
@@ -276,9 +281,19 @@ public class CasterState {
         public boolean glowing;
 
         public void update(TrinketsDelegate.EquippedStack stack) {
-            empty = stack.isEmpty();
-            color = empty ? Colors.WHITE : DyedColorComponent.getColor(stack.stack(), Colors.WHITE);
-            glowing = !empty && GlowableItem.isGlowing(stack.stack());
+            if (stack.isEmpty()) {
+                clear();
+            } else {
+                empty = false;
+                color = DyedColorComponent.getColor(stack.stack(), Colors.WHITE);
+                glowing = GlowableItem.isGlowing(stack.stack());
+            }
+        }
+
+        public void clear() {
+            empty = true;
+            color = Colors.WHITE;
+            glowing = false;
         }
     }
 
@@ -288,12 +303,21 @@ public class CasterState {
         public int color;
         public float fillProgress;
 
-        public void update(@Nullable AbilityDispatcher.Stat stat, Pony pony) {
-            Ability<?> ability = stat == null ? null : stat.getActiveAbility().orElse(null);
-            color = ability == null ? 0 : ability.getColor(pony);
-            id = ability == null ? null : ability.getId();
-            name = ability == null ? null : ability.getName(pony);
-            fillProgress = stat == null ? 0 : stat.getFillProgress();
+        public void update(AbilityDispatcher.Stat stat, Pony pony) {
+            Ability<?> ability = stat.getActiveAbility().orElse(null);
+            if (ability != null) {
+                color = ability.getColor(pony);
+                id = ability.getId();
+                name = ability.getName(pony);
+            }
+            fillProgress = stat.getFillProgress();
+        }
+
+        public void clear() {
+            color = 0;
+            id = null;
+            name = null;
+            fillProgress = 0;
         }
     }
 
