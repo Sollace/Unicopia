@@ -8,7 +8,6 @@ import com.minelittlepony.unicopia.ability.magic.spell.trait.SpellTraits;
 import com.minelittlepony.unicopia.network.track.DataTracker;
 import com.minelittlepony.unicopia.network.track.TrackableDataType;
 import com.minelittlepony.unicopia.server.world.Ether;
-
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtException;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
@@ -101,10 +100,10 @@ public abstract class AbstractSpell implements Spell {
 
     @Override
     public void toNBT(NbtCompound compound, WrapperLookup lookup) {
+        compound.put("uuid", Uuids.CODEC, uuid);
         compound.putBoolean("dying", dying.get());
         compound.putBoolean("dead", dead.get());
         compound.putBoolean("hidden", hidden.get());
-        compound.put("uuid", Uuids.CODEC, uuid);
         compound.put("traits", getTraits().toNbt());
     }
 

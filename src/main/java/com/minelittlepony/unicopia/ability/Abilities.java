@@ -10,6 +10,7 @@ import java.util.function.BiFunction;
 import com.minelittlepony.unicopia.Race;
 import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.util.RegistryUtils;
+import com.mojang.serialization.Codec;
 
 import net.minecraft.util.*;
 import net.minecraft.network.RegistryByteBuf;
@@ -20,6 +21,7 @@ import net.minecraft.registry.entry.RegistryEntry;
 
 public interface Abilities {
     Registry<Ability<?>> REGISTRY = RegistryUtils.createSynced(Unicopia.key("abilities"));
+    Codec<Ability<?>> CODEC = REGISTRY.getCodec();
     PacketCodec<RegistryByteBuf, Ability<?>> PACKET_CODEC = PacketCodecs.registryValue(REGISTRY.getKey());
     Map<AbilitySlot, Set<Ability<?>>> BY_SLOT = new EnumMap<>(AbilitySlot.class);
     BiFunction<AbilitySlot, Race.Composite, List<Ability<?>>> BY_SLOT_AND_COMPOSITE_RACE = Util.memoize((slot, race) -> {

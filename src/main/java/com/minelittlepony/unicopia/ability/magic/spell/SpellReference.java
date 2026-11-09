@@ -9,12 +9,14 @@ import org.jetbrains.annotations.Nullable;
 
 import com.minelittlepony.unicopia.ability.magic.Caster;
 import com.minelittlepony.unicopia.ability.magic.SpellPredicate;
+import com.minelittlepony.unicopia.network.track.Writeable;
 import com.minelittlepony.unicopia.util.serialization.NbtSerialisable;
 
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 
-public final class SpellReference<T extends Spell> implements NbtSerialisable {
+public final class SpellReference<T extends Spell> implements NbtSerialisable, Writeable {
     @Nullable
     private transient T spell;
 
@@ -63,5 +65,18 @@ public final class SpellReference<T extends Spell> implements NbtSerialisable {
         } else  {
             spell.fromNBT(compound, lookup);
         }
+    }
+
+    @Override
+    public void read(RegistryByteBuf buffer) {
+        buffer.readOptional(RegistryByteBuf::readNbt).ifPresentOrElse(
+                nbt -> fromNBT(nbt, buffer.getRegistryManager()),
+                () -> spell = null
+        );
+    }
+
+    @Override
+    public void write(RegistryByteBuf buffer) {
+        buffer.writeOptional(Spell.writeNbt(spell, buffer.getRegistryManager()), RegistryByteBuf::writeNbt);
     }
 }

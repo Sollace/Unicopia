@@ -15,10 +15,9 @@ import com.minelittlepony.unicopia.network.MsgPlayerAbility;
 import com.minelittlepony.unicopia.network.Channel;
 import com.minelittlepony.unicopia.util.Tickable;
 import com.minelittlepony.unicopia.util.serialization.NbtSerialisable;
-
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
-import net.minecraft.util.Identifier;
 
 public class AbilityDispatcher implements Tickable, NbtSerialisable {
 
@@ -290,9 +289,7 @@ public class AbilityDispatcher implements Tickable, NbtSerialisable {
             compound.putInt("maxWarmup", maxWarmup);
             compound.putInt("maxCooldown", maxCooldown);
             compound.putBoolean("triggered", triggered);
-            getActiveAbility().ifPresent(ability -> {
-                compound.putString("activeAbility", Abilities.REGISTRY.getId(ability).toString());
-            });
+            compound.putNullable("activeAbility", Abilities.CODEC, lookup.getOps(NbtOps.INSTANCE), activeAbility.orElse(null));
         }
 
         @Override
@@ -302,7 +299,7 @@ public class AbilityDispatcher implements Tickable, NbtSerialisable {
             maxWarmup = compound.getInt("maxWarmup", 0);
             maxCooldown = compound.getInt("maxCooldown", 0);
             triggered = compound.getBoolean("triggered", false);
-            activeAbility = Abilities.REGISTRY.getOptionalValue(Identifier.of(compound.getString("activeAbility", null)));
+            activeAbility = compound.get("activeAbility", Abilities.CODEC, lookup.getOps(NbtOps.INSTANCE));
         }
     }
 }

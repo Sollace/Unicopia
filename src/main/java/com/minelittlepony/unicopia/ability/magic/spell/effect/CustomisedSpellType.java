@@ -17,6 +17,7 @@ import com.minelittlepony.unicopia.client.TextHelper;
 import com.minelittlepony.unicopia.entity.effect.EffectUtils;
 import com.minelittlepony.unicopia.item.component.UDataComponentTypes;
 import com.minelittlepony.unicopia.util.TypedActionResult;
+import com.minelittlepony.unicopia.util.Untyped;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -43,6 +44,10 @@ public record CustomisedSpellType<T extends Spell> (
 
     public static <T extends Spell> CustomisedSpellType<T> empty() {
         return SpellType.<T>empty().withTraits();
+    }
+
+    public static <T extends Spell> MapCodec<CustomisedSpellType<T>> codec() {
+        return Untyped.cast(CODEC);
     }
 
     public boolean isEmpty() {
@@ -139,16 +144,5 @@ public record CustomisedSpellType<T extends Spell> (
 
     public TypedActionResult<CustomisedSpellType<?>> toAction() {
         return isEmpty() ? TypedActionResult.fail(this) : TypedActionResult.pass(this);
-    }
-
-    public NbtCompound toNbt(NbtCompound compound) {
-        type.toNbt(compound);
-        compound.put("traits", traits.toNbt());
-        return compound;
-    }
-
-    public static <T extends Spell> CustomisedSpellType<T> fromNBT(NbtCompound compound) {
-        SpellType<T> type = compound.get("effect_id", SpellType.<T>codec()).orElseGet(SpellType::empty);
-        return type.withTraits(compound.get("traits", SpellTraits.CODEC).orElse(type.getTraits()));
     }
 }

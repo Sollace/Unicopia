@@ -137,12 +137,10 @@ public interface Spell extends NbtSerialisable, Affine {
     @Nullable
     static <T extends Spell> Optional<T> readNbt(Optional<NbtCompound> compound, WrapperLookup lookup) {
         try {
-            if (compound.isPresent()) {
-                return compound
-                        .flatMap(c -> c.decode(CustomisedSpellType.CODEC, lookup.getOps(NbtOps.INSTANCE)))
-                        .map(i -> i.create(compound.get(), lookup))
-                        .map(Untyped::cast);
-            }
+            return compound
+                    .flatMap(c -> c.decode(CustomisedSpellType.CODEC, lookup.getOps(NbtOps.INSTANCE)))
+                    .map(i -> i.create(compound.get(), lookup))
+                    .map(Untyped::cast);
         } catch (Exception e) {
             Unicopia.LOGGER.fatal("Invalid spell nbt {}", e);
         }
@@ -157,18 +155,20 @@ public interface Spell extends NbtSerialisable, Affine {
     static Optional<NbtCompound> writeNbt(@Nullable Spell effect, WrapperLookup lookup) {
         if (effect != null && !effect.isDead()) {
             NbtCompound compound = new NbtCompound();
-            writeNbt(compound, effect, lookup);
+            effect.toNBT(compound, lookup);
+            compound.copyFromCodec(CustomisedSpellType.codec(), lookup.getOps(NbtOps.INSTANCE), effect.getTypeAndTraits());
             return Optional.of(compound);
         }
         return Optional.empty();
     }
 
-    static void writeNbt(NbtCompound compound, @Nullable Spell effect, WrapperLookup lookup) {
+    static boolean writeNbt(NbtCompound compound, @Nullable Spell effect, WrapperLookup lookup) {
         if (effect == null) {
-            return;
+            return false;
         }
         effect.toNBT(compound, lookup);
-        effect.getTypeAndTraits().toNbt(compound);
+        compound.copyFromCodec(CustomisedSpellType.codec(), lookup.getOps(NbtOps.INSTANCE), effect.getTypeAndTraits());
+        return true;
     }
 
     static <T extends Spell> Spell copy(T spell, WrapperLookup lookup) {

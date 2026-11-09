@@ -83,9 +83,7 @@ class MultiSpellSlot implements SpellSlots, NbtSerialisable {
             return null;
         }, (key, nbt) -> {
             try {
-                Entry<Spell> entry = new Entry<>(owner);
-                entry.spell.fromNBT((NbtCompound)nbt, lookup);
-                return entry;
+                return new Entry<>(owner, (NbtCompound)nbt, lookup);
             } catch (Throwable t) {
                 Unicopia.LOGGER.warn("Exception loading tracked object: {}", t.getMessage());
             }
@@ -94,6 +92,9 @@ class MultiSpellSlot implements SpellSlots, NbtSerialisable {
     }
 
     static final class Entry<T extends Spell> implements TrackableObject<Entry<T>> {
+        private static final byte STATUS_FULL_UPDATE = 1;
+        private static final byte STATUS_PARTIAL_UPDATE = 0;
+
         private final Caster<?> owner;
         final SpellReference<T> spell = new SpellReference<>();
         private boolean hasValue;
@@ -108,6 +109,11 @@ class MultiSpellSlot implements SpellSlots, NbtSerialisable {
             if (owner instanceof UpdateCallback callback) {
                 callback.onSpellAdded(spell);
             }
+        }
+
+        public Entry(Caster<?> owner, NbtCompound nbt, WrapperLookup lookup) {
+            this(owner);
+            spell.fromNBT(nbt, lookup);
         }
 
         @Override
@@ -140,8 +146,8 @@ class MultiSpellSlot implements SpellSlots, NbtSerialisable {
         @Override
         public void read(RegistryByteBuf buffer) {
             byte contentType = buffer.readByte();
-            if (contentType == 1) {
-                spell.fromNBT(buffer.readNbt(), buffer.getRegistryManager());
+            if (contentType == STATUS_FULL_UPDATE) {
+                spell.read(buffer);
             } else {
                 T spell = this.spell.get();
                 if (spell != null) {
@@ -152,16 +158,14 @@ class MultiSpellSlot implements SpellSlots, NbtSerialisable {
 
         @Override
         public void write(RegistryByteBuf buffer) {
-            buffer.writeNbt(spell.toNBT(buffer.getRegistryManager()));
+            buffer.writeByte(STATUS_FULL_UPDATE);
+            spell.write(buffer);
         }
 
         @Override
         public Optional<? extends ByteBuf> write(Status status, DynamicRegistryManager lookup) {
             if (status != Status.DEFAULT) {
-                RegistryByteBuf buffer = new RegistryByteBuf(Unpooled.buffer(), lookup);
-                buffer.writeByte(1);
-                buffer.writeNbt(spell.toNBT(lookup));
-                return Optional.of(buffer);
+                return Optional.of(write(lookup));
             }
             @Nullable T spell = this.spell.get();
             if (spell == null) {
@@ -169,7 +173,7 @@ class MultiSpellSlot implements SpellSlots, NbtSerialisable {
             }
             return spell.getDataTracker().getDirtyPairs(lookup).map(entries -> {
                 RegistryByteBuf buffer = new RegistryByteBuf(Unpooled.buffer(), owner.asEntity().getRegistryManager());
-                buffer.writeByte(0);
+                buffer.writeByte(STATUS_PARTIAL_UPDATE);
                 TrackerEntries.PACKET_CODEC.encode(buffer, entries);
                 return buffer;
             });
