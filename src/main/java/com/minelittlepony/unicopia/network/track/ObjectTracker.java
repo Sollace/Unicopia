@@ -97,6 +97,10 @@ public class ObjectTracker<T extends TrackableObject<T>> {
             });
         });
 
+        if (updates.isEmpty()) {
+            return Optional.empty();
+        }
+
         return Optional.of(new MsgTrackedValues.TrackerObjects(id, Set.of(), updates));
     }
 
