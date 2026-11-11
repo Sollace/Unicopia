@@ -11,8 +11,8 @@ import com.minelittlepony.unicopia.ability.magic.spell.effect.CustomisedSpellTyp
 import com.minelittlepony.unicopia.ability.magic.spell.effect.SpellType;
 import com.minelittlepony.unicopia.client.render.PlayerPoser.Animation;
 import com.minelittlepony.unicopia.entity.player.Pony;
-import com.minelittlepony.unicopia.item.AmuletItem;
 import com.minelittlepony.unicopia.item.component.Charges;
+import com.minelittlepony.unicopia.item.component.UDataComponentTypes;
 import com.minelittlepony.unicopia.particle.MagicParticleEffect;
 import com.minelittlepony.unicopia.util.TraceHelper;
 import com.minelittlepony.unicopia.util.TypedActionResult;
@@ -120,7 +120,8 @@ public class UnicornCastingAbility extends AbstractSpellCastingAbility {
                     } else {
                         player.setAnimation(Animation.ARMS_UP, Animation.Recipient.HUMAN);
                         if (s instanceof HomingSpell homer) {
-                            TraceHelper.findEntity(player.asEntity(), homer.getRange(player), 1, EquinePredicates.EXCEPT_MAGIC_IMMUNE).ifPresent(homer::setTarget);
+                            TraceHelper.findEntity(player.asEntity(), homer.getRange(player), 1, EquinePredicates.EXCEPT_MAGIC_IMMUNE)
+                                .ifPresent(homer::setTarget);
                         }
                         player.playSound(USounds.SPELL_CAST_SUCCESS, 0.05F, 2.2F);
                     }
@@ -140,9 +141,10 @@ public class UnicornCastingAbility extends AbstractSpellCastingAbility {
     private TypedActionResult<ItemStack> getAmulet(Pony player) {
 
         ItemStack stack = player.asEntity().getStackInHand(Hand.MAIN_HAND);
+        Charges charges = stack.get(UDataComponentTypes.CHARGES);
 
-        if (stack.getItem() instanceof AmuletItem) {
-            if (Charges.of(stack).canHoldCharge()) {
+        if (charges != null) {
+            if (charges.canHoldCharge()) {
                 return TypedActionResult.consume(stack);
             }
 

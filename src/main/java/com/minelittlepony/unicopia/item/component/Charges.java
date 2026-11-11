@@ -72,7 +72,11 @@ public record Charges(int energy, int maximum, int baseline, boolean showInToolt
     }
 
     public boolean canHoldCharge() {
-        return maximum > 0;
+        return maximum() > 0;
+    }
+
+    public boolean isUsable() {
+        return !canHoldCharge() || energy() > 0;
     }
 
     public float getPercentage() {

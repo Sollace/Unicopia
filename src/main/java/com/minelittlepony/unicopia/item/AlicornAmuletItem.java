@@ -72,7 +72,7 @@ public class AlicornAmuletItem extends AmuletItem implements ItemTracker.Trackab
     };
 
     public AlicornAmuletItem(Item.Settings settings) {
-        super(settings, 0);
+        super(settings);
     }
 
     @Environment(EnvType.CLIENT)

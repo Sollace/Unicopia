@@ -9,6 +9,7 @@ import com.minelittlepony.unicopia.entity.mob.UEntities;
 import com.minelittlepony.unicopia.item.cloud.CloudBedItem;
 import com.minelittlepony.unicopia.item.component.BalloonDesignComponent;
 import com.minelittlepony.unicopia.item.component.BreaksIntoItemComponent;
+import com.minelittlepony.unicopia.item.component.Charges;
 import com.minelittlepony.unicopia.item.component.ConversionComponent;
 import com.minelittlepony.unicopia.item.component.UDataComponentTypes;
 import com.minelittlepony.unicopia.item.enchantment.UEnchantments;
@@ -214,20 +215,25 @@ public interface UItems {
     Item PEGASUS_AMULET = register("pegasus_amulet", s -> new PegasusAmuletItem(s
             .maxCount(1)
             .maxDamage(890)
-            .rarity(Rarity.UNCOMMON), 900), ItemGroups.TOOLS);
+            .component(UDataComponentTypes.CHARGES, Charges.DEFAULT)
+            .rarity(Rarity.UNCOMMON)
+            .component(UDataComponentTypes.CHARGES, Charges.of(450, 900))), ItemGroups.TOOLS);
     Item ALICORN_AMULET = register("alicorn_amulet", s -> new AlicornAmuletItem(s
             .maxCount(1)
             .maxDamage(1000)
-            .rarity(Rarity.RARE)), ItemGroups.TOOLS);
+            .rarity(Rarity.RARE)
+            .component(UDataComponentTypes.CHARGES, Charges.DEFAULT)), ItemGroups.TOOLS);
     Item BROKEN_ALICORN_AMULET = register("broken_alicorn_amulet", Item::new, ItemGroups.TOOLS);
     Item UNICORN_AMULET = register("unicorn_amulet", s -> new AmuletItem(s
             .maxCount(1)
             .maxDamage(890)
-            .rarity(Rarity.UNCOMMON), 0), ItemGroups.TOOLS);
+            .rarity(Rarity.UNCOMMON)
+            .component(UDataComponentTypes.CHARGES, Charges.DEFAULT)), ItemGroups.TOOLS);
     Item PEARL_NECKLACE = register("pearl_necklace", s -> new AmuletItem(s
             .maxCount(1)
             .maxDamage(16)
-            .rarity(Rarity.UNCOMMON), 0), ItemGroups.TOOLS);
+            .rarity(Rarity.UNCOMMON)
+            .component(UDataComponentTypes.CHARGES, Charges.DEFAULT)), ItemGroups.TOOLS);
 
     Item SUNGLASSES = register("sunglasses", s -> new GlassesItem(s
             .maxCount(1)
