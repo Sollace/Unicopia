@@ -6,6 +6,7 @@ import com.minelittlepony.unicopia.InteractionManager;
 import com.minelittlepony.unicopia.UTags;
 import com.minelittlepony.unicopia.ability.Abilities;
 import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.*;
 import com.minelittlepony.unicopia.entity.damage.UDamageTypes;
 import com.minelittlepony.unicopia.entity.player.Pony;
@@ -88,6 +89,17 @@ public class RainboomAbilitySpell extends AbstractSpell {
         }
 
         return !source.asEntity().isRemoved() && age++ < 90 + 7 * source.getLevel().getScaled(9);
+    }
+
+    @Override
+    public SpellSpawnPacket createSpawnPacket() {
+        return new SpellSpawnPacket(this, age);
+    }
+
+    @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+        super.onSpawn(packet);
+        age = packet.age();
     }
 
     @Override

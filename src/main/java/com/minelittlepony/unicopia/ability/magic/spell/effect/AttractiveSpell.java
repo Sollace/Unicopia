@@ -1,6 +1,7 @@
 package com.minelittlepony.unicopia.ability.magic.spell.effect;
 
 import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.*;
 import com.minelittlepony.unicopia.ability.magic.spell.attribute.SpellAttribute;
 import com.minelittlepony.unicopia.ability.magic.spell.attribute.SpellAttributeType;
@@ -147,6 +148,19 @@ public class AttractiveSpell extends ShieldSpell implements HomingSpell, TimedSp
             setDead();
             Caster.of(hit.getEntity()).ifPresent(caster -> getTypeAndTraits().apply(caster, CastingMethod.INDIRECT));
         }
+    }
+
+    @Override
+    public SpellSpawnPacket createSpawnPacket() {
+        var packet = super.createSpawnPacket();
+        packet.extraData()[2] = timer.getTicksRemaining();
+        return packet;
+    }
+
+    @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+        super.onSpawn(packet);
+        timer.setRemaining((int)packet.extraData()[2]);
     }
 
     @Override

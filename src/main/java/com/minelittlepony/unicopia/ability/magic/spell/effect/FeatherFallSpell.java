@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.Situation;
 import com.minelittlepony.unicopia.ability.magic.spell.TimedSpell;
 import com.minelittlepony.unicopia.ability.magic.spell.attribute.AttributeFormat;
@@ -122,6 +123,17 @@ public class FeatherFallSpell extends AbstractSpell implements TimedSpell {
                     FriendshipBraceletItem.isComrade(caster, b) ? 1 : 0
             );
         }).distinct()).limit(SIMULTANIOUS_TARGETS.get(getTraits()));
+    }
+
+    @Override
+    public SpellSpawnPacket createSpawnPacket() {
+        return new SpellSpawnPacket(this, timer.getTicksRemaining(), 0);
+    }
+
+    @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+        super.onSpawn(packet);
+        timer.setRemaining(packet.age());
     }
 
     @Override

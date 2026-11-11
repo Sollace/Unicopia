@@ -1,11 +1,13 @@
 package com.minelittlepony.unicopia.ability.magic.spell.effect;
 
 import java.util.Optional;
+import java.util.function.BiPredicate;
 
 import com.minelittlepony.unicopia.Affinity;
 import com.minelittlepony.unicopia.USounds;
 import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.CastingMethod;
 import com.minelittlepony.unicopia.ability.magic.spell.Situation;
 import com.minelittlepony.unicopia.ability.magic.spell.Spell;
@@ -22,7 +24,6 @@ import com.minelittlepony.unicopia.particle.LightningBoltParticleEffect;
 import com.minelittlepony.unicopia.particle.MagicParticleEffect;
 import com.minelittlepony.unicopia.particle.ParticleUtils;
 import com.minelittlepony.unicopia.projectile.ProjectileUtil;
-import com.minelittlepony.unicopia.server.world.Ether;
 import com.minelittlepony.unicopia.util.Lerp;
 import com.minelittlepony.unicopia.util.shape.Sphere;
 
@@ -39,6 +40,8 @@ import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.vehicle.AbstractMinecartEntity;
 import net.minecraft.entity.vehicle.BoatEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.util.math.ColorHelper;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -240,5 +243,36 @@ public class ShieldSpell extends AbstractSpell {
 
             AttractionUtils.applyForce(pos, target, force, (distance < 1 ? distance : 0), false);
         }
+    }
+
+    @Override
+    public void toNBT(NbtCompound compound, WrapperLookup lookup) {
+        super.toNBT(compound, lookup);
+        compound.putInt("ticksDying", ticksDying);
+        compound.putFloat("radius", radius.getValue());
+        compound.putFloat("rangeMultiplier", rangeMultiplier.getValue());
+    }
+
+    @Override
+    public void fromNBT(NbtCompound compound, WrapperLookup lookup) {
+        super.fromNBT(compound, lookup);
+        ticksDying = compound.getInt("ticksDying", 0);
+        compound.getFloat("radius").ifPresent(r -> radius.update(r, 0));
+        compound.getFloat("rangeMultiplier").ifPresent(r -> rangeMultiplier.update(r, 0));
+    }
+
+    @Override
+    public SpellSpawnPacket createSpawnPacket() {
+        return new SpellSpawnPacket(this, 0, new long[] {
+                Float.floatToIntBits(radius.getValue()),
+                Float.floatToIntBits(rangeMultiplier.getValue())
+        });
+    }
+
+    @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+        super.onSpawn(packet);
+        radius.update(Float.intBitsToFloat((int)packet.extraData()[0]), 0);
+        rangeMultiplier.update(Float.intBitsToFloat((int)packet.extraData()[1]), 0);
     }
 }

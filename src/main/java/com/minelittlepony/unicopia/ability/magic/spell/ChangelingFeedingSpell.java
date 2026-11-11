@@ -55,6 +55,7 @@ public class ChangelingFeedingSpell extends AbstractSpell {
         }
 
         PlayerEntity player = changeling.asEntity();
+
         if (!canFeed(changeling)) {
             changeling.playSound(USounds.Vanilla.ENTITY_PLAYER_BURP, 1, player.getWorld().random.nextTriangular(1F, 0.2F));
             return false;

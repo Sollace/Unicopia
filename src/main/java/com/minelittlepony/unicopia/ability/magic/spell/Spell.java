@@ -12,6 +12,7 @@ import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.ability.magic.Affine;
 import com.minelittlepony.unicopia.ability.magic.Caster;
 import com.minelittlepony.unicopia.ability.magic.SpellPredicate;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.CustomisedSpellType;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.SpellType;
 import com.minelittlepony.unicopia.network.track.DataTracker;
@@ -33,6 +34,7 @@ public interface Spell extends NbtSerialisable, Affine {
      */
     CustomisedSpellType<?> getTypeAndTraits();
 
+    @Nullable
     DataTracker getDataTracker();
 
     default boolean isOf(SpellType<?> type) {
@@ -133,6 +135,12 @@ public interface Spell extends NbtSerialisable, Affine {
     default ThrowableSpell toThrowable() {
         return new ThrowableSpell(this);
     }
+
+    default SpellSpawnPacket createSpawnPacket() {
+        return new SpellSpawnPacket(this);
+    }
+
+    void onSpawn(SpellSpawnPacket packet);
 
     @Nullable
     static <T extends Spell> Optional<T> readNbt(Optional<NbtCompound> compound, WrapperLookup lookup) {

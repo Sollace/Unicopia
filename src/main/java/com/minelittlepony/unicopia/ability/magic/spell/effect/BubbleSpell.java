@@ -4,6 +4,7 @@ import java.util.Map;
 import com.minelittlepony.unicopia.USounds;
 import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.*;
 import com.minelittlepony.unicopia.ability.magic.spell.attribute.AttributeFormat;
 import com.minelittlepony.unicopia.ability.magic.spell.attribute.SpellAttribute;
@@ -154,6 +155,17 @@ public class BubbleSpell extends AbstractSpell implements TimedSpell, Projectile
         Caster.of(hit.getEntity()).ifPresent(caster -> {
             getTypeAndTraits().apply(caster, CastingMethod.INDIRECT);
         });
+    }
+
+    @Override
+    public SpellSpawnPacket createSpawnPacket() {
+        return new SpellSpawnPacket(this, timer.getTicksRemaining(), 0);
+    }
+
+    @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+        super.onSpawn(packet);
+        timer.setRemaining(packet.age());
     }
 
     @Override

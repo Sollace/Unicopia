@@ -2,12 +2,14 @@ package com.minelittlepony.unicopia.ability.magic.spell.effect;
 
 import java.util.UUID;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.Spell;
 import com.minelittlepony.unicopia.ability.magic.spell.trait.SpellTraits;
 import com.minelittlepony.unicopia.network.track.DataTracker;
 import com.minelittlepony.unicopia.network.track.TrackableDataType;
-import com.minelittlepony.unicopia.server.world.Ether;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtException;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
@@ -29,6 +31,7 @@ public abstract class AbstractSpell implements Spell {
         this.type = type;
     }
 
+    @NotNull
     @Override
     public final DataTracker getDataTracker() {
         return dataTracker;
@@ -99,12 +102,17 @@ public abstract class AbstractSpell implements Spell {
     }
 
     @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+        uuid = packet.id();
+    }
+
+    @Override
     public void toNBT(NbtCompound compound, WrapperLookup lookup) {
         compound.put("uuid", Uuids.CODEC, uuid);
+        compound.put("traits", getTraits().toNbt());
         compound.putBoolean("dying", dying.get());
         compound.putBoolean("dead", dead.get());
         compound.putBoolean("hidden", hidden.get());
-        compound.put("traits", getTraits().toNbt());
     }
 
     @Override
@@ -117,6 +125,6 @@ public abstract class AbstractSpell implements Spell {
 
     @Override
     public final String toString() {
-        return "Spell{" + getTypeAndTraits() + "}[uuid=" + uuid + ", dead=" + dead + ", hidden=" + hidden + "]";
+        return "Spell{" + getTypeAndTraits() + "}[uuid=" + uuid + ", dead=" + isDead() + ", dying=" + isDying() + ", hidden=" + isHidden() + "]";
     }
 }

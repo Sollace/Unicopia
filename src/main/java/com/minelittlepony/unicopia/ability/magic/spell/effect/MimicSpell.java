@@ -1,6 +1,7 @@
 package com.minelittlepony.unicopia.ability.magic.spell.effect;
 
 import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.*;
 import com.minelittlepony.unicopia.ability.magic.spell.attribute.TooltipFactory;
 
@@ -38,6 +39,17 @@ public class MimicSpell extends AbstractDisguiseSpell implements HomingSpell, Ti
     public boolean setTarget(Entity target) {
         setDisguise(target);
         return true;
+    }
+
+    @Override
+    public SpellSpawnPacket createSpawnPacket() {
+        return new SpellSpawnPacket(this, timer.getTicksRemaining(), 0);
+    }
+
+    @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+        super.onSpawn(packet);
+        timer.setRemaining(packet.age());
     }
 
     @Override

@@ -9,6 +9,7 @@ import com.minelittlepony.unicopia.UTags;
 import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.ability.magic.Affine;
 import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.CastingMethod;
 import com.minelittlepony.unicopia.ability.magic.spell.Situation;
 import com.minelittlepony.unicopia.ability.magic.spell.Spell;
@@ -306,14 +307,27 @@ public class DarkVortexSpell extends AbstractSpell implements ProjectileDelegate
     }
 
     @Override
+    public SpellSpawnPacket createSpawnPacket() {
+        return new SpellSpawnPacket(this, 0, Float.floatToIntBits(radius.getValue()));
+    }
+
+    @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+        super.onSpawn(packet);
+        radius.update(Float.intBitsToFloat((int)packet.extraData()[0]), 0);
+    }
+
+    @Override
     public void toNBT(NbtCompound compound, WrapperLookup lookup) {
         super.toNBT(compound, lookup);
         compound.putFloat("accumulatedMass", accumulatedMass.get());
+        compound.putFloat("radius", radius.getValue());
     }
 
     @Override
     public void fromNBT(NbtCompound compound, WrapperLookup lookup) {
         super.fromNBT(compound, lookup);
         accumulatedMass.set(compound.getFloat("accumulatedMass", 0));
+        compound.getFloat("radius").ifPresent(r -> radius.update(r, 0));
     }
 }

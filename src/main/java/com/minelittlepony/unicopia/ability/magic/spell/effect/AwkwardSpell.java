@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.Situation;
 import com.minelittlepony.unicopia.ability.magic.spell.TimedSpell;
 import com.minelittlepony.unicopia.util.shape.Sphere;
@@ -69,6 +70,17 @@ public class AwkwardSpell extends AbstractSpell implements TimedSpell {
             && type != ParticleTypes.ENTITY_EFFECT
             && type != ParticleTypes.EFFECT
             && type != ParticleTypes.INSTANT_EFFECT;
+    }
+
+    @Override
+    public SpellSpawnPacket createSpawnPacket() {
+        return new SpellSpawnPacket(this, timer.getTicksRemaining(), 0);
+    }
+
+    @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+        super.onSpawn(packet);
+        timer.setRemaining(packet.age());
     }
 
     @Override

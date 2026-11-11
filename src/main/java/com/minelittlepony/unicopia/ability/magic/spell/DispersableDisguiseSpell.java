@@ -48,7 +48,9 @@ public class DispersableDisguiseSpell extends AbstractDisguiseSpell implements I
     public void onSuppressed(Caster<?> otherSource, float time) {
         time /= getTraits().getOrDefault(Trait.STRENGTH, 1);
         suppressionCounter = (int)time;
-        suppressed.set(true);
+        if (!otherSource.isClient()) {
+            suppressed.set(true);
+        }
     }
 
     @Override
@@ -72,7 +74,7 @@ public class DispersableDisguiseSpell extends AbstractDisguiseSpell implements I
         }
 
         if (isSuppressed()) {
-            if (--suppressionCounter <= 0) {
+            if (!source.isClient() && --suppressionCounter <= 0) {
                 suppressed.set(false);
             }
 

@@ -32,7 +32,7 @@ import net.minecraft.world.GameMode;
 
 public class MindSwapSpell extends MimicSpell implements ProjectileDelegate.EntityHitListener {
 
-    private final EntityReference<LivingEntity> counterpart = new EntityReference<>();
+    private final EntityReference<LivingEntity> counterpart = dataTracker.startTracking(new EntityReference<>());
 
     private Optional<Inventory> myStoredInventory = Optional.empty();
     private Optional<Inventory> theirStoredInventory = Optional.empty();

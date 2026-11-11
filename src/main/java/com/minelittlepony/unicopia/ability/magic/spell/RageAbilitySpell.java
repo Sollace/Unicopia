@@ -4,12 +4,16 @@ import com.minelittlepony.unicopia.InteractionManager;
 import com.minelittlepony.unicopia.USounds;
 import com.minelittlepony.unicopia.ability.Abilities;
 import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.*;
 import com.minelittlepony.unicopia.client.render.PlayerPoser.Animation;
 import com.minelittlepony.unicopia.client.render.PlayerPoser.Animation.Recipient;
 import com.minelittlepony.unicopia.entity.Living;
 import com.minelittlepony.unicopia.entity.player.MagicReserves.Bar;
 import com.minelittlepony.unicopia.entity.player.Pony;
+import com.minelittlepony.unicopia.network.track.DataTracker;
+import com.minelittlepony.unicopia.network.track.TrackableDataType;
+
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.LivingEntity;
@@ -32,9 +36,8 @@ import net.minecraft.world.explosion.ExplosionBehavior;
  */
 public class RageAbilitySpell extends AbstractSpell {
     private int age;
-    private int ticksExtenguishing;
-
-    private int ticksToExtenguish;
+    private final DataTracker.Entry<Integer> ticksExtenguishing = dataTracker.startTracking(TrackableDataType.INT, 0);
+    private final DataTracker.Entry<Integer> ticksToExtenguish = dataTracker.startTracking(TrackableDataType.INT, 0);
 
     public RageAbilitySpell(CustomisedSpellType<?> type) {
         super(type);
@@ -42,7 +45,7 @@ public class RageAbilitySpell extends AbstractSpell {
     }
 
     public void setExtenguishing() {
-        ticksToExtenguish += 15;
+        ticksToExtenguish.set(ticksToExtenguish.get() + 15);
     }
 
     @Override
@@ -52,19 +55,19 @@ public class RageAbilitySpell extends AbstractSpell {
             return false;
         }
 
-        if (source.asEntity().isTouchingWaterOrRain() || source.asEntity().isFrozen() || ticksToExtenguish > 0) {
-            ticksExtenguishing++;
+        if (source.asEntity().isTouchingWaterOrRain() || source.asEntity().isFrozen() || ticksToExtenguish.get() > 0) {
+            ticksExtenguishing.set(ticksExtenguishing.get() + 1);
             source.playSound(USounds.Vanilla.ENTITY_GENERIC_EXTINGUISH_FIRE, 1);
             source.spawnParticles(ParticleTypes.CLOUD, 12);
         } else {
-            ticksExtenguishing = 0;
+            ticksExtenguishing.set(0);
         }
 
-        if (ticksToExtenguish > 0) {
-            ticksToExtenguish--;
+        if (ticksToExtenguish.get() > 0) {
+            ticksToExtenguish.set(ticksToExtenguish.get() - 1);
         }
 
-        if (ticksExtenguishing > 10) {
+        if (ticksExtenguishing.get() > 10) {
             return false;
         }
 
@@ -141,14 +144,29 @@ public class RageAbilitySpell extends AbstractSpell {
     }
 
     @Override
+    public SpellSpawnPacket createSpawnPacket() {
+        return new SpellSpawnPacket(this, age);
+    }
+
+    @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+        super.onSpawn(packet);
+        age = packet.age();
+    }
+
+    @Override
     public void toNBT(NbtCompound compound, WrapperLookup lookup) {
         super.toNBT(compound, lookup);
         compound.putInt("age", age);
+        compound.putInt("ticksExtenguishing", ticksExtenguishing.get());
+        compound.putInt("ticksToExtenguish", ticksToExtenguish.get());
     }
 
     @Override
     public void fromNBT(NbtCompound compound, WrapperLookup lookup) {
         super.fromNBT(compound, lookup);
         age = compound.getInt("age", 0);
+        ticksExtenguishing.set(compound.getInt("ticksExtenguishing", 0));
+        ticksToExtenguish.set(compound.getInt("ticksToExtenguish", 0));
     }
 }

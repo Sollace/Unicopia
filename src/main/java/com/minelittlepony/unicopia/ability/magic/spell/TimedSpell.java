@@ -40,6 +40,12 @@ public interface TimedSpell extends Spell {
             return MathHelper.lerp(tickDelta, prevDuration, duration) / (float)maxDuration;
         }
 
+        public void setRemaining(int remaining) {
+            remaining = MathHelper.clamp(remaining, 0, maxDuration);
+            prevDuration = remaining;
+            duration = remaining;
+        }
+
         public int getTicksRemaining() {
             return duration;
         }

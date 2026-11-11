@@ -3,9 +3,12 @@ package com.minelittlepony.unicopia.ability.magic.spell;
 import java.util.*;
 import java.util.stream.Stream;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.google.common.base.MoreObjects;
 import com.minelittlepony.unicopia.ability.magic.Caster;
 import com.minelittlepony.unicopia.ability.magic.SpellPredicate;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.CustomisedSpellType;
 import com.minelittlepony.unicopia.network.track.DataTracker;
 import com.minelittlepony.unicopia.server.world.Ether;
@@ -33,6 +36,7 @@ public abstract class AbstractDelegatingSpell implements Spell {
         return delegate.get();
     }
 
+    @Nullable
     @Override
     public final DataTracker getDataTracker() {
         return getOrEmpty().getDataTracker();
@@ -108,6 +112,25 @@ public abstract class AbstractDelegatingSpell implements Spell {
             return !s.isDead();
         }
         return s.tick(source, situation);
+    }
+
+    @Override
+    public SpellSpawnPacket createSpawnPacket() {
+        Spell delegate = getDelegate();
+        if (delegate == null) {
+            return Spell.super.createSpawnPacket();
+        }
+        return Spell.super.createSpawnPacket().withNested(delegate.createSpawnPacket());
+    }
+
+    @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+        uuid = packet.id();
+        delegate.set(packet.delegate().map(nested -> {
+            Spell nestedSpell = nested.type().create();
+            nestedSpell.onSpawn(nested);
+            return nestedSpell;
+        }).orElse(null));
     }
 
     @Override

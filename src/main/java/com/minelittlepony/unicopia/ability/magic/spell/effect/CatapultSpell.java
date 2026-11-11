@@ -1,6 +1,5 @@
 package com.minelittlepony.unicopia.ability.magic.spell.effect;
 
-import java.util.List;
 import java.util.function.Consumer;
 
 import org.jetbrains.annotations.Nullable;
@@ -29,7 +28,6 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.state.property.Properties;
-import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
@@ -65,10 +63,6 @@ public class CatapultSpell extends AbstractSpell implements ProjectileDelegate.B
         return Affects.BLOCKS;
     });
     static final TooltipFactory TOOLTIP = TooltipFactory.of(LAUNCH_SPEED, HANG_TIME, PUSHING_POWER, CAUSES_LEVITATION, AFFECTS);
-
-    static void appendTooltip(CustomisedSpellType<? extends CatapultSpell> type, List<Text> tooltip) {
-        TOOLTIP.appendTooltip(type, tooltip);
-    }
 
     protected CatapultSpell(CustomisedSpellType<?> type) {
         super(type);
@@ -136,7 +130,7 @@ public class CatapultSpell extends AbstractSpell implements ProjectileDelegate.B
                 l.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, hoverDuration, 1));
             }
 
-            if (noGravity || e instanceof FallingBlockEntity && hasRoof(e.getWorld(), e.getBlockPos().up())) {
+            if (noGravity || e instanceof FallingBlockEntity fbe && hasRoof(e.getWorld(), fbe.getBlockPos().up())) {
                 if (e instanceof LivingEntity l) {
                     l.addStatusEffect(new StatusEffectInstance(StatusEffects.LEVITATION, 200, 1));
                 } else {

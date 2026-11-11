@@ -27,6 +27,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.tooltip.TooltipAppender;
 import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
@@ -41,6 +43,11 @@ public record CustomisedSpellType<T extends Spell> (
         SpellType.CODEC.fieldOf("effect_id").forGetter(CustomisedSpellType::type),
         SpellTraits.CODEC.fieldOf("traits").forGetter(CustomisedSpellType::traits)
     ).apply(i, (type, traits) -> type.withTraits(traits)));
+    public static final PacketCodec<RegistryByteBuf, CustomisedSpellType<?>> PACKET_CODEC = PacketCodec.tuple(
+            SpellType.PACKET_CODEC, CustomisedSpellType::type,
+            SpellTraits.PACKET_CODEC, CustomisedSpellType::traits,
+            SpellType::withTraits
+    );
 
     public static <T extends Spell> CustomisedSpellType<T> empty() {
         return SpellType.<T>empty().withTraits();

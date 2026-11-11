@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
 import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.AbstractSpell;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.CustomisedSpellType;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.SpellType;
@@ -46,7 +47,7 @@ public class PlacementControlSpell extends AbstractSpell implements OrientedSpel
     }
 
     @Nullable
-    public Spell getDelegate() {
+    public final Spell getDelegate() {
         return delegate;
     }
 
@@ -123,6 +124,26 @@ public class PlacementControlSpell extends AbstractSpell implements OrientedSpel
     private Optional<World> getWorld(Caster<?> source) {
         return dimension.get().map(source.asWorld().getServer()::getWorld);
     }
+
+    @Override
+    public SpellSpawnPacket createSpawnPacket() {
+        Spell delegate = getDelegate();
+        if (delegate == null) {
+            return super.createSpawnPacket();
+        }
+        return super.createSpawnPacket().withNested(delegate.createSpawnPacket());
+    }
+
+    @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+        super.onSpawn(packet);
+        delegate = packet.delegate().map(nested -> {
+            Spell nestedSpell = nested.type().create();
+            nestedSpell.onSpawn(nested);
+            return nestedSpell;
+        }).orElse(null);
+    }
+
 
     @Override
     public void toNBT(NbtCompound compound, WrapperLookup lookup) {

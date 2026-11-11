@@ -10,6 +10,7 @@ import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.ability.magic.spell.Spell;
 import com.minelittlepony.unicopia.ability.magic.spell.SpellReference;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.SpellType;
+import com.minelittlepony.unicopia.network.track.DataTracker;
 import com.minelittlepony.unicopia.network.track.DataTrackerManager;
 import com.minelittlepony.unicopia.network.track.MsgTrackedValues;
 import com.minelittlepony.unicopia.network.track.ObjectTracker;
@@ -151,7 +152,10 @@ class MultiSpellSlot implements SpellSlots, NbtSerialisable {
             } else {
                 T spell = this.spell.get();
                 if (spell != null) {
-                    spell.getDataTracker().load(MsgTrackedValues.TrackerEntries.PACKET_CODEC.decode(buffer), buffer.getRegistryManager());
+                    DataTracker tracker = spell.getDataTracker();
+                    if (tracker != null) {
+                        tracker.load(MsgTrackedValues.TrackerEntries.PACKET_CODEC.decode(buffer), buffer.getRegistryManager());
+                    }
                 }
             }
         }
@@ -171,7 +175,11 @@ class MultiSpellSlot implements SpellSlots, NbtSerialisable {
             if (spell == null) {
                 return Optional.empty();
             }
-            return spell.getDataTracker().getDirtyPairs(lookup).map(entries -> {
+            DataTracker tracker = spell.getDataTracker();
+            if (tracker == null) {
+                return Optional.empty();
+            }
+            return tracker.getDirtyPairs(lookup).map(entries -> {
                 RegistryByteBuf buffer = new RegistryByteBuf(Unpooled.buffer(), owner.asEntity().getRegistryManager());
                 buffer.writeByte(STATUS_PARTIAL_UPDATE);
                 TrackerEntries.PACKET_CODEC.encode(buffer, entries);

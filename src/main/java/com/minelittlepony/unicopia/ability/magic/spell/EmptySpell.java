@@ -2,7 +2,10 @@ package com.minelittlepony.unicopia.ability.magic.spell;
 
 import java.util.UUID;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.SpellSpawnPacket;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.CustomisedSpellType;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.SpellType;
 import com.minelittlepony.unicopia.network.track.DataTracker;
@@ -69,8 +72,14 @@ public final class EmptySpell implements Spell {
         return "EmptySpell{}";
     }
 
+    @Nullable
     @Override
     public DataTracker getDataTracker() {
         return null;
+    }
+
+    @Override
+    public void onSpawn(SpellSpawnPacket packet) {
+
     }
 }
