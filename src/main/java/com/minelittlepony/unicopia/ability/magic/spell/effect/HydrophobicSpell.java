@@ -29,7 +29,6 @@ import net.minecraft.nbt.*;
 import net.minecraft.state.property.Properties;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.registry.tag.TagKey;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.BlockView;
@@ -102,7 +101,7 @@ public class HydrophobicSpell extends AbstractSpell {
                 setDead();
             }
 
-            Ether.get(source.asWorld()).getOrCreate(this, source).setRadius((float)range);
+            source.asEther().getOrCreate(this, source).setRadius((float)range);
 
             source.spawnParticles(new Sphere(true, range), 10, pos -> {
                 BlockPos bp = BlockPos.ofFloored(pos);
@@ -184,7 +183,7 @@ public class HydrophobicSpell extends AbstractSpell {
     }
 
     public static boolean blocksFluidFlow(BlockView world, BlockPos pos, FluidState state) {
-        if (!(world instanceof ServerWorld sw)) {
+        if (!(world instanceof World sw)) {
             return false;
         }
 

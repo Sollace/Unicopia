@@ -53,20 +53,23 @@ public interface VecHelper {
     }
 
     static Predicate<Entity> inRange(Vec3d center, double range) {
-        double rad = Math.pow(range, 2);
         return e -> {
-            return e.squaredDistanceTo(center) <= rad
-                || e.squaredDistanceTo(center.getX(), center.getY() - e.getStandingEyeHeight(), center.getZ()) <= rad;
+            double dist = MathHelper.square(range + e.getWidth() * 0.5);
+            return e.squaredDistanceTo(center) <= dist
+                || e.squaredDistanceTo(center.getX(), center.getY() - e.getStandingEyeHeight(), center.getZ()) <= dist;
         };
     }
 
     static List<Entity> findInRange(@Nullable Entity origin, EntityView w, Vec3d pos, double radius, @Nullable Predicate<Entity> predicate) {
-        double diameter = radius * 2;
-        return w.getOtherEntities(origin, Box.of(pos, diameter, diameter, diameter), predicate == null ? inRange(pos, radius) : inRange(pos, radius).and(predicate));
+        return w.getOtherEntities(origin, rangeBox(pos, radius + 1.5), predicate == null ? inRange(pos, radius) : inRange(pos, radius).and(predicate));
     }
 
     static List<Entity> findInRange(@Nullable Entity origin, EntityView w, Vec3d pos, double radius) {
+        return w.getOtherEntities(origin, rangeBox(pos, radius + 1.5), inRange(pos, radius));
+    }
+
+    static Box rangeBox(Vec3d center, double radius) {
         double diameter = radius * 2;
-        return w.getOtherEntities(origin, Box.of(pos, diameter, diameter, diameter), inRange(pos, radius));
+        return Box.of(center, diameter, diameter, diameter);
     }
 }

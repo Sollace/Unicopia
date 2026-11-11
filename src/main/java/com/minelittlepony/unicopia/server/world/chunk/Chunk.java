@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -41,7 +42,8 @@ public class Chunk<T extends PositionalDataMap.Hotspot> {
 
     public synchronized boolean update(T entry, Box entryBox) {
         Set<Section<T>> oldSections = entryToSections.get(entry);
-        Set<Section<T>> newSections = getIntersectingSections(entryBox);
+        Set<Section<T>> newSections = new HashSet<>();
+        forEachInBox(entryBox, newSections::add, true);
         if (oldSections != null) {
             oldSections.forEach(section -> {
                 if (!newSections.contains(section) && section.remove(entry) && section.isEmpty()) {
@@ -54,15 +56,14 @@ public class Chunk<T extends PositionalDataMap.Hotspot> {
         return true;
     }
 
-    private Set<Section<T>> getIntersectingSections(Box entryBox) {
-        Set<Section<T>> sections = new HashSet<>();
-
+    public void forEachInBox(Box entryBox, Consumer<Section<T>> consumer, boolean update) {
         int minY = ChunkSectionPos.getSectionCoord(entryBox.minY);
         int maxY = ChunkSectionPos.getSectionCoord(entryBox.maxY);
         for (int y = minY; y <= maxY; y++) {
-            sections.add(this.sections.computeIfAbsent(y, Section::new));
+            Section<T> section = update ? this.sections.computeIfAbsent(y, Section::new) : this.sections.get(y);
+            if (section != null) {
+                consumer.accept(section);
+            }
         }
-
-        return sections;
     }
 }

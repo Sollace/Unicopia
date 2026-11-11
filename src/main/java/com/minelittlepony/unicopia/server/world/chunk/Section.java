@@ -3,6 +3,9 @@ package com.minelittlepony.unicopia.server.world.chunk;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
+
+import com.minelittlepony.unicopia.entity.collision.CollisionUtil;
 
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -63,6 +66,15 @@ public class Section<T extends PositionalDataMap.Hotspot> {
         }
 
         return state;
+    }
+
+    public void forEachInBox(Box box, Consumer<T> consumer) {
+        for (T entry : entries) {
+            BlockPos center = entry.getCenter();
+            if (CollisionUtil.boxIntersectsSphere(center.toCenterPos(), entry.radius(), box)) {
+                consumer.accept(entry);
+            }
+        }
     }
 
     static boolean isInRange(int value, int center, int radius) {

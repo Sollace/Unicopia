@@ -14,6 +14,7 @@ import com.minelittlepony.unicopia.ability.magic.Caster;
 import com.minelittlepony.unicopia.ability.magic.spell.Spell;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.SpellType;
 import com.minelittlepony.unicopia.entity.EntityReference;
+import com.minelittlepony.unicopia.entity.collision.CollisionUtil;
 import com.minelittlepony.unicopia.server.world.chunk.Chunk;
 import com.minelittlepony.unicopia.server.world.chunk.PositionalDataMap;
 import com.minelittlepony.unicopia.util.Untyped;
@@ -25,6 +26,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Uuids;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.PersistentState;
@@ -175,6 +177,22 @@ public class Ether extends PersistentState {
         return false;
     }
 
+    public <T extends Spell> Collection<MutableEntry<T>> allMatching(SpellType<T> spellType, Box box, @Nullable Predicate<MutableEntry<T>> condition) {
+        synchronized (locker) {
+            Set<MutableEntry<T>> entries = new HashSet<>();
+            positionData.forEachInBox(box, chunk -> {
+                chunk.forEachInBox(box, section -> {
+                    section.forEachInBox(box, entry -> {
+                        if (entry.isOf(spellType) && (condition == null || condition.test(Untyped.cast(entry)))) {
+                            entries.add(Untyped.cast(entry));
+                        }
+                    });
+                }, false);
+            }, false);
+            return entries;
+        }
+    }
+
     public Set<MutableEntry<?>> getAtPosition(BlockPos pos) {
         return world.isClient() ? Set.of() : positionData.getState(pos);
     }
@@ -302,6 +320,10 @@ public class Ether extends PersistentState {
             return radius;
         }
 
+        public boolean collides(Box box) {
+            return entity.isSet() && !removed && CollisionUtil.boxIntersectsSphere(entity.getTarget().orElseThrow().pos(), radius, box);
+        }
+
         public void setRadius(float radius) {
             if (!MathHelper.approximatelyEquals(this.radius, radius)) {
                 this.radius = radius;
@@ -340,7 +362,11 @@ public class Ether extends PersistentState {
         }
 
         public boolean entityMatches(UUID uuid) {
-            return entity.getTarget().filter(target -> uuid.equals(target.uuid())).isPresent();
+            return entity.matches(target -> target.entityMatches(uuid));
+        }
+
+        public boolean entityOrOwnerMatches(UUID uuid) {
+            return entity.matches(target -> target.entityOrOwnerMatches(uuid));
         }
 
         public void claim(UUID claimant) {
@@ -412,6 +438,10 @@ public class Ether extends PersistentState {
 
         public boolean equals(UUID entityId, UUID spellId) {
             return entity.referenceEquals(entityId) && spellId.equals(this.spellId);
+        }
+
+        public boolean isOf(SpellType<?> type) {
+            return type.getId().equals(spellId);
         }
 
         @Override

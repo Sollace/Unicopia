@@ -13,7 +13,7 @@ import com.minelittlepony.unicopia.ability.magic.Caster;
 import com.minelittlepony.unicopia.ability.magic.spell.Spell;
 import net.minecraft.entity.Entity;
 
-public class TargetSelecter {
+public class TargetSelecter implements BiPredicate<Caster<?>, Entity> {
     private final Map<UUID, Target> targets = new TreeMap<>();
 
     private final Spell spell;
@@ -46,11 +46,16 @@ public class TargetSelecter {
         targets.values().removeIf(Target::tick);
         return source.findAllEntitiesInRange(radius)
             .filter(EquinePredicates.EXCEPT_MAGIC_IMMUNE)
-            .filter(entity -> entity != source.asEntity() && checkAlliegance(spell, source, entity) && filter.test(source, entity))
+            .filter(entity -> test(source, entity))
             .map(i -> {
                 targets.computeIfAbsent(i.getUuid(), Target::new);
                 return i;
             });
+    }
+
+    @Override
+    public boolean test(Caster<?> source, Entity target) {
+        return target != source.asEntity() && checkAlliegance(spell, source, target) && filter.test(source, target);
     }
 
     private boolean checkAlliegance(Affine affine, Caster<?> source, Entity target) {

@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -96,6 +97,14 @@ public class EntityReference<T extends Entity> implements NbtSerialisable, Track
             this.reference = new EntityValues<>(value);
         }
         return Optional.ofNullable(reference);
+    }
+
+    public boolean matches(Predicate<EntityValues<?>> predicate) {
+        T value = directReference.get();
+        if (value != null) {
+            this.reference = new EntityValues<>(value);
+        }
+        return isSet() && predicate.test(reference);
     }
 
     public boolean isSet() {
@@ -196,6 +205,7 @@ public class EntityReference<T extends Entity> implements NbtSerialisable, Track
 
     public record EntityValues<T extends Entity>(
             UUID uuid,
+            Optional<UUID> owner,
             Vec3d pos,
             int clientId,
             boolean isPlayer,
@@ -204,6 +214,7 @@ public class EntityReference<T extends Entity> implements NbtSerialisable, Track
             Levelled.LevelStore corruption) {
         public static final MapCodec<EntityValues<?>> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Uuids.CODEC.fieldOf("uuid").forGetter(EntityValues::uuid),
+                Uuids.CODEC.optionalFieldOf("uuid").forGetter(EntityValues::owner),
                 CodecUtils.VECTOR.fieldOf("pos").forGetter(EntityValues::pos),
                 Codec.INT.fieldOf("clientId").forGetter(EntityValues::clientId),
                 Codec.BOOL.fieldOf("isPlayer").forGetter(EntityValues::isPlayer),
@@ -213,6 +224,7 @@ public class EntityReference<T extends Entity> implements NbtSerialisable, Track
         ).apply(instance, EntityValues::new));
         public static final PacketCodec<ByteBuf, EntityValues<?>> PACKET_CODEC = PacketCodec.tuple(
                 Uuids.PACKET_CODEC, EntityValues::uuid,
+                PacketCodecUtils.OPTIONAL_UUID, EntityValues::owner,
                 PacketCodecUtils.VECTOR, EntityValues::pos,
                 PacketCodecs.INTEGER, EntityValues::clientId,
                 PacketCodecs.BOOLEAN, EntityValues::isPlayer,
@@ -233,12 +245,25 @@ public class EntityReference<T extends Entity> implements NbtSerialisable, Track
         public EntityValues(Entity entity) {
             this(
                 entity.getUuid(),
+                Caster.of(entity).flatMap(Caster::getMasterId),
                 entity.getPos(),
                 entity.getId(), entity instanceof PlayerEntity,
                 !entity.isAlive(),
                 Caster.of(entity).map(Caster::getLevel).map(Levelled::copyOf).orElse(Levelled.ZERO),
                 Caster.of(entity).map(Caster::getCorruption).map(Levelled::copyOf).orElse(Levelled.ZERO)
             );
+        }
+
+        public boolean entityMatches(UUID uuid) {
+            return uuid.equals(uuid());
+        }
+
+        public boolean ownerMatches(UUID uuid) {
+            return uuid.equals(owner().orElse(null));
+        }
+
+        public boolean entityOrOwnerMatches(UUID uuid) {
+            return entityMatches(uuid) || ownerMatches(uuid);
         }
 
         @SuppressWarnings("unchecked")

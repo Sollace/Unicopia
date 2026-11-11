@@ -18,7 +18,6 @@ import com.minelittlepony.unicopia.entity.EntityReference;
 import com.minelittlepony.unicopia.entity.MagicImmune;
 import com.minelittlepony.unicopia.entity.Physics;
 import com.minelittlepony.unicopia.network.track.Trackable;
-import com.minelittlepony.unicopia.server.world.Ether;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityPose;
@@ -104,7 +103,7 @@ public class CastSpellEntity extends LightEmittingEntity implements Caster<CastS
     }
 
     private boolean checkConnection() {
-        return Ether.get(getWorld()).get(SpellType.PLACE_CONTROL_SPELL, controllingEntityUuid, controllingSpellUuid) != null;
+        return asEther().get(SpellType.PLACE_CONTROL_SPELL, controllingEntityUuid, controllingSpellUuid) != null;
     }
 
     public float getAge(float tickDelta) {
@@ -144,7 +143,7 @@ public class CastSpellEntity extends LightEmittingEntity implements Caster<CastS
             }
 
             spells.getSlots().get().ifPresent(spell -> {
-                Ether.get(getWorld()).getOrCreate(spell, this);
+                asEther().getOrCreate(spell, this);
             });
         } else if (isDead()) {
             spells.getSlots().clear();

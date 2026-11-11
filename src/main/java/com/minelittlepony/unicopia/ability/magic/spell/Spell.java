@@ -84,9 +84,7 @@ public interface Spell extends NbtSerialisable, Affine {
      */
     default boolean apply(Caster<?> caster) {
         caster.getSpellSlot().put(this);
-        if (!caster.isClient()) {
-            Ether.get(caster.asWorld()).getOrCreate(this, caster);
-        }
+        Ether.get(caster.asWorld()).getOrCreate(this, caster);
         return true;
     }
 

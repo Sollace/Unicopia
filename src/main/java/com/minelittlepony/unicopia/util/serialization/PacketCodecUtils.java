@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 
@@ -21,6 +22,7 @@ import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
+import net.minecraft.util.Uuids;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
@@ -38,6 +40,7 @@ public interface PacketCodecUtils {
             Vec3d::new
     );
     PacketCodec<ByteBuf, Optional<Vec3d>> OPTIONAL_VECTOR = PacketCodecs.optional(VECTOR);
+    PacketCodec<ByteBuf, Optional<UUID>> OPTIONAL_UUID = PacketCodecs.optional(Uuids.PACKET_CODEC);
     PacketCodec<ByteBuf, Optional<BlockPos>> OPTIONAL_POS = PacketCodecs.optional(BlockPos.PACKET_CODEC);
     PacketCodec<ByteBuf, Set<String>> STRING_SET = PacketCodecs.STRING.collect(PacketCodecs.toCollection(HashSet::new));
     PacketCodec<ByteBuf, BlockState> BLOCK_STATE = PacketCodecs.INTEGER.xmap(Block::getStateFromRawId, Block::getRawIdFromState);

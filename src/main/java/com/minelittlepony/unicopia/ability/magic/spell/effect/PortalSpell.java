@@ -93,7 +93,7 @@ public class PortalSpell extends AbstractSpell implements PlacementControlSpell.
     private Ether.MutableEntry<PortalSpell> getDestination(Caster<?> source) {
         return targetPortalId.get().flatMap(id -> getDestinationReference()
                 .getTarget()
-                .map(target -> Ether.get(source.asWorld()).get((SpellType<PortalSpell>)getType(), target.uuid(), id))
+                .map(target -> source.asEther().get((SpellType<PortalSpell>)getType(), target.uuid(), id))
                 .filter(destination -> destination.isClaimedBy(getUuid()))
         ).orElse(null);
     }
@@ -123,7 +123,7 @@ public class PortalSpell extends AbstractSpell implements PlacementControlSpell.
                     source.addParticle(ParticleTypes.ELECTRIC_SPARK, pos, Vec3d.ZERO);
                 });
             } else {
-                var ownEntry = Ether.get(source.asWorld()).get(this, source);
+                var ownEntry = source.asEther().get(this, source);
                 synchronized (ownEntry) {
                     var targetEntry = getDestination(source);
 
@@ -132,7 +132,7 @@ public class PortalSpell extends AbstractSpell implements PlacementControlSpell.
                             setDestination(null);
                             source.asWorld().syncWorldEvent(WorldEvents.BLOCK_BROKEN, source.getOrigin(), Block.getRawIdFromState(Blocks.GLASS.getDefaultState()));
                         } else {
-                            Ether.get(source.asWorld()).anyMatch(getType(), entry -> {
+                            source.asEther().anyMatch(getType(), entry -> {
                                 if (entry.isAlive() && !entry.hasClaimant() && !entry.entityMatches(source.asEntity().getUuid())) {
                                     entry.claim(getUuid());
                                     entry.spellId().ifPresent(ownEntry::claim);

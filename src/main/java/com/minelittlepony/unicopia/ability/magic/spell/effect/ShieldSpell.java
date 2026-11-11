@@ -79,6 +79,10 @@ public class ShieldSpell extends AbstractSpell {
         super(type);
     }
 
+    public BiPredicate<Caster<?>, Entity> getTargetSelecter() {
+        return targetSelecter;
+    }
+
     @Override
     public Spell prepareForCast(Caster<?> caster, CastingMethod method) {
         return method == CastingMethod.STAFF || CAST_ON.get(getTraits()) == CastOn.LOCATION ? toPlaceable() : this;
@@ -115,9 +119,8 @@ public class ShieldSpell extends AbstractSpell {
 
         if (source.isClient()) {
             generateParticles(source);
-        } else {
-            Ether.get(source.asWorld()).getOrCreate(this, source).setRadius(radius.getValue());
         }
+        source.asEther().getOrCreate(this, source).setRadius(radius.getValue());
 
         if (situation == Situation.PROJECTILE) {
             applyEntities(source);

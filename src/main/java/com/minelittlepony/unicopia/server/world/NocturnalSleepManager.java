@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.minelittlepony.unicopia.Race;
 import com.minelittlepony.unicopia.entity.player.Pony;
+import com.minelittlepony.unicopia.util.MeteorlogicalUtil;
 
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -12,7 +13,6 @@ import net.minecraft.server.world.SleepManager;
 import net.minecraft.world.GameRules;
 
 public class NocturnalSleepManager extends SleepManager {
-    public static final long DAY_LENGTH = 24000L;
 
     private final ServerWorld world;
 
@@ -34,7 +34,7 @@ public class NocturnalSleepManager extends SleepManager {
                 .map(Pony::of)
                 .map(Pony::getSpecies)
                 .noneMatch(Race::isDayurnal)) {
-            world.setTimeOfDay(world.getLevelProperties().getTimeOfDay() - DAY_LENGTH + 13500);
+            world.setTimeOfDay(world.getLevelProperties().getTimeOfDay() - MeteorlogicalUtil.DAY_LENGTH + 13500);
         }
     }
 

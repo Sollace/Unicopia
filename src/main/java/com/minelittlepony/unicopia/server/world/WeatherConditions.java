@@ -71,7 +71,7 @@ public class WeatherConditions extends PersistentState {
 
     private boolean prevDayState;
 
-    private Map<UUID, Storm> storms = new HashMap<>();
+    private final Map<UUID, Storm> storms = new HashMap<>();
 
     private WeatherConditions() {
     }

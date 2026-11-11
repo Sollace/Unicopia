@@ -77,7 +77,7 @@ public class AttractiveSpell extends ShieldSpell implements HomingSpell, TimedSp
     }
 
     @Override
-    protected boolean isValidTarget(Caster<?> source, Entity entity) {
+    public boolean isValidTarget(Caster<?> source, Entity entity) {
         return target.referenceEquals(entity) || super.isValidTarget(source, entity);
     }
 

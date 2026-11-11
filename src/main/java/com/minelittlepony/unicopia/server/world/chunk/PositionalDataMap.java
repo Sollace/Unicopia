@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -39,7 +40,8 @@ public class PositionalDataMap<T extends PositionalDataMap.Hotspot> {
     public void update(T entry) {
         Box entryBox = new Box(entry.getCenter()).expand(MathHelper.ceil(entry.radius()));
         Set<Chunk<T>> oldChunks = entryToChunks.get(entry);
-        Set<Chunk<T>> newChunks = getIntersectingChunks(entryBox);
+        Set<Chunk<T>> newChunks = new HashSet<>();
+        forEachInBox(entryBox, newChunks::add, true);
         if (oldChunks != null) {
             oldChunks.forEach(chunk -> chunk.remove(entry));
         }
@@ -47,19 +49,21 @@ public class PositionalDataMap<T extends PositionalDataMap.Hotspot> {
         entryToChunks.put(entry, newChunks);
     }
 
-    private Set<Chunk<T>> getIntersectingChunks(Box entryBox) {
+    public void forEachInBox(Box entryBox, Consumer<Chunk<T>> consumer, boolean update) {
         int minX = ChunkSectionPos.getSectionCoord(entryBox.minX);
         int maxX = ChunkSectionPos.getSectionCoord(entryBox.maxX);
         int minZ = ChunkSectionPos.getSectionCoord(entryBox.minZ);
         int maxZ = ChunkSectionPos.getSectionCoord(entryBox.maxZ);
 
-        Set<Chunk<T>> chunks = new HashSet<>();
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                chunks.add(this.chunks.computeIfAbsent(ChunkPos.toLong(x, z), Chunk::new));
+                long pos = ChunkPos.toLong(x, z);
+                @Nullable Chunk<T> chunk = update ? this.chunks.computeIfAbsent(pos, Chunk::new) : chunks.get(pos);
+                if (chunk != null) {
+                    consumer.accept(chunk);
+                }
             }
         }
-        return chunks;
     }
 
     public interface Hotspot {

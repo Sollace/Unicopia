@@ -58,6 +58,10 @@ public interface Caster<E extends Entity> extends
         return of(getMaster()).orElse(this);
     }
 
+    default Ether asEther() {
+        return Ether.get(asWorld());
+    }
+
     default boolean canModifyAt(BlockPos pos) {
         return canModifyAt(pos, ModificationType.EITHER);
     }
@@ -113,17 +117,18 @@ public interface Caster<E extends Entity> extends
 
     default boolean canCastAt(Vec3d pos) {
         return !Ether.get(asWorld()).anyMatch(SpellType.ARCANE_PROTECTION, entry -> {
-            var target = entry.entity.getTarget().orElse(null);
-            if (target != null && target.pos().distanceTo(pos) <= entry.radius()) {
-                Caster<?> caster = entry.getCaster();
-                if (caster != null) {
-                    AreaProtectionSpell spell = entry.getSpell();
-                    if (spell != null) {
-                        return spell.blocksMagicFor(caster, this, pos);
+            return entry.entity().matches(target -> {
+                if (target.pos().distanceTo(pos) <= entry.radius()) {
+                    Caster<?> caster = entry.getCaster();
+                    if (caster != null) {
+                        AreaProtectionSpell spell = entry.getSpell();
+                        if (spell != null) {
+                            return spell.blocksMagicFor(caster, this, pos);
+                        }
                     }
                 }
-            }
-            return false;
+                return false;
+            });
         });
     }
 

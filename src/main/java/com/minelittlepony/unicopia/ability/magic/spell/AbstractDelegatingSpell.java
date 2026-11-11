@@ -98,9 +98,7 @@ public abstract class AbstractDelegatingSpell implements Spell {
 
     @Override
     public final void destroy(Caster<?> caster) {
-        if (!caster.isClient()) {
-            Ether.get(caster.asWorld()).remove(this, caster);
-        }
+        Ether.get(caster.asWorld()).remove(this, caster);
         getOrEmpty().destroy(caster);
     }
 
