@@ -41,21 +41,16 @@ public class TimeChangeAbility implements Ability<Rot> {
 
     @Override
     public Optional<Rot> prepare(Pony player) {
-
-        if (!player.asWorld().getServer().getGameRules().getBoolean(UGameRules.DO_TIME_MAGIC)) {
-            return Optional.empty();
-        }
-
-        if (!player.subtractEnergyCost(0)) {
-            return Optional.empty();
-        }
-
         return Optional.of(Rot.of(player));
     }
 
     @Override
     public boolean apply(Pony player, Rot data) {
         if (!player.asWorld().getServer().getGameRules().getBoolean(UGameRules.DO_TIME_MAGIC)) {
+            return false;
+        }
+
+        if (!player.subtractEnergyCost(2)) {
             return false;
         }
 

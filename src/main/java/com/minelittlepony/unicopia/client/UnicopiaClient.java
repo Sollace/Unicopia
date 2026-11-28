@@ -130,7 +130,7 @@ public class UnicopiaClient implements ClientModInitializer {
     }
 
     public Quaternionf getSkyRotation(float tickDelta) {
-        return new Quaternionf().rotationXYZ(getSkyAngleDelta(tickDelta), tangentalSkyAngle.getValue(), 0);
+        return new Quaternionf().rotationXYZ(getSkyAngleDelta(tickDelta) * MathHelper.RADIANS_PER_DEGREE, tangentalSkyAngle.getValue() * MathHelper.RADIANS_PER_DEGREE, 0);
     }
 
     @Override

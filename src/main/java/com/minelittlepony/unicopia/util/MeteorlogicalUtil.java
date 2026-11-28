@@ -20,6 +20,11 @@ import net.minecraft.world.LunarWorldView;
 import net.minecraft.world.World;
 
 public interface MeteorlogicalUtil {
+    long DAY_LENGTH = 24000L;
+    float DEGREES_PER_DAY = 360F;
+    float TICKS_PER_DEGREE = DAY_LENGTH / DEGREES_PER_DAY;
+    float SUNRISE_ANGLE = 0.78451777F * DEGREES_PER_DAY;
+
     float SUNRISE = 0;
     float NOON = 0.5F;
     float SUNSET = 1;
@@ -30,6 +35,51 @@ public interface MeteorlogicalUtil {
      * @see net.minecraft.world.dimension.DimensionType#MOON_SIZES
      */
     int FULL_MOON = 0;
+
+    static long wrapDaytime(long time) {
+        time %= DAY_LENGTH;
+        while (time < 0) {
+            time += DAY_LENGTH;
+        }
+        return time;
+    }
+
+    static float entityRotationToSunAngle(float pitch, float yaw) {
+        float sunAngle = entityRotationToSkyAngle(pitch, yaw);
+        return wrapPositiveDegrees(((sunAngle / 2F) - 0.25F) * DEGREES_PER_DAY);
+    }
+
+    static float entityRotationToSkyAngle(float pitch, float yaw) {
+        // sun side: yaw is [180...360] when skyAngle <= 0.5 || skyAngle >= 1.5
+        boolean isFacingEast = wrapPositiveDegrees(yaw) >= 180;
+
+        pitch = (-pitch / 180F);
+        if (!isFacingEast) {
+            pitch = 1F - pitch;
+        }
+        if (pitch < 0) {
+            pitch += 2;
+        }
+        return pitch;
+    }
+
+    static float wrapPositiveDegrees(float angle) {
+        while (angle < 0) {
+            angle += 360;
+        }
+
+        angle %= 360;
+        return angle;
+    }
+
+    static long sunAngleToDayTime(float sunAngle) {
+        float ticks = (sunAngle - SUNRISE_ANGLE) * TICKS_PER_DEGREE;
+        while (ticks < 0) {
+            ticks += DAY_LENGTH;
+        }
+
+        return MathHelper.lfloor(ticks % DAY_LENGTH);
+    }
 
     static boolean isBetween(float skyAngle, float start, float end) {
         return skyAngle >= start && skyAngle <= end;
@@ -51,29 +101,35 @@ public interface MeteorlogicalUtil {
             return false;
         }
 
-        final float skyAngle = getSkyAngle(entity.getWorld());
-        float playerYaw = MathHelper.wrapDegrees(entity.getHeadYaw());
-        float playerAngle = (-entity.getPitch(1) / 90F) / 2F;
-
-        // player is facing the other way so flip the yaw to match sun angle
-        if (playerYaw > 0) {
-            playerAngle = 1 - playerAngle;
-        }
-
-        if (world.isClient()) {
-            playerYaw += UnicopiaClient.getInstance().tangentalSkyAngle.getValue();
-        } else {
-            playerYaw += UnicopiaWorldProperties.forWorld((ServerWorld)world).getTangentalSkyAngle();
-        }
-
-        playerYaw = Math.abs(playerYaw);
-
         // check if day,
         // and player is looking towards the sun, and that there isn't a block obstructing their view
-        return skyAngle < 1
-            && (playerYaw > 89 && playerYaw < 92 || (playerAngle > 0.45F && playerAngle < 0.55F))
-            && playerAngle > (skyAngle - 0.04F) && playerAngle < (skyAngle + 0.04F)
-            && entity.raycast(100, 1, true).getType() == Type.MISS;
+        return isFacingIntoSun(world, entity)
+                && entity.raycast(100, 1, true).getType() == Type.MISS;
+    }
+
+    static boolean isFacingIntoSun(World world, Entity entity) {
+        return getSkyAngle(entity.getWorld()) < SUNSET
+            && intersectsCelestialBody(world, entity.getPitch(1), entity.getHeadYaw(), false);
+    }
+
+    static boolean intersectsCelestialBody(World world, float pitch, float yaw, boolean moon) {
+        yaw = wrapPositiveDegrees(yaw + getTangentialSkyAngle(world));
+        pitch = entityRotationToSkyAngle(pitch, yaw);
+
+        final float skyAngle = getSkyAngle(world);
+        final boolean isTargetEast = skyAngle <= 0.5F || skyAngle >= 1.5F;
+
+        final float expectedYaw = (moon ? isTargetEast : !isTargetEast) ? 270 : 90;
+        final boolean matchYaw = isCloseTo(yaw, expectedYaw, moon ? 3F : 5F) || isCloseTo(pitch, 0.5F, 0.03F) || isCloseTo(pitch, 1.5F, 0.03F);
+        final boolean matchPitch = (isCloseTo(pitch, (moon ? skyAngle + 1 : skyAngle), moon ? 0.15F : 0.03F) || (moon && isCloseTo(pitch + 1, skyAngle, 0.15F)));
+        return matchYaw && matchPitch;
+    }
+
+    static float getTangentialSkyAngle(World world) {
+        if (world.isClient()) {
+            return UnicopiaClient.getInstance().tangentalSkyAngle.getValue();
+        }
+        return UnicopiaWorldProperties.forWorld((ServerWorld)world).getTangentalSkyAngle();
     }
 
     static float getSunIntensity(World world) {
