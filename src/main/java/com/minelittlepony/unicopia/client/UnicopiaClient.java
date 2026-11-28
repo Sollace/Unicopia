@@ -18,6 +18,7 @@ import com.minelittlepony.unicopia.container.*;
 import com.minelittlepony.unicopia.entity.player.PlayerCamera;
 import com.minelittlepony.unicopia.entity.player.Pony;
 import com.minelittlepony.unicopia.network.handler.ClientNetworkHandlerImpl;
+import com.minelittlepony.unicopia.server.world.Ether;
 import com.minelittlepony.unicopia.server.world.ZapAppleStageStore;
 import com.minelittlepony.unicopia.util.Lerp;
 
@@ -174,21 +175,25 @@ public class UnicopiaClient implements ClientModInitializer {
 
     private void onWorldTick(ClientWorld world) {
         /*BlockPos pos = MinecraftClient.getInstance().getCameraEntity().getBlockPos();
-        float tickDelta = MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false);
+        float tickDelta = MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false);
 
-        Float targetRainGradient = ((WeatherAccess)world).isInRangeOfStorm(pos) ? (Float)1F : ((WeatherAccess)world).isBelowCloudLayer(pos) ? null : (Float)0F;
-        Float targetThunderGradient = ((WeatherAccess)world).isInRangeOfStorm(pos) ? (Float)1F : null;
+        WeatherAccess wa = (WeatherAccess)world;
 
-        ((WeatherAccess)world).setWeatherOverride(null, null);
+        @Nullable Float targetRainGradient = wa.isInRangeOfStorm(pos) ? (Float)1F : wa.isBelowCloudLayer(pos) ? null : (Float)0F;
+        @Nullable Float targetThunderGradient = wa.isInRangeOfStorm(pos) ? (Float)1F : null;
+
+        wa.setWeatherOverride(null, null);
         rainGradient.update(targetRainGradient == null ? world.getRainGradient(tickDelta) : targetRainGradient, 2000);
 
-        ((WeatherAccess)world).setWeatherOverride(1F, null);
+        wa.setWeatherOverride(1F, null);
         thunderGradient.update(targetThunderGradient == null ? world.getThunderGradient(tickDelta) : targetThunderGradient, 2000);
 
-        ((WeatherAccess)world).setWeatherOverride(
+        wa.setWeatherOverride(
                 rainGradient.isFinished() ? targetRainGradient : (Float)rainGradient.getValue(),
                 thunderGradient.isFinished() ? targetThunderGradient : (Float)thunderGradient.getValue()
         );*/
+
+        Ether.get(world).tick(world);
     }
 
     private void onScreenInit(Screen screen, ButtonList buttons) {

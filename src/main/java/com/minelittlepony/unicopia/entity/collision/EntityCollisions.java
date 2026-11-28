@@ -20,6 +20,7 @@ import net.minecraft.entity.FallingBlockEntity;
 import net.minecraft.util.function.BooleanBiFunction;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.EntityView;
@@ -27,11 +28,10 @@ import net.minecraft.world.EntityView;
 public class EntityCollisions {
 
     public static Map<Box, List<Entity>> getCollidingEntities(Entity entity, Stream<Box> boundingBoxes, Predicate<? super Entity> predicate) {
+        Vec3d velocity = entity.getVelocity();
         return boundingBoxes.collect(Collectors.toMap(Function.identity(), box -> {
             return entity.getWorld().getOtherEntities(entity, box
-                    .expand(0.001)
-                    .stretch(entity.getVelocity())
-                    .stretch(entity.getVelocity().multiply(-1)), predicate)
+                    .stretch(velocity).expand(0.001), predicate)
                     .stream()
                     .distinct()
                     .toList();

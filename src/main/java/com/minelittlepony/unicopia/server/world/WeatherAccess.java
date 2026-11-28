@@ -1,5 +1,7 @@
 package com.minelittlepony.unicopia.server.world;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.minelittlepony.unicopia.block.cloud.CloudLike;
 
 import net.fabricmc.api.EnvType;
@@ -17,7 +19,7 @@ public interface WeatherAccess extends WorldView {
     int FANCY_CLOUDS_BUFFER_RANGE = 10;
     int CHUNK_SECTION_HEIGHT = ChunkSectionPos.field_33097;
 
-    void setWeatherOverride(Float rain, Float thunder);
+    void setWeatherOverride(@Nullable Float rain, @Nullable Float thunder);
 
     default boolean isInRangeOfStorm(BlockPos pos) {
         return WeatherConditions.get(this).isInRangeOfStorm(pos);

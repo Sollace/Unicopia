@@ -8,9 +8,15 @@ import org.spongepowered.include.com.google.common.base.Preconditions;
 
 import com.minelittlepony.unicopia.EntityConvertable;
 import com.minelittlepony.unicopia.InteractionManager;
+import com.minelittlepony.unicopia.ability.magic.Caster;
+import com.minelittlepony.unicopia.ability.magic.spell.effect.ShieldSpell;
+import com.minelittlepony.unicopia.ability.magic.spell.effect.SpellType;
 import com.minelittlepony.unicopia.advancement.UCriteria;
+import com.minelittlepony.unicopia.entity.collision.CollisionUtil;
 import com.minelittlepony.unicopia.entity.mob.AirBalloonEntity;
 import com.minelittlepony.unicopia.entity.mob.FlyingVehicleEntity;
+import com.minelittlepony.unicopia.projectile.ProjectileUtil;
+import com.minelittlepony.unicopia.server.world.Ether;
 import com.minelittlepony.unicopia.util.Tickable;
 import com.minelittlepony.unicopia.util.serialization.CodecUtils;
 import com.minelittlepony.unicopia.util.serialization.NbtSerialisable;
@@ -18,6 +24,7 @@ import com.mojang.serialization.Codec;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
@@ -86,7 +93,7 @@ public class Transportation implements Tickable, NbtSerialisable {
 
         groundBox = null;
         if (vehicle != null) {
-            Box box = entity.getBoundingBox().expand(MathHelper.EPSILON).stretch(0, -2, 0);
+            Box box = entity.getBoundingBox().expand(MathHelper.EPSILON).stretch(0, -2, 0).stretch(entity.getVelocity());
             for (var zone : vehicle.getBoundingBoxes(vehicle.getBoundingBox())) {
                 if (box.intersects(zone)) {
                     groundBox = zone;
@@ -214,16 +221,43 @@ public class Transportation implements Tickable, NbtSerialisable {
         }
     }
 
-    public Vec3d beforeMove(Vec3d velocity, MovementType movementType) {
+    public Vec3d beforeMove(Vec3d movement, MovementType movementType) {
+
+        if (ProjectileUtil.isFlyingProjectile(entity) || entity instanceof LivingEntity) {
+            movement = adjustMovementForShieldCollision(movement);
+        }
+
         if (!hasVehicle()) {
-            return velocity;
+            return movement;
         }
 
         Box entityBox = entity.getBoundingBox();
-        if (groundBox != null && entityBox.minY + velocity.y < groundBox.maxY) {
-            return new Vec3d(velocity.x, groundBox.maxY - entityBox.minY, velocity.z);
+        if (groundBox != null && entityBox.minY + movement.y < groundBox.maxY) {
+            return new Vec3d(movement.x, groundBox.maxY - entityBox.minY, movement.z);
         }
-        return velocity;
+        return movement;
+    }
+
+    private Vec3d adjustMovementForShieldCollision(Vec3d movement) {
+        final Box boundingBox = entity.getBoundingBox();
+        final Vec3d entityBoxCenter = boundingBox.getCenter();
+
+        double adjustX = 0;
+        double adjustY = 0;
+        double adjustZ = 0;
+
+        for (var entry : Ether.get(entity.getWorld()).allMatching(SpellType.SHIELD, boundingBox.stretch(movement), entry -> !entry.entityOrOwnerMatches(entity.getUuid()))) {
+            @Nullable ShieldSpell spell = entry.getSpell();
+            @Nullable Caster<?> source = entry.getCaster();
+            if (spell != null && source != null && spell.getTargetSelecter().test(source, entity)) {
+                Vec3d adjustment = CollisionUtil.getIntersectionPoint(entityBoxCenter, source.getOriginVector(), entry.radius());
+                adjustX += adjustment.x - movement.x;
+                adjustY += adjustment.y - movement.y;
+                adjustZ += adjustment.z - movement.z;
+            }
+        }
+
+        return movement.add(adjustX, adjustY, adjustZ);
     }
 
     public void afterMove(MovementType movementType) {
