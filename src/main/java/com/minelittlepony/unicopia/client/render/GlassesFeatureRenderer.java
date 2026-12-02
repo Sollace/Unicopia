@@ -36,7 +36,7 @@ public class GlassesFeatureRenderer<S extends BipedEntityRenderState, E extends 
     public void render(MatrixStack matrices, VertexConsumerProvider renderContext, int lightUv, S entity, float limbDistance, float limbAngle) {
         var casterState = CasterState.of(entity);
 
-        if (casterState.eyewear != null) {
+        if (!casterState.eyewear.empty) {
             Identifier texture = textures.computeIfAbsent(casterState.eyewear.key.getValue(), id -> id.withPath(p -> "textures/models/armor/" + p + ".png"));
 
             VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(texture), false);
