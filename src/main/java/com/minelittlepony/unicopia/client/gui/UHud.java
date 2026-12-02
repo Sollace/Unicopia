@@ -135,7 +135,7 @@ public class UHud {
             hudY += rng.nextFloat() - 0.5F;
         }
 
-        matrices.translate(hudX, hudY, 0);
+        matrices.translate(hudX, hudY, OVERLAY_Z_INDEX);
 
         AbilityDispatcher abilities = pony.getAbilities();
 
