@@ -1,7 +1,7 @@
 package com.minelittlepony.unicopia.ability.magic.spell;
 
 import com.minelittlepony.unicopia.ability.Abilities;
-import com.minelittlepony.unicopia.ability.data.Rot;
+import com.minelittlepony.unicopia.ability.data.SkyHit;
 import com.minelittlepony.unicopia.ability.magic.Caster;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.*;
 import com.minelittlepony.unicopia.server.world.UGameRules;
@@ -11,7 +11,6 @@ import com.minelittlepony.unicopia.util.MeteorlogicalUtil;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.MathHelper;
 
 /**
  * Internal.
@@ -19,11 +18,11 @@ import net.minecraft.util.math.MathHelper;
  * Used by the time change ability
  */
 public class TimeControlAbilitySpell extends AbstractSpell {
+    private float initialSkyPitch;
+    private float initialSkyYaw;
 
-    private boolean initilized;
-
-    private float sunAngleOffset;
-    private float angleOffset;
+    private boolean east;
+    private boolean targetEast;
 
     public TimeControlAbilitySpell(CustomisedSpellType<?> type) {
         super(type);
@@ -33,51 +32,55 @@ public class TimeControlAbilitySpell extends AbstractSpell {
     @Override
     public boolean tick(Caster<?> source, Situation situation) {
 
-        if (!source.asWorld().getServer().getGameRules().getBoolean(UGameRules.DO_TIME_MAGIC) || situation != Situation.BODY || !source.canUse(Abilities.TIME)) {
+        if (situation != Situation.BODY || !source.canUse(Abilities.TIME)) {
             return false;
         }
 
-        update(source, Rot.of(source));
+
+        if (source.asWorld() instanceof ServerWorld sw) {
+            if (!sw.getGameRules().getBoolean(UGameRules.DO_TIME_MAGIC)) {
+                return false;
+            }
+            update(sw, source.asEntity().getPitch(1), source.asEntity().getHeadYaw());
+        }
         return source.subtractEnergyCost(2);
     }
 
-    public void update(Caster<?> source, Rot rotation) {
-        if (!(source.asWorld() instanceof ServerWorld sw)) {
-            return;
-        }
-        if (!sw.getGameRules().getBoolean(UGameRules.DO_TIME_MAGIC)) {
-            return;
-        }
+    public void setupInitialState(ServerWorld sw, SkyHit hit) {
+        east = hit.hit().east();
+        targetEast = hit.hit().targetEast();
 
-        float tangentalSkyAngle = MeteorlogicalUtil.getTangentialSkyAngle(sw);
-        float yaw = MeteorlogicalUtil.wrapPositiveDegrees(-(rotation.yaw() + 90));
-        float sunAngle = MeteorlogicalUtil.entityRotationToSunAngle(rotation.pitch(), yaw + tangentalSkyAngle);
+        float skyYaw = MeteorlogicalUtil.getTangentialSkyAngle(sw);
 
-        if (!initilized) {
-            initilized = true;
-            sunAngleOffset = MathHelper.subtractAngles(sunAngle, sw.getSkyAngle(0) * MeteorlogicalUtil.DEGREES_PER_DAY);
-            angleOffset = MathHelper.subtractAngles(yaw, tangentalSkyAngle);
-        }
+        initialSkyPitch = (sw.getSkyAngle(0) * MeteorlogicalUtil.DEGREES_PER_DAY) - MeteorlogicalUtil.entityRotationToSunAngle(hit.rot().pitch(), hit.rot().yaw() + skyYaw);
+        initialSkyYaw = hit.hit().type() == MeteorlogicalUtil.CelestialCollissionResult.HitType.NONE ? -1 : MeteorlogicalUtil.wrapPositiveDegrees(skyYaw + hit.rot().yaw());
+        update(sw, hit.rot().pitch(), hit.rot().yaw());
+    }
 
-        sw.setTimeOfDay(MeteorlogicalUtil.sunAngleToDayTime(sunAngle + sunAngleOffset));
+    public void update(ServerWorld sw, float pitch, float yaw) {
+        float sunAngle = MeteorlogicalUtil.pitchToSunAngle(pitch, east == targetEast);
+
+        sw.setTimeOfDay(MeteorlogicalUtil.sunAngleToDayTime(sunAngle));
         sw.getServer().sendTimeUpdatePackets();
 
-        UnicopiaWorldProperties.forWorld(sw).setTangentalSkyAngle(sw, angleOffset + yaw);
+        UnicopiaWorldProperties.forWorld(sw).setTangentalSkyAngle(sw, MeteorlogicalUtil.wrapPositiveDegrees(initialSkyYaw < 0 ? 180 - yaw + (east == targetEast ? 90 : -90) : initialSkyYaw - yaw));
     }
 
     @Override
     public void toNBT(NbtCompound compound, WrapperLookup lookup) {
         super.toNBT(compound, lookup);
-        compound.putBoolean("initilized", initilized);
-        compound.putFloat("sunAngleOffset", sunAngleOffset);
-        compound.putFloat("angleOffset", angleOffset);
+        compound.putFloat("initialSkyPitch", initialSkyPitch);
+        compound.putFloat("initialSkyYaw", initialSkyYaw);
+        compound.putBoolean("east", east);
+        compound.putBoolean("targetEast", targetEast);
     }
 
     @Override
     public void fromNBT(NbtCompound compound, WrapperLookup lookup) {
         super.fromNBT(compound, lookup);
-        initilized = compound.getBoolean("initilized", false);
-        sunAngleOffset = compound.getFloat("sunAngleOffset", 0);
-        angleOffset = compound.getFloat("angleOffset", 0);
+        initialSkyPitch = compound.getFloat("initialSkyPitch", 0);
+        initialSkyYaw = compound.getFloat("initialSkyYaw", 0);
+        east = compound.getBoolean("east", false);
+        targetEast = compound.getBoolean("targetEast", false);
     }
 }

@@ -4,6 +4,7 @@ import java.util.Locale;
 
 import com.minelittlepony.unicopia.client.UnicopiaClient;
 import com.minelittlepony.unicopia.server.world.UnicopiaWorldProperties;
+import com.minelittlepony.unicopia.util.serialization.PacketCodecUtils;
 import com.mojang.serialization.Codec;
 
 import io.netty.buffer.ByteBuf;
@@ -45,14 +46,20 @@ public interface MeteorlogicalUtil {
     }
 
     static float entityRotationToSunAngle(float pitch, float yaw) {
-        float sunAngle = entityRotationToSkyAngle(pitch, yaw);
+        return pitchToSunAngle(pitch, wrapPositiveDegrees(yaw) >= 180);
+    }
+
+    static float pitchToSunAngle(float pitch, boolean isFacingEast) {
+        float sunAngle = pitchToSkyAngle(pitch, isFacingEast);
         return wrapPositiveDegrees(((sunAngle / 2F) - 0.25F) * DEGREES_PER_DAY);
     }
 
     static float entityRotationToSkyAngle(float pitch, float yaw) {
         // sun side: yaw is [180...360] when skyAngle <= 0.5 || skyAngle >= 1.5
-        boolean isFacingEast = wrapPositiveDegrees(yaw) >= 180;
+        return pitchToSkyAngle(pitch, wrapPositiveDegrees(yaw) >= 180);
+    }
 
+    static float pitchToSkyAngle(float pitch, boolean isFacingEast) {
         pitch = (-pitch / 180F);
         if (!isFacingEast) {
             pitch = 1F - pitch;
@@ -119,7 +126,7 @@ public interface MeteorlogicalUtil {
         final float skyAngle = getSkyAngle(world);
         final boolean isTargetEast = skyAngle <= 0.5F || skyAngle >= 1.5F;
 
-        final float expectedYaw = (moon ? isTargetEast : !isTargetEast) ? 270 : 90;
+        final float expectedYaw = (moon ? !isTargetEast : isTargetEast) ? 270 : 90;
         final boolean matchYaw = isCloseTo(yaw, expectedYaw, moon ? 3F : 5F) || isCloseTo(pitch, 0.5F, 0.03F) || isCloseTo(pitch, 1.5F, 0.03F);
         final boolean matchPitch = (isCloseTo(pitch, (moon ? skyAngle + 1 : skyAngle), moon ? 0.15F : 0.03F) || (moon && isCloseTo(pitch + 1, skyAngle, 0.15F)));
         return matchYaw && matchPitch;
@@ -210,6 +217,40 @@ public interface MeteorlogicalUtil {
                 && !world.isRaining()
                 && !world.isThundering()
                 && world.isDay();
+    }
+
+    public record CelestialCollissionResult(HitType type, boolean east, boolean targetEast) {
+        public static final PacketCodec<ByteBuf, CelestialCollissionResult> PACKET_CODEC = PacketCodec.tuple(
+                HitType.PACKET_CODECS, CelestialCollissionResult::type,
+                PacketCodecs.BOOLEAN, CelestialCollissionResult::east,
+                PacketCodecs.BOOLEAN, CelestialCollissionResult::targetEast,
+                CelestialCollissionResult::new
+        );
+
+
+        public static CelestialCollissionResult of(World world, float pitch, float yaw) {
+            HitType type = HitType.NONE;
+
+            if (intersectsCelestialBody(world, -pitch, yaw, false)) {
+                type = HitType.SUN;
+            } else if (intersectsCelestialBody(world, -pitch, yaw, true)) {
+                type = HitType.MOON;
+            }
+
+            boolean isFacingEast = wrapPositiveDegrees(yaw + getTangentialSkyAngle(world)) >= 180;
+            final float skyAngle = getSkyAngle(world);
+            final boolean isTargetEast = skyAngle <= 0.5F || skyAngle >= 1.5F;
+            return new CelestialCollissionResult(type, isFacingEast, isTargetEast);
+        }
+
+        public enum HitType {
+            SUN,
+            MOON,
+            NONE;
+
+            public static final PacketCodec<ByteBuf, HitType> PACKET_CODECS = PacketCodecUtils.ofEnum(HitType.class);
+        }
+
     }
 
     public enum DayPhase implements StringIdentifiable {
