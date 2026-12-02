@@ -124,13 +124,13 @@ public class UnicopiaClient implements ClientModInitializer {
         if (MinecraftClient.getInstance().world == null) {
             return 0;
         }
-        float skyAngle = MinecraftClient.getInstance().world.getSkyAngle(tickDelta);
-        this.skyAngle.update(skyAngle, 200);
-        return this.skyAngle.getValue() - skyAngle;
+        float skyAngle = MinecraftClient.getInstance().world.getSkyAngle(1);
+
+        return skyAngle - this.skyAngle.getValue();
     }
 
     public Quaternionf getSkyRotation(float tickDelta) {
-        return new Quaternionf().rotationXYZ(getSkyAngleDelta(tickDelta) * MathHelper.RADIANS_PER_DEGREE, tangentalSkyAngle.getValue() * MathHelper.RADIANS_PER_DEGREE, 0);
+        return new Quaternionf().rotationXYZ(getSkyAngleDelta(tickDelta) * MathHelper.PI, tangentalSkyAngle.getValue() * MathHelper.RADIANS_PER_DEGREE, 0);
     }
 
     @Override
@@ -174,6 +174,7 @@ public class UnicopiaClient implements ClientModInitializer {
     }
 
     private void onWorldTick(ClientWorld world) {
+        skyAngle.update(world.getSkyAngle(1), 200);
         /*BlockPos pos = MinecraftClient.getInstance().getCameraEntity().getBlockPos();
         float tickDelta = MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false);
 
