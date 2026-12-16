@@ -209,6 +209,7 @@ public class Ether extends PersistentState {
                 Codec.FLOAT.fieldOf("yaw").forGetter(Entry::yaw),
                 Codec.FLOAT.fieldOf("radius").forGetter(Entry::radius),
                 Uuids.CODEC.optionalFieldOf("spellId").forGetter(Entry::spellId),
+                SpellType.CODEC.optionalFieldOf("spellType").forGetter(Entry::spellType),
                 CodecUtils.setOf(Uuids.CODEC).fieldOf("claimants").forGetter(Entry::claimants)
         ).apply(i, FrozenEntry::new));
 
@@ -222,18 +223,22 @@ public class Ether extends PersistentState {
 
         boolean removed();
 
-        @Nullable Optional<UUID> spellId();
+        Optional<UUID> spellId();
+
+        Optional<SpellType<?>> spellType();
 
         Set<UUID> claimants();
     }
 
-    public record FrozenEntry<T extends Spell>(EntityReference<?> entity, boolean removed, float pitch, float yaw, float radius, Optional<UUID> spellId, Set<UUID> claimants) implements Entry { }
+    public record FrozenEntry<T extends Spell>(EntityReference<?> entity, boolean removed, float pitch, float yaw, float radius, Optional<UUID> spellId, Optional<SpellType<?>> spellType, Set<UUID> claimants) implements Entry { }
 
     public class MutableEntry<T extends Spell> implements Entry, PositionalDataMap.Hotspot {
         public final EntityReference<?> entity;
 
         @Nullable
         private UUID spellId;
+        @Nullable
+        private SpellType<?> spellType;
         private WeakReference<T> spell;
 
         private boolean removed;
@@ -255,6 +260,7 @@ public class Ether extends PersistentState {
             this.yaw = entry.yaw();
             this.radius = entry.radius();
             this.spellId = entry.spellId().orElse(null);
+            this.spellType = entry.spellType().orElse(null);
             this.claimants.addAll(entry.claimants());
             this.spell = new WeakReference<>(null);
             update();
@@ -264,6 +270,7 @@ public class Ether extends PersistentState {
             this.entity = new EntityReference<>(caster.asEntity());
             this.spell = new WeakReference<>(spell);
             spellId = spell.getUuid();
+            spellType = spell.getTypeAndTraits().type();
             update();
         }
 
@@ -348,9 +355,13 @@ public class Ether extends PersistentState {
         }
 
         @Override
-        @Nullable
         public Optional<UUID> spellId() {
             return Optional.ofNullable(spellId);
+        }
+
+        @Override
+        public Optional<SpellType<?>> spellType() {
+            return Optional.ofNullable(spellType);
         }
 
         public void markDead() {
@@ -408,12 +419,14 @@ public class Ether extends PersistentState {
 
                     if (spell != null) {
                         this.spell = new WeakReference<>(spell);
+                        this.spellType = spell.getTypeAndTraits().type();
                     }
                 }
             }
 
             if (spell != null && spell.isDead()) {
                 spellId = null;
+                spellType = null;
                 spell = null;
                 markDead();
             }
@@ -441,7 +454,7 @@ public class Ether extends PersistentState {
         }
 
         public boolean isOf(SpellType<?> type) {
-            return type.getId().equals(spellId);
+            return type.equals(spellType);
         }
 
         @Override
