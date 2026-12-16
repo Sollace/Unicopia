@@ -12,7 +12,7 @@ import net.minecraft.entity.player.PlayerEntity;
 @Mixin(AbstractClientPlayerEntity.class)
 abstract class MixinAbstractClientPlayerEntity extends PlayerEntity {
     MixinAbstractClientPlayerEntity() {
-        super(null, null, 0, null);
+        super(null, null);
     }
 
     @ModifyReturnValue(method = "getFovMultiplier(ZF)F", at = @At("RETURN"))

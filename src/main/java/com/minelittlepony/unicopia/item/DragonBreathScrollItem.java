@@ -31,7 +31,7 @@ public class DragonBreathScrollItem extends Item {
         }
 
         ItemStack scroll = stack.splitUnlessCreative(1, player);
-        if (!world.isClient) {
+        if (!world.isClient()) {
             String recipient = scroll.get(DataComponentTypes.CUSTOM_NAME).getString();
             UCriteria.SEND_DRAGON_BREATH.triggerSent(player, payload, recipient, (counterName, count) -> {
                if (count == 1 && "dings_on_celestias_head".equals(counterName)) {

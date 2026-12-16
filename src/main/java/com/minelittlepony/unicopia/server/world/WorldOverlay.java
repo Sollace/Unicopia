@@ -36,16 +36,14 @@ public class WorldOverlay<T extends WorldOverlay.State> extends PersistentState 
         return createAccessor(id, w -> new WorldOverlay<>(w, factory, updateSender));
     }
 
-    public static  <T extends State> PersistentStateKey<WorldOverlay<T>> createAccessor(Identifier id, Function<World, WorldOverlay<T>> overlayFactory) {
-        return new PersistentStateKey<>(id, context -> {
-            return NbtCompound.CODEC.xmap(tag -> {
-                WorldOverlay<T> overlay = overlayFactory.apply(context.getWorldOrThrow());
-                overlay.readNbt(tag, context.getWorldOrThrow().getRegistryManager());
-                return overlay;
-            }, overlay -> {
-                return overlay.writeNbt(new NbtCompound(), context.getWorldOrThrow().getRegistryManager());
-            });
-        }, overlayFactory);
+    public static  <T extends State> PersistentStateKey<WorldOverlay<T>> createAccessor(Identifier id, Supplier<WorldOverlay<T>> overlayFactory) {
+        return new PersistentStateKey<>(id, NbtCompound.CODEC.xmap(tag -> {
+            WorldOverlay<T> overlay = overlayFactory.get();
+            overlay.readNbt(tag, context.getWorldOrThrow().getRegistryManager());
+            return overlay;
+        }, overlay -> {
+            return overlay.writeNbt(new NbtCompound(), context.getWorldOrThrow().getRegistryManager());
+        }), overlayFactory);
     }
 
     WorldOverlay(World world, Supplier<T> factory, @Nullable BiConsumer<Long2ObjectMap<T>, List<ServerPlayerEntity>> updateSender) {

@@ -27,14 +27,14 @@ public class HugAbility extends CarryAbility {
 
         if (rider instanceof CreeperEntity creeper) {
             FriendlyCreeperEntity friendlyCreeper = creeper.convertTo(UEntities.FRIENDLY_CREEPER, EntityConversionContext.create(creeper, true, true), e -> {
-                e.startRiding(player, true);
+                e.startRiding(player, true, true);
                 Living.getOrEmpty(e).ifPresent(living -> living.setCarrier(player));
             });
             if (friendlyCreeper != null) {
-                player.getWorld().spawnEntity(friendlyCreeper);
+                player.getEntityWorld().spawnEntity(friendlyCreeper);
             }
         } else if (rider instanceof FriendlyCreeperEntity creeper) {
-            creeper.startRiding(player, true);
+            creeper.startRiding(player, true, true);
             Living.getOrEmpty(creeper).ifPresent(living -> living.setCarrier(player));
         } else if (rider != null) {
             rider.teleport(player.getX(), player.getY() + 0.5, player.getZ(), false);

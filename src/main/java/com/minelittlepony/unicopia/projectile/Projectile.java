@@ -51,7 +51,7 @@ public interface Projectile extends ItemConvertible, ProjectileItem {
     default ActionResult triggerThrow(World world, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getStackInHand(hand);
 
-        if (!world.isClient) {
+        if (!world.isClient()) {
             SoundEmitter.playSoundAt(player,
                     getThrowSound(stack), SoundCategory.NEUTRAL,
                     0.5F,

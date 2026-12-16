@@ -18,12 +18,12 @@ abstract class MixinMobEntity extends LivingEntity implements LivingEntityDuck {
     @Inject(method = "tickNewAi", at = @At("HEAD"))
     public void beforeTickAi(CallbackInfo into) {
         if (this.<Living<?>>get().getPhysics().isGravityNegative()) {
-            ((RotatedView)getWorld()).pushRotation((int)(getY() + getHeight() * 0.5F));
+            ((RotatedView)getEntityWorld()).pushRotation((int)(getY() + getHeight() * 0.5F));
         }
     }
 
     @Inject(method = "tickNewAi", at = @At("RETURN"))
     public void afterTickAi(CallbackInfo into) {
-        ((RotatedView)getWorld()).popRotation();
+        ((RotatedView)getEntityWorld()).popRotation();
     }
 }

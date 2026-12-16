@@ -111,7 +111,7 @@ public class DarkVortexSpell extends AbstractSpell implements ProjectileDelegate
         double mass = getMass() * 0.1;
         double logarithm = 1 - (1D / (1 + MathHelper.square(mass)));
         if (!source.isClient()) {
-            maxSize.set(source.asWorld().getServer().getGameRules().getInt(UGameRules.MAX_DARK_VORTEX_SIZE));
+            maxSize.set(source.asServerWorld().getGameRules().getValue(UGameRules.MAX_DARK_VORTEX_SIZE));
         }
         radius.update((float)Math.max(0.01, logarithm * maxSize.get()), 200L);
 
@@ -188,7 +188,7 @@ public class DarkVortexSpell extends AbstractSpell implements ProjectileDelegate
         double mass = getMass() * 0.1;
         double logarithm = 1 - (1D / (1 + (mass * mass)));
         if (!source.isClient()) {
-            maxSize.set(source.asWorld().getServer().getGameRules().getInt(UGameRules.MAX_DARK_VORTEX_SIZE));
+            maxSize.set(source.asServerWorld().getGameRules().getValue(UGameRules.MAX_DARK_VORTEX_SIZE));
         }
         radius.update((float)Math.max(0.1, logarithm * maxSize.get()), 200L);
         if (m < 1) {
@@ -208,7 +208,7 @@ public class DarkVortexSpell extends AbstractSpell implements ProjectileDelegate
     public void onImpact(MagicProjectileEntity projectile, BlockHitResult hit) {
         if (!projectile.isClient() && projectile instanceof MagicBeamEntity source) {
             Vec3d pos = hit.getPos();
-            projectile.getWorld().createExplosion(projectile, pos.x, pos.y, pos.z, 12, ExplosionSourceType.NONE);
+            projectile.getEntityWorld().createExplosion(projectile, pos.x, pos.y, pos.z, 12, ExplosionSourceType.NONE);
             toPlaceable().tick(source, Situation.BODY);
         }
     }
@@ -223,7 +223,7 @@ public class DarkVortexSpell extends AbstractSpell implements ProjectileDelegate
     }
 
     public Vec3d getOrigin(Caster<?> source) {
-        return source.asEntity().getPos().add(0, getYOffset(), 0);
+        return source.asEntity().getEntityPos().add(0, getYOffset(), 0);
     }
 
     public double getYOffset() {
@@ -261,7 +261,7 @@ public class DarkVortexSpell extends AbstractSpell implements ProjectileDelegate
     }
 
     private void affectEntity(Caster<?> source, Entity target, Vec3d origin) {
-        double distance = target.getPos().distanceTo(origin);
+        double distance = target.getEntityPos().distanceTo(origin);
         double eventHorizonRadius = getEventHorizonRadius();
 
         if (distance <= eventHorizonRadius + 0.5) {

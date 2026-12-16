@@ -1,21 +1,24 @@
 package com.minelittlepony.unicopia.util;
 
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.passive.SheepEntity;
 import net.minecraft.util.DyeColor;
+import net.minecraft.util.math.MathHelper;
 
 import static net.minecraft.util.math.ColorHelper.*;
 
+import net.minecraft.client.util.ColorLerper;
+
 public interface ColorHelper {
-    static int getRainbowColor(Entity entity, int speed, float tickDelta) {
-        int n = entity.age / speed + entity.getId();
-        int o = DyeColor.values().length;
-        int p = n % o;
-        int q = (n + 1) % o;
-        float r = (entity.age % speed + tickDelta) / 25.0f;
-        int fs = SheepEntity.getRgbColor(DyeColor.byIndex(p));
-        int gs = SheepEntity.getRgbColor(DyeColor.byIndex(q));
-        return lerp(r, fs, gs);
+    static int getRainbowColor(Entity entity, int colorDuration, float tickDelta) {
+        int age = MathHelper.floor(entity.age + tickDelta);
+        int index = age / colorDuration + entity.getId();
+        int maxIndex = DyeColor.values().length;
+        int prevIndex = index % maxIndex;
+        int nextIndex = (index + 1) % maxIndex;
+        float delta = (entity.age % colorDuration + tickDelta) / colorDuration;
+        int from = ColorLerper.Type.SHEEP.getArgb(DyeColor.byIndex(prevIndex));
+        int to = ColorLerper.Type.SHEEP.getArgb(DyeColor.byIndex(nextIndex));
+        return lerp(delta, from, to);
     }
 
     static float[] changeSaturation(float red, float green, float blue, float intensity) {

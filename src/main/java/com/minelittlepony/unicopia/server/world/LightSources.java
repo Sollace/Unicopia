@@ -6,7 +6,7 @@ import java.util.function.Function;
 
 import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.entity.DynamicLightSource;
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -16,7 +16,6 @@ import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
-
 import net.minecraft.entity.Entity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
@@ -26,9 +25,9 @@ import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldView;
 
-public class LightSources extends PersistentState {
+public class LightSources extends PersistentState implements PersistentStateKey.WorldAccessable {
     private static final Identifier ID = Unicopia.id("light_sources");
-    private static final PersistentStateKey<LightSources> KEY = new PersistentStateKey<>(ID, context -> Codec.unit(() -> new LightSources(context.getWorldOrThrow())), LightSources::new);
+    private static final PersistentStateKey<LightSources> KEY = new PersistentStateKey<>(ID, MapCodec.unitCodec(LightSources::new), LightSources::new);
 
     private final Object2LongMap<UUID> lightSourceLocations = new Object2LongOpenHashMap<>();
     private final Long2ObjectMap<ObjectSet<UUID>> lightSources = new Long2ObjectOpenHashMap<>();
@@ -36,17 +35,19 @@ public class LightSources extends PersistentState {
 
     private volatile boolean empty = true;
 
-    private final World world;
+    private World world;
 
-    private final Function<UUID, Entity> entitySupplier;
+    private final Function<UUID, Entity> entitySupplier = uuid -> world instanceof ServerWorld s ? s.getEntity(uuid) : world.getEntityById(lightSourceClientIds.getInt(uuid));
 
     public static LightSources get(WorldView world) {
         return KEY.get(world);
     }
 
-    LightSources(World world) {
+    LightSources() {}
+
+    @Override
+    public void setWorld(World world) {
         this.world = world;
-        entitySupplier = world instanceof ServerWorld s ? s::getEntity : id -> world.getEntityById(lightSourceClientIds.getInt(id));
     }
 
     public <T extends Entity & DynamicLightSource> void addLightSource(T entity) {

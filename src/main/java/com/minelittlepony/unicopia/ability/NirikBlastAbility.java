@@ -66,7 +66,7 @@ public class NirikBlastAbility implements Ability<Hit> {
         coolDown(player, AbilitySlot.NONE);
 
         for (Entity e : player.findAllEntitiesInRange(5, EntityPredicates.VALID_LIVING_ENTITY.and(EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR)).toList()) {
-            Vec3d offset = player.getOriginVector().subtract(e.getPos());
+            Vec3d offset = player.getOriginVector().subtract(e.getEntityPos());
             ((LivingEntity)e).takeKnockback(1, offset.x, offset.z);
         }
 

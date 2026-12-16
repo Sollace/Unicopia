@@ -15,7 +15,7 @@ public class PegasusAmuletItem extends AmuletItem {
 
     @Override
     public void inventoryTick(ItemStack stack, ServerWorld world, Entity entity, EquipmentSlot slot) {
-        if (entity.getWorld().getTime() % 6 == 0 && entity instanceof LivingEntity living && isApplicable(living, this)) {
+        if (entity.getEntityWorld().getTime() % 6 == 0 && entity instanceof LivingEntity living && isApplicable(living, this)) {
             ParticleUtils.spawnParticles(entity.getWorld().getDimension().ultrawarm() ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.COMPOSTER, entity, 1);
         }
     }

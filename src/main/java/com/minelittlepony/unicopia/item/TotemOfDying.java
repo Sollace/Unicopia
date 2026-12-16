@@ -24,7 +24,7 @@ public class TotemOfDying {
 
             for (var effect : totem.get(UDataComponentTypes.DEATH_CAUSING).deathEffects()) {
                 if (effect instanceof DeathConsumeEffect o) {
-                    o.onConsume(entity.getWorld(), totem, entity, damage);
+                    o.onConsume(entity.getEntityWorld(), totem, entity, damage);
                 }
             }
         }

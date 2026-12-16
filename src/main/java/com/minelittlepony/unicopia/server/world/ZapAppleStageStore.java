@@ -27,15 +27,16 @@ import net.minecraft.util.StringIdentifiable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.MoonPhase;
 import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldView;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.dimension.DimensionType;
 import net.minecraft.world.event.GameEvent;
 
 public class ZapAppleStageStore extends PersistentState {
     private static final Identifier ID = Unicopia.id("zap_apple_stage");
-    static final long DAY_LENGTH = World.field_30969;
     static final long MOON_PHASES = DimensionType.MOON_SIZES.length;
     private static final PersistentStateKey<ZapAppleStageStore> KEY = new PersistentStateKey<>(ID, RecordCodecBuilder.create(o -> o.group(
             Stage.CODEC.fieldOf("stage").forGetter(i -> i.lastStage),
@@ -71,7 +72,7 @@ public class ZapAppleStageStore extends PersistentState {
             // only trigger on the day-to-night transition
             if (!phase.isDay() && (lastPhase == null || phase.isDay() != lastPhase.isDay())
                     // cycle starts on a full moon
-                    && (lastStage != Stage.HIBERNATING || world.getMoonPhase() == MeteorlogicalUtil.FULL_MOON)) {
+                    && (lastStage != Stage.HIBERNATING || getMoonPhase(world) == MoonPhase.FULL_MOON)) {
                 progressStage(world);
             }
 
@@ -126,6 +127,10 @@ public class ZapAppleStageStore extends PersistentState {
         return lastStage;
     }
 
+    static MoonPhase getMoonPhase(World world) {
+        return world.getEnvironmentAttributes().getAttributeValue(EnvironmentAttributes.MOON_PHASE_VISUAL);
+    }
+
     public enum Stage implements StringIdentifiable {
         HIBERNATING,
         GREENING,
@@ -156,7 +161,7 @@ public class ZapAppleStageStore extends PersistentState {
             float skyAngle = MeteorlogicalUtil.getSkyAngle(world);
             float dayProgress = ((skyAngle + 1.5F) % 3F) / 3F;
             if (this == HIBERNATING) {
-                return (world.getMoonPhase() + dayProgress) / MOON_PHASES;
+                return (getMoonPhase(world).ordinal() + dayProgress) / MOON_PHASES;
             }
 
             return dayProgress;

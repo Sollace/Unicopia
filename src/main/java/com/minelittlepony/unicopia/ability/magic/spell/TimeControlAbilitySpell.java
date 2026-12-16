@@ -38,7 +38,7 @@ public class TimeControlAbilitySpell extends AbstractSpell {
 
 
         if (source.asWorld() instanceof ServerWorld sw) {
-            if (!sw.getGameRules().getBoolean(UGameRules.DO_TIME_MAGIC)) {
+            if (!sw.getGameRules().getValue(UGameRules.DO_TIME_MAGIC)) {
                 return false;
             }
             update(sw, source.asEntity().getPitch(1), source.asEntity().getHeadYaw());
@@ -52,7 +52,7 @@ public class TimeControlAbilitySpell extends AbstractSpell {
 
         float skyYaw = MeteorlogicalUtil.getTangentialSkyAngle(sw);
 
-        initialSkyPitch = (sw.getSkyAngle(0) * MeteorlogicalUtil.DEGREES_PER_DAY) - MeteorlogicalUtil.entityRotationToSunAngle(hit.rot().pitch(), hit.rot().yaw() + skyYaw);
+        initialSkyPitch = (MeteorlogicalUtil.getRawSunAngle(sw) * MeteorlogicalUtil.DEGREES_PER_DAY) - MeteorlogicalUtil.entityRotationToSunAngle(hit.rot().pitch(), hit.rot().yaw() + skyYaw);
         initialSkyYaw = hit.hit().type() == MeteorlogicalUtil.CelestialCollissionResult.HitType.NONE ? -1 : MeteorlogicalUtil.wrapPositiveDegrees(skyYaw + hit.rot().yaw());
         update(sw, hit.rot().pitch(), hit.rot().yaw());
     }

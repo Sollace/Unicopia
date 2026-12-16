@@ -26,7 +26,7 @@ import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.rule.GameRules;
 
 /**
  * Interface for any magically capable entities that can cast or persist spells.
@@ -86,7 +86,7 @@ public interface Caster<E extends Entity> extends
                     }
                 }
 
-                if (!asWorld().getServer().getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)) {
+                if (!asServerWorld().getGameRules().getValue(GameRules.DO_MOB_GRIEFING)) {
                     return false;
                 }
             }

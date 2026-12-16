@@ -93,7 +93,7 @@ public class InteractionManager {
     }
 
     public void tickEntity(Entity entity) {
-        if (entity.getWorld() instanceof ServerWorld sw) {
+        if (entity.getEntityWorld() instanceof ServerWorld sw) {
             sw.tickEntity(sw::tickEntity, entity);
         }
     }
@@ -105,7 +105,7 @@ public class InteractionManager {
      */
     @NotNull
     public final PlayerEntity createPlayer(Entity observer, GameProfile profile) {
-        return createPlayer(observer.getWorld(), profile);
+        return createPlayer(observer.getEntityWorld(), profile);
     }
 
     /**

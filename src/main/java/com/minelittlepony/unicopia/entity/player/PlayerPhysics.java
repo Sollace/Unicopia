@@ -56,6 +56,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.*;
 import net.minecraft.world.WorldEvents;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.dimension.DimensionType;
 import net.minecraft.world.event.GameEvent;
 
@@ -207,11 +208,11 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
     }
 
     private FlightType recalculateFlightType() {
-        DimensionType dimension = entity.getWorld().getDimension();
+        DimensionType dimension = entity.getEntityWorld().getDimension();
 
-        if ((RegistryUtils.isIn(entity.getWorld(), dimension, RegistryKeys.DIMENSION_TYPE, UTags.DimensionTypes.HAS_NO_ATMOSPHERE)
-                || InteractionManager.getInstance().getSyncedConfig().dimensionsWithoutAtmosphere().contains(RegistryUtils.getId(entity.getWorld(), dimension, RegistryKeys.DIMENSION_TYPE).toString()))
-                && !OxygenApi.API.get().hasOxygen(entity.getWorld(), entity.getBlockPos())) {
+        if ((RegistryUtils.isIn(entity.getEntityWorld(), dimension, RegistryKeys.DIMENSION_TYPE, UTags.DimensionTypes.HAS_NO_ATMOSPHERE)
+                || InteractionManager.getInstance().getSyncedConfig().dimensionsWithoutAtmosphere().contains(RegistryUtils.getId(entity.getEntityWorld(), dimension, RegistryKeys.DIMENSION_TYPE).toString()))
+                && !OxygenApi.API.get().hasOxygen(entity.getEntityWorld(), entity.getBlockPos())) {
             return FlightType.NONE;
         }
 
@@ -265,16 +266,16 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
             ticksToGlide--;
         }
 
-        DimensionType dimension = entity.getWorld().getDimension();
+        DimensionType dimension = entity.getEntityWorld().getDimension();
         if (dimension != lastDimension) {
             lastDimension = dimension;
             lastPos = Optional.empty();
         }
 
         Vec3d prevVel = getTrackedVelocity();
-        lastVel.update(lastPos.map(entity.getPos()::subtract).orElse(entity.getVelocity()));
+        lastVel.update(lastPos.map(entity.getEntityPos()::subtract).orElse(entity.getVelocity()));
         lastAccelleration = prevVel.subtract(getTrackedVelocity());
-        lastPos = Optional.of(entity.getPos());
+        lastPos = Optional.of(entity.getEntityPos());
 
         if (!pony.isClient() && lastAccelleration.lengthSquared() > 1) {
             Unicopia.LOGGER.info("Accelleration for {} Changed rapidly! Got {} > 1", pony.asEntity().getName().getString(), lastAccelleration.lengthSquared());
@@ -289,7 +290,7 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
         if (typeChanged && (lastFlightType.isArtifical() || type.isArtifical())) {
             pony.spawnParticles(ParticleTypes.CLOUD, 10);
 
-            playSound(entity.getWorld().getDimension().ultrawarm() ? USounds.ITEM_ICARUS_WINGS_CORRUPT : USounds.ITEM_ICARUS_WINGS_PURIFY, 0.1125F, 1.5F);
+            playSound(isUnderworld() ? USounds.ITEM_ICARUS_WINGS_CORRUPT : USounds.ITEM_ICARUS_WINGS_PURIFY, 0.1125F, 1.5F);
         }
 
         lastFlightType = type;
@@ -308,8 +309,8 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
                         && EffectUtils.hasBothBrokenWing(entity)
                         && ticksInAir > 90) {
 
-                    entity.getWorld().playSoundFromEntity(null, entity, USounds.Vanilla.ENTITY_PLAYER_BIG_FALL, SoundCategory.PLAYERS, 2, 1F);
-                    entity.damage((ServerWorld)entity.getWorld(), entity.getDamageSources().generic(), 3);
+                    entity.getEntityWorld().playSoundFromEntity(null, entity, USounds.Vanilla.ENTITY_PLAYER_BIG_FALL, SoundCategory.PLAYERS, 2, 1F);
+                    entity.damage((ServerWorld)entity.getEntityWorld(), entity.getDamageSources().generic(), 3);
                     cancelFlight(true);
                 }
             }
@@ -372,7 +373,7 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
                         if (lastFlightType != FlightType.INSECTOID) {
                             playSound(lastFlightType.getWingFlapSound(), 0.25F, entity.getSoundPitch() * lastFlightType.getWingFlapSoundPitch());
                         }
-                        entity.getWorld().emitGameEvent(entity, GameEvent.ELYTRA_GLIDE, entity.getPos());
+                        entity.getEntityWorld().emitGameEvent(entity, GameEvent.ELYTRA_GLIDE, entity.getEntityPos());
                     }
                 } else {
                     strafe *= 0.28;
@@ -484,16 +485,16 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
 
         if (!EffectUtils.hasABrokenWing(entity) || entity.age % 50 < 25) {
             applyThrust(velocity);
-        } else if (entity.getWorld().random.nextInt(40) == 0) {
-            entity.getWorld().playSoundFromEntity(null, entity, USounds.Vanilla.ENTITY_PLAYER_BIG_FALL, SoundCategory.PLAYERS, 2, 1.5F);
-            if (!entity.getWorld().isClient) {
-                entity.damage((ServerWorld)entity.getWorld(), entity.getDamageSources().generic(), 0.5F);
+        } else if (entity.getEntityWorld().random.nextInt(40) == 0) {
+            entity.getEntityWorld().playSoundFromEntity(null, entity, USounds.Vanilla.ENTITY_PLAYER_BIG_FALL, SoundCategory.PLAYERS, 2, 1.5F);
+            if (!entity.getEntityWorld().isClient()) {
+                entity.damage((ServerWorld)entity.getEntityWorld(), entity.getDamageSources().generic(), 0.5F);
             }
         }
 
         if (type.isAvian() && !pony.isClient()) {
-            if (pony.getObservedSpecies() != Race.BAT && entity.getWorld().random.nextInt(9000) == 0) {
-                if (!entity.getWorld().isClient) {
+            if (pony.getObservedSpecies() != Race.BAT && entity.getEntityWorld().random.nextInt(9000) == 0) {
+                if (!entity.getEntityWorld().isClient()) {
                     entity.dropItem((pony.getObservedSpecies() == Race.HIPPOGRIFF ? UItems.GRYPHON_FEATHER : UItems.PEGASUS_FEATHER).getDefaultStack(), false);
                 }
                 playSound(USounds.ENTITY_PLAYER_PEGASUS_MOLT, 0.3F, 1);
@@ -527,7 +528,7 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
     }
 
     private void tickArtificialFlight(MutableVector velocity) {
-        if (ticksInAir % 10 == 0 && !entity.getWorld().isClient) {
+        if (ticksInAir % 10 == 0 && !entity.getEntityWorld().isClient()) {
             TrinketsDelegate.EquippedStack stack = AmuletItem.get(entity);
             Charges charges = Charges.of(stack.stack());
             if (charges.canHoldCharge() && charges.getPercentage() < 0.1F) {
@@ -538,10 +539,10 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
             int minDamage = 1;
 
             float energyConsumed = 2 + (float)getHorizontalMotion() / 10F;
-            if (entity.getWorld().hasRain(entity.getBlockPos())) {
+            if (entity.getEntityWorld().hasRain(entity.getBlockPos())) {
                 energyConsumed *= 3;
             }
-            if (entity.getWorld().getDimension().ultrawarm()) {
+            if (isUnderworld()) {
                 energyConsumed *= 4;
                 damageInterval /= 2;
                 minDamage *= 3;
@@ -551,8 +552,8 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
                 Charges.discharge(stack.stack(), (int)energyConsumed);
             }
 
-            if (entity.getWorld().random.nextInt(damageInterval) == 0) {
-                stack.stack().damage(minDamage + entity.getWorld().random.nextInt(50), (ServerWorld)entity.getWorld(), (ServerPlayerEntity)entity, stack.breakStatusSender());
+            if (entity.getEntityWorld().random.nextInt(damageInterval) == 0) {
+                stack.stack().damage(minDamage + entity.getEntityWorld().random.nextInt(50), (ServerWorld)entity.getEntityWorld(), (ServerPlayerEntity)entity, stack.breakStatusSender());
             }
 
             if (!lastFlightType.canFly(entity)) {
@@ -562,8 +563,12 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
         }
     }
 
+    private boolean isUnderworld() {
+        return entity.getEntityWorld().getEnvironmentAttributes().getAttributeValue(EnvironmentAttributes.WATER_EVAPORATES_GAMEPLAY, entity.getBlockPos());
+    }
+
     private void playSound(SoundEvent sound, float volume, float pitch) {
-        entity.getWorld().playSoundFromEntity(entity.getWorld().isClient ? entity : null, entity, sound, SoundCategory.PLAYERS, volume, pitch);
+        entity.getEntityWorld().playSoundFromEntity(entity.getEntityWorld().isClient() ? entity : null, entity, sound, SoundCategory.PLAYERS, volume, pitch);
     }
 
     private void tickNaturalFlight(MutableVector velocity) {
@@ -599,9 +604,9 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
                 }
 
                 if (pony.getMagicalReserves().getExhaustion().getPercentFill() > 0.99F && ticksInAir % 25 == 0 && !pony.isClient()) {
-                    entity.damage((ServerWorld)entity.getWorld(), pony.damageOf(UDamageTypes.EXHAUSTION), entity.getWorld().random.nextBetween(2, 4));
+                    entity.damage((ServerWorld)entity.getEntityWorld(), pony.damageOf(UDamageTypes.EXHAUSTION), entity.getEntityWorld().random.nextBetween(2, 4));
 
-                    if (entity.getWorld().random.nextInt(110) == 1) {
+                    if (entity.getEntityWorld().random.nextInt(110) == 1) {
                         pony.getLevel().add(1);
                         if (Abilities.RAINBOOM.value().canUse(pony.getCompositeRace())) {
                             pony.getMagicalReserves().getCharge().addPercent(4);
@@ -678,9 +683,9 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
 
         BlockPos pos = BlockPos.ofFloored(entity.getCameraPosVec(1).add(entity.getRotationVec(1).normalize().multiply(2)));
 
-        BlockState state = entity.getWorld().getBlockState(pos);
+        BlockState state = entity.getEntityWorld().getBlockState(pos);
 
-        if (!entity.getWorld().isAir(pos) && Block.isFaceFullSquare(state.getCollisionShape(entity.getWorld(), pos), entity.getHorizontalFacing().getOpposite())) {
+        if (!entity.getEntityWorld().isAir(pos) && Block.isFaceFullSquare(state.getCollisionShape(entity.getEntityWorld(), pos), entity.getHorizontalFacing().getOpposite())) {
             double motion = Math.sqrt(getHorizontalMotion());
 
             float distance = (float)(motion * 20 - 3);
@@ -699,8 +704,8 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
                     playSound(distance > 4 ? fallSounds.big() : fallSounds.small(), 1, entity.getSoundPitch());
                 }
 
-                if (!entity.getWorld().isClient) {
-                    entity.damage((ServerWorld)entity.getWorld(), entity.getDamageSources().flyIntoWall(), (float)Math.ceil(distance));
+                if (entity.getEntityWorld() instanceof ServerWorld sw) {
+                    entity.damage(sw, entity.getDamageSources().flyIntoWall(), (float)Math.ceil(distance));
                 }
             }
         }
@@ -725,19 +730,19 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
         if (pony.isClient()) {
             float effectChance = 1F - (float)(MathHelper.clamp(velocity.horizontalLengthSquared(), 0, 1));
 
-            if (entity.getWorld().random.nextInt(1 + (int)(120 * effectChance)) == 0) {
+            if (entity.getEntityWorld().random.nextInt(1 + (int)(120 * effectChance)) == 0) {
                 pony.spawnParticles(new TargetBoundParticleEffect(UParticles.WIND, pony.asEntity()), 3);
             }
         }
 
-        if (entity.getWorld().hasRain(entity.getBlockPos())) {
-            if (!entity.getWorld().isClient) {
-                applyTurbulance((ServerWorld)entity.getWorld(), velocity);
+        if (entity.getEntityWorld().hasRain(entity.getBlockPos())) {
+            if (entity.getEntityWorld() instanceof ServerWorld sw) {
+                applyTurbulance(sw, velocity);
             }
         } else {
             float targetUpdraft;
             if (pony.isPosLoaded(entity.getBlockPos())) {
-                targetUpdraft = WeatherConditions.THERMAL_FIELD.getValue(entity.getWorld(), new BlockPos.Mutable().set(entity.getBlockPos())) / 3F;
+                targetUpdraft = WeatherConditions.THERMAL_FIELD.getValue(entity.getEntityWorld(), new BlockPos.Mutable().set(entity.getBlockPos())) / 3F;
                 targetUpdraft *= 1 + motion;
                 if (isGravityNegative()) {
                     targetUpdraft *= -1;
@@ -779,7 +784,7 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
                 flapping = false;
                 if (!SpellPredicate.IS_DISGUISE.isOn(pony)) {
                     playSound(lastFlightType.getWingFlapSound(), 0.25F, entity.getSoundPitch() * lastFlightType.getWingFlapSoundPitch());
-                    entity.getWorld().emitGameEvent(entity, GameEvent.ELYTRA_GLIDE, entity.getPos());
+                    entity.getEntityWorld().emitGameEvent(entity, GameEvent.ELYTRA_GLIDE, entity.getEntityPos());
                 }
                 thrustScale = 1;
                 if (manualFlap) {
@@ -814,9 +819,9 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
     }
 
     private void applyTurbulance(ServerWorld world, MutableVector velocity) {
-        int globalEffectStrength = world.getGameRules().getInt(UGameRules.WEATHER_EFFECTS_STRENGTH);
+        int globalEffectStrength = world.getGameRules().getValue(UGameRules.WEATHER_EFFECTS_STRENGTH);
         float effectStrength = Math.min(1, (float)ticksInAir / MAX_TICKS_TO_WEATHER_EFFECTS) * (globalEffectStrength / 100F);
-        Vec3d gust = WeatherConditions.getGustStrength(entity.getWorld(), entity.getBlockPos())
+        Vec3d gust = WeatherConditions.getGustStrength(entity.getEntityWorld(), entity.getBlockPos())
                 .multiply(globalEffectStrength / 100D)
                 .multiply(1 / (1 + Math.floor(pony.getLevel().get() / 10F)));
 
@@ -826,7 +831,7 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
 
         float weight = EnchantmentUtil.getWindBuffetResistance(entity);
 
-        Vec3d airflow = WeatherConditions.getAirflow(entity.getBlockPos(), entity.getWorld())
+        Vec3d airflow = WeatherConditions.getAirflow(entity.getBlockPos(), entity.getEntityWorld())
                 .multiply(0.04F * effectStrength)
                 .add(Vec3d.fromPolar(
                     (entity.getPitch() + (float)gust.getY()),
@@ -836,11 +841,11 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
         windStrength.update((float)airflow.length(), airflow.length() > windStrength.getValue() ? 1000 : 500);
         velocity.add(airflow.normalize(), windStrength.getValue());
 
-        if (!entity.getWorld().isClient && effectStrength > 0.9F && entity.getWorld().isThundering() && entity.getWorld().random.nextInt(9000) == 0) {
-            LightningEntity lightning = EntityType.LIGHTNING_BOLT.create(entity.getWorld(), SpawnReason.EVENT);
+        if (!entity.getEntityWorld().isClient() && effectStrength > 0.9F && entity.getEntityWorld().isThundering() && entity.getEntityWorld().random.nextInt(9000) == 0) {
+            LightningEntity lightning = EntityType.LIGHTNING_BOLT.create(entity.getEntityWorld(), SpawnReason.EVENT);
             lightning.refreshPositionAfterTeleport(entity.getX(), entity.getY(), entity.getZ());
 
-            entity.getWorld().spawnEntity(lightning);
+            entity.getEntityWorld().spawnEntity(lightning);
             UCriteria.LIGHTNING_STRUCK.trigger(entity);
         }
     }
@@ -866,38 +871,38 @@ public class PlayerPhysics extends EntityPhysics<PlayerEntity> implements Tickab
         boolean isEarthPonySmash = pony.getObservedSpecies().canUseEarth() && !isFlying();
         int damage = TraceHelper.findBlocks(entity, speed + (isEarthPonySmash ? 2 : 4), 1, state -> (isEarthPonySmash && !state.isAir()) || state.isIn(ConventionalBlockTags.GLASS_PANES)).stream()
             .flatMap(pos -> BlockPos.streamOutwards(pos, 2, 2, 2))
-            .filter(pos -> (isEarthPonySmash && !entity.getWorld().isAir(pos) && pos.getY() >= entity.getBlockY()) || entity.getWorld().getBlockState(pos).isIn(ConventionalBlockTags.GLASS_PANES))
+            .filter(pos -> (isEarthPonySmash && !entity.getEntityWorld().isAir(pos) && pos.getY() >= entity.getBlockY()) || entity.getEntityWorld().getBlockState(pos).isIn(ConventionalBlockTags.GLASS_PANES))
             .reduce(0, (u, pos) -> {
                 if (pony.canModifyAt(pos, ModificationType.PHYSICAL)) {
                     if (isEarthPonySmash) {
-                        float destruction = BlockDestructionManager.of(entity.getWorld()).damageBlock(pos, (int)entity.getWorld().getRandom().nextTriangular(5, 3));
+                        float destruction = BlockDestructionManager.of(entity.getEntityWorld()).damageBlock(pos, (int)entity.getEntityWorld().getRandom().nextTriangular(5, 3));
                         if (destruction >= BlockDestructionManager.MAX_DAMAGE - 1 && pony.canModifyAt(pos, ModificationType.PHYSICAL)) {
-                            entity.getWorld().breakBlock(pos, true);
+                            entity.getEntityWorld().breakBlock(pos, true);
                         } else {
-                            entity.getWorld().syncWorldEvent(WorldEvents.BLOCK_BROKEN, pos, Block.getRawIdFromState(entity.getWorld().getBlockState(pos)));
+                            entity.getEntityWorld().syncWorldEvent(WorldEvents.BLOCK_BROKEN, pos, Block.getRawIdFromState(entity.getEntityWorld().getBlockState(pos)));
                         }
                     } else {
-                        entity.getWorld().breakBlock(pos, true);
+                        entity.getEntityWorld().breakBlock(pos, true);
                     }
                 } else {
-                    ParticleUtils.spawnParticles(new MagicParticleEffect(0x00AAFF), entity.getWorld(), Vec3d.ofCenter(pos), 15);
+                    ParticleUtils.spawnParticles(new MagicParticleEffect(0x00AAFF), entity.getEntityWorld(), Vec3d.ofCenter(pos), 15);
                 }
                 return 1;
             }, Integer::sum);
 
         if (damage > 0) {
             pony.subtractEnergyCost(damage / 5F);
-            if (!entity.getWorld().isClient) {
-                entity.damage((ServerWorld)entity.getWorld(), entity.getDamageSources().flyIntoWall(), Math.min(damage, entity.getHealth() - 1));
+            if (!entity.getEntityWorld().isClient()) {
+                entity.damage((ServerWorld)entity.getEntityWorld(), entity.getDamageSources().flyIntoWall(), Math.min(damage, entity.getHealth() - 1));
             }
             if (!isEarthPonySmash) {
                 UCriteria.BREAK_WINDOW.trigger(entity);
             }
         }
 
-        if (isEarthPonySmash && !entity.getWorld().isClient) {
+        if (isEarthPonySmash && !entity.getEntityWorld().isClient()) {
             DamageSource damageSource = pony.damageOf(UDamageTypes.STEAMROLLER);
-            pony.findAllEntitiesInRange(speed + 4, EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR.and(EntityPredicates.VALID_LIVING_ENTITY)).forEach(e -> e.damage((ServerWorld)entity.getWorld(), damageSource, 50));
+            pony.findAllEntitiesInRange(speed + 4, EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR.and(EntityPredicates.VALID_LIVING_ENTITY)).forEach(e -> e.damage((ServerWorld)entity.getEntityWorld(), damageSource, 50));
         }
 
         pony.updateVelocity();

@@ -38,7 +38,7 @@ public record ApplyToSurroundingEntitiesConsumeEffect(double range, List<Consume
 
     @Override
     public boolean onConsume(World world, ItemStack stack, LivingEntity user, DamageSource damage) {
-        var targets = VecHelper.findInRange(user, world, user.getPos(), range, e -> e instanceof LivingEntity & !SpellType.SHIELD.isOn(e));
+        var targets = VecHelper.findInRange(user, world, user.getEntityPos(), range, e -> e instanceof LivingEntity & !SpellType.SHIELD.isOn(e));
         for (var target : targets) {
             for (var effect : effects) {
                 if (effect instanceof ApplyToSurroundingEntitiesConsumeEffect) {

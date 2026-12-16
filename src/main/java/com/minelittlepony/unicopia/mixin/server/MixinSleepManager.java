@@ -15,6 +15,6 @@ import net.minecraft.server.world.SleepManager;
 abstract class MixinSleepManager {
     @ModifyVariable(method = "update(Ljava/util/List;)Z", at = @At("HEAD"))
     public List<ServerPlayerEntity> modifyPlayers(List<ServerPlayerEntity> players) {
-        return players.size() <= 0 ? players : ((NocturnalSleepManager.Source)players.get(0).getWorld()).getNocturnalSleepManager().filterPlayers(players);
+        return players.size() <= 0 ? players : ((NocturnalSleepManager.Source)players.get(0).getEntityWorld()).getNocturnalSleepManager().filterPlayers(players);
     }
 }

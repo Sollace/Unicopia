@@ -63,7 +63,7 @@ public interface ProjectileUtil {
      * @param absorbtionRate Percentage of the projectile velocity to absorb.
      */
     static void ricochet(Entity projectile, Vec3d pos, float absorbtionRate) {
-        Vec3d position = projectile.getPos();
+        Vec3d position = projectile.getEntityPos();
         Vec3d motion = projectile.getVelocity();
 
         Vec3d normal = position.subtract(pos).normalize();

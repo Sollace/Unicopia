@@ -60,16 +60,16 @@ public class SeaponySonarPulseAbility implements Ability<Hit> {
         player.setAnimation(Animation.ARMS_UP, Animation.Recipient.ANYONE);
 
         for (Entity target : player.findAllEntitiesInRange(64, e -> {
-            return (e instanceof LivingEntity && (e instanceof HostileEntity || isWaterCreature(((LivingEntity)e).getType().getSpawnGroup()))) && e.isSubmergedInWater();
+            return (e instanceof LivingEntity && (e instanceof HostileEntity || isWaterCreature(e.getType().getSpawnGroup()))) && e.isSubmergedInWater();
         }).sorted(Comparator.comparing(e -> e.distanceTo(player.asEntity()))).toList()) {
-            Vec3d offset = target.getPos().subtract(player.getOriginVector());
+            Vec3d offset = target.getEntityPos().subtract(player.getOriginVector());
             float distance = target.distanceTo(player.asEntity());
             if (distance < 4) {
                 float scale = 1 - (distance/10F);
                 ((LivingEntity)target).takeKnockback(0.7 * scale, -offset.x, -offset.z);
-                target.damage((ServerWorld)target.getWorld(), target.getDamageSources().sonicBoom(player.asEntity()), 10 * scale);
+                target.damage((ServerWorld)target.getEntityWorld(), target.getDamageSources().sonicBoom(player.asEntity()), 10 * scale);
             } else {
-                emitPing(player, target.getPos(), 10, 1, 1.3F);
+                emitPing(player, target.getEntityPos(), 10, 1, 1.3F);
             }
         }
         player.subtractEnergyCost(5);

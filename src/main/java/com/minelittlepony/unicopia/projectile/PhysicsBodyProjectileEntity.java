@@ -41,7 +41,7 @@ import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.rule.GameRules;
 import net.minecraft.world.World;
 import net.minecraft.world.event.GameEvent;
 
@@ -136,7 +136,7 @@ public class PhysicsBodyProjectileEntity extends PersistentProjectileEntity impl
     @Override
     public void onPlayerCollision(PlayerEntity player) {
 
-        if (getWorld().isClient || isNoClip() || shake > 0) {
+        if (getEntityWorld().isClient() || isNoClip() || shake > 0) {
             return;
         }
 
@@ -158,7 +158,7 @@ public class PhysicsBodyProjectileEntity extends PersistentProjectileEntity impl
         } else {
             ItemStack stack = asItemStack();
             if (stack.isIn(UTags.Items.HORSE_SHOES)) {
-                if (getWorld() instanceof ServerWorld sw) {
+                if (getEntityWorld() instanceof ServerWorld sw) {
                     stack.damage(1 + random.nextInt(10), sw, null, i -> {
                         playSound(USounds.Vanilla.ENTITY_ITEM_BREAK.value(), 1, 1);
                     });
@@ -185,22 +185,22 @@ public class PhysicsBodyProjectileEntity extends PersistentProjectileEntity impl
     @Override
     protected void onBlockHit(BlockHitResult hit) {
         BlockPos buttonPos = hit.getBlockPos().offset(hit.getSide());
-        BlockState state = getWorld().getBlockState(buttonPos);
+        BlockState state = getEntityWorld().getBlockState(buttonPos);
 
         @Nullable
         PlayerEntity player = this.getOwner() instanceof PlayerEntity p ? p : null;
 
         if (state.isIn(BlockTags.WOODEN_BUTTONS) && state.getBlock() instanceof ButtonBlock button) {
-            button.powerOn(state, getWorld(), buttonPos, player);
+            button.powerOn(state, getEntityWorld(), buttonPos, player);
         } else if (state.getBlock() instanceof LeverBlock lever) {
-            lever.togglePower(state, getWorld(), buttonPos, player);
+            lever.togglePower(state, getEntityWorld(), buttonPos, player);
         }
 
         BlockPos belowPos = buttonPos.down();
-        BlockState below = getWorld().getBlockState(belowPos);
+        BlockState below = getEntityWorld().getBlockState(belowPos);
         ItemStack stack = getStack();
         if (below.getBlock() instanceof HopperBlock) {
-            BlockEntity e = getWorld().getBlockEntity(belowPos);
+            BlockEntity e = getEntityWorld().getBlockEntity(belowPos);
             if (e instanceof Inventory inventory) {
                 for (int i = 0; i < inventory.size(); i++) {
                     ItemStack slotStack = inventory.getStack(i);
@@ -220,18 +220,18 @@ public class PhysicsBodyProjectileEntity extends PersistentProjectileEntity impl
         }
 
         if (getVelocity().length() > 0.2F) {
-            boolean ownerCanModify = !getWorld().isClient && Caster.of(getOwner()).filter(pony -> pony.canModifyAt(hit.getBlockPos())).isPresent();
+            boolean ownerCanModify = !getEntityWorld().isClient() && Caster.of(getOwner()).filter(pony -> pony.canModifyAt(hit.getBlockPos())).isPresent();
 
-            if (ownerCanModify && ((ServerWorld)getWorld()).getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)) {
-                if ((!isBouncy() || getWorld().random.nextInt(200) == 0) && getWorld().getBlockState(hit.getBlockPos()).isIn(UTags.Blocks.FRAGILE)) {
-                    getWorld().breakBlock(hit.getBlockPos(), true);
+            if (ownerCanModify && ((ServerWorld)getEntityWorld()).getGameRules().getValue(GameRules.DO_MOB_GRIEFING)) {
+                if ((!isBouncy() || getEntityWorld().random.nextInt(200) == 0) && getEntityWorld().getBlockState(hit.getBlockPos()).isIn(UTags.Blocks.FRAGILE)) {
+                    getEntityWorld().breakBlock(hit.getBlockPos(), true);
                 }
             }
 
             if (isBouncy()) {
                 Direction.Axis side = hit.getSide().getAxis();
 
-                double randomisation = ((getWorld().random.nextFloat() - 0.5F) / 5);
+                double randomisation = ((getEntityWorld().random.nextFloat() - 0.5F) / 5);
 
                 double inflectionAmount = randomisation + -0.4;
                 double deflectionAmount = randomisation + 0.3;
@@ -249,9 +249,9 @@ public class PhysicsBodyProjectileEntity extends PersistentProjectileEntity impl
                 }
 
                 addVelocity(
-                        ((getWorld().random.nextFloat() - 0.5F) / 5),
-                        ((getWorld().random.nextFloat() - 0.5F) / 5),
-                        ((getWorld().random.nextFloat() - 0.5F) / 5)
+                        ((getEntityWorld().random.nextFloat() - 0.5F) / 5),
+                        ((getEntityWorld().random.nextFloat() - 0.5F) / 5),
+                        ((getEntityWorld().random.nextFloat() - 0.5F) / 5)
                 );
             } else {
                 super.onBlockHit(hit);
@@ -265,7 +265,7 @@ public class PhysicsBodyProjectileEntity extends PersistentProjectileEntity impl
 
         if (!isBouncy()) {
             if (stack.isIn(UTags.Items.HORSE_SHOES)) {
-                if (getWorld() instanceof ServerWorld sw) {
+                if (getEntityWorld() instanceof ServerWorld sw) {
                     stack.damage(1 + random.nextInt(10), sw, null, i -> {
                         playSound(USounds.Vanilla.ENTITY_ITEM_BREAK.value(), 1, 1);
                     });
@@ -276,9 +276,9 @@ public class PhysicsBodyProjectileEntity extends PersistentProjectileEntity impl
                 }
             }
 
-            getWorld().playSoundFromEntity(null, this, getHitSound(), SoundCategory.BLOCKS, 0.6F, 1);
+            getEntityWorld().playSoundFromEntity(null, this, getHitSound(), SoundCategory.BLOCKS, 0.6F, 1);
         } else {
-            getWorld().playSoundFromEntity(null, this, state.getSoundGroup().getStepSound(), SoundCategory.BLOCKS, 1, 1);
+            getEntityWorld().playSoundFromEntity(null, this, state.getSoundGroup().getStepSound(), SoundCategory.BLOCKS, 1, 1);
         }
     }
 
@@ -296,8 +296,8 @@ public class PhysicsBodyProjectileEntity extends PersistentProjectileEntity impl
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
+    public void writeCustomData(NbtCompound nbt) {
+        super.writeCustomData(nbt);
         ItemStack stack = getStack();
         if (!stack.isEmpty()) {
             nbt.put("item", ItemStack.CODEC, stack);
@@ -306,8 +306,8 @@ public class PhysicsBodyProjectileEntity extends PersistentProjectileEntity impl
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
+    public void readCustomData(NbtCompound nbt) {
+        super.readCustomData(nbt);
         ItemStack.fromNbt(getRegistryManager(), nbt.getCompoundOrEmpty("item")).ifPresent(this::setStack);
         nbt.get("damageType", RegistryKey.createCodec(RegistryKeys.DAMAGE_TYPE)).ifPresent(this::setDamageType);
     }

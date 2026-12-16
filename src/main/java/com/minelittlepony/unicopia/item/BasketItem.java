@@ -86,7 +86,7 @@ public class BasketItem extends Item implements Dispensable {
         if (!world.isSpaceEmpty(entity, entity.getBoundingBox())) {
             return ActionResult.FAIL;
         }
-        if (!world.isClient) {
+        if (!world.isClient()) {
             world.spawnEntity(entity);
             if (user != null) {
                 user.incrementStat(Stats.USED.getOrCreateStat(this));

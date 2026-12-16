@@ -48,7 +48,7 @@ public class DummyClientPlayerEntity extends AbstractClientPlayerEntity implemen
         if (playerInfo == null) {
             ClientPlayNetworkHandler connection = MinecraftClient.getInstance().getNetworkHandler();
 
-            playerInfo = connection.getPlayerListEntry(getGameProfile().getId());
+            playerInfo = connection.getPlayerListEntry(getGameProfile().id());
 
             if (playerInfo == null) {
                 playerInfo = new PlayerListEntry(getGameProfile(), false);
@@ -69,8 +69,8 @@ public class DummyClientPlayerEntity extends AbstractClientPlayerEntity implemen
     }
 
     @Override
-    public boolean isPartVisible(PlayerModelPart modelPart) {
-        return owner == null ? super.isPartVisible(modelPart) : owner.isPartVisible(modelPart);
+    public boolean isModelPartVisible(PlayerModelPart modelPart) {
+        return owner == null ? super.isModelPartVisible(modelPart) : owner.isModelPartVisible(modelPart);
     }
 
     @Override

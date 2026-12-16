@@ -31,6 +31,8 @@ import net.minecraft.particle.ItemStackParticleEffect;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -74,7 +76,7 @@ public class MagicProjectileEntity extends ThrownItemEntity implements WeaklyOwn
 
     @Override
     public World asWorld() {
-        return getWorld();
+        return getEntityWorld();
     }
 
     @Override
@@ -131,16 +133,16 @@ public class MagicProjectileEntity extends ThrownItemEntity implements WeaklyOwn
 
     @Override
     public void tick() {
-        if (maxAge > 0 && !getWorld().isClient() && homingTarget.getOrEmpty(asWorld()).isEmpty() && (getVelocity().length() < 0.1 || age > maxAge)) {
+        if (maxAge > 0 && !getEntityWorld().isClient() && homingTarget.getOrEmpty(asWorld()).isEmpty() && (getVelocity().length() < 0.1 || age > maxAge)) {
             discard();
         }
 
         super.tick();
 
-        homingTarget.ifPresent(getWorld(), e -> {
+        homingTarget.ifPresent(getEntityWorld(), e -> {
             setNoGravity(true);
             noClip = true;
-            setVelocity(getVelocity().add(e.getPos().subtract(getPos()).normalize().multiply(0.2)).multiply(0.6, 0.6, 0.6));
+            setVelocity(getVelocity().add(e.getEntityPos().subtract(getEntityPos()).normalize().multiply(0.2)).multiply(0.6, 0.6, 0.6));
         });
     }
 
@@ -164,7 +166,7 @@ public class MagicProjectileEntity extends ThrownItemEntity implements WeaklyOwn
           ParticleEffect effect = getParticleParameters();
 
           for(int i = 0; i < 8; i++) {
-             getWorld().addParticleClient(effect, getX(), getY(), getZ(), 0, 0, 0);
+             getEntityWorld().addParticleClient(effect, getX(), getY(), getZ(), 0, 0, 0);
           }
        } else {
            super.handleStatus(id);
@@ -172,19 +174,19 @@ public class MagicProjectileEntity extends ThrownItemEntity implements WeaklyOwn
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound compound) {
-        super.readCustomDataFromNbt(compound);
-        homingTarget.fromNBT(compound.getCompoundOrEmpty("homingTarget"), getRegistryManager());
-        getMasterReference().fromNBT(compound.getCompoundOrEmpty("owner"), getRegistryManager());
-        maxAge = compound.getInt("maxAge").orElse(maxAge);
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        homingTarget.fromNBT(input.getCompoundOrEmpty("homingTarget"), getRegistryManager());
+        getMasterReference().fromNBT(input.getCompoundOrEmpty("owner"), getRegistryManager());
+        maxAge = input.getInt("maxAge", maxAge);
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound compound) {
-        super.writeCustomDataToNbt(compound);
-        compound.put("homingTarget", homingTarget.toNBT(getRegistryManager()));
-        compound.put("owner", getMasterReference().toNBT(getRegistryManager()));
-        compound.putInt("maxAge", maxAge);
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
+        output.put("homingTarget", EntityReference.codec().codec(), homingTarget);
+        output.put("owner", EntityReference.<LivingEntity>codec().codec(), getMasterReference());
+        output.putInt("maxAge", maxAge);
     }
 
     @Override
@@ -192,8 +194,8 @@ public class MagicProjectileEntity extends ThrownItemEntity implements WeaklyOwn
         if (!isRemoved()) {
             super.onCollision(result);
 
-            if (!getWorld().isClient()) {
-                getWorld().sendEntityStatus(this, PROJECTILE_COLLISSION);
+            if (!getEntityWorld().isClient()) {
+                getEntityWorld().sendEntityStatus(this, PROJECTILE_COLLISSION);
                 discard();
             }
         }
@@ -217,8 +219,8 @@ public class MagicProjectileEntity extends ThrownItemEntity implements WeaklyOwn
         if (entity != null) {
             float damage = getThrowDamage();
 
-            if (damage > 0 && !getWorld().isClient) {
-                entity.damage((ServerWorld)getWorld(), getDamageSources().thrown(this, getOwner()), getThrowDamage());
+            if (damage > 0 && !getEntityWorld().isClient) {
+                entity.damage((ServerWorld)getEntityWorld(), getDamageSources().thrown(this, getOwner()), getThrowDamage());
             }
 
             forEachDelegates(effect -> effect.onImpact(this, hit), ProjectileDelegate.EntityHitListener.PREDICATE);
@@ -226,7 +228,7 @@ public class MagicProjectileEntity extends ThrownItemEntity implements WeaklyOwn
     }
 
     public void knockback(LivingEntity target, DamageSource source, ItemStack weapon) {
-        double d = weapon != null && getWorld() instanceof ServerWorld serverWorld ? EnchantmentHelper.modifyKnockback(serverWorld, weapon, target, source, 0) : 0;
+        double d = weapon != null && getEntityWorld() instanceof ServerWorld serverWorld ? EnchantmentHelper.modifyKnockback(serverWorld, weapon, target, source, 0) : 0;
         if (d > 0) {
             double e = Math.max(0, 1 - target.getAttributeValue(EntityAttributes.KNOCKBACK_RESISTANCE));
             Vec3d vec3d = this.getVelocity().multiply(1, 0, 1).normalize().multiply(d * 0.6 * e);

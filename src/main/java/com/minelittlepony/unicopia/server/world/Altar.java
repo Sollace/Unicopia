@@ -148,13 +148,13 @@ public record Altar(
             removeExisting(null, world, pillar);
             world.spawnEntity(artefact);
         });
-        if (!world.isClient) {
+        if (!world.isClient()) {
             UnicopiaWorldProperties.forWorld((ServerWorld)world).addAltar(origin());
         }
     }
 
     public void tearDown(@Nullable Entity except, World world) {
-        if (!world.isClient) {
+        if (!world.isClient()) {
             UnicopiaWorldProperties.forWorld((ServerWorld)world).removeAltar(origin());
         }
         pillars.forEach(pillar -> removeExisting(except, world, pillar));

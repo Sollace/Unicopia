@@ -132,7 +132,7 @@ public interface EnchantmentUtil {
     }
 
     static int getLevel(LivingEntity user, TagKey<Enchantment> tag) {
-        return RegistryUtils.entriesForTag(user.getWorld(), tag)
+        return RegistryUtils.entriesForTag(user.getEntityWorld(), tag)
                 .stream()
                 .mapToInt(entry -> EnchantmentHelper.getEquipmentLevel(entry, user)).sum();
     }

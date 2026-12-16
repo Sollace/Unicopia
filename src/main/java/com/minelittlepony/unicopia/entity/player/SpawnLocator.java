@@ -15,6 +15,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.*;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.rule.GameRules;
 
 public class SpawnLocator {
     // Modified from SpawnLocating.findOverworldSpawn
@@ -82,7 +83,7 @@ public class SpawnLocator {
         if (!(avoidSun || avoidAir) && allowClouds) {
             return operation.call(world, x, z);
         }
-        int spawnRadius = Math.max(16, world.getServer().getSpawnRadius(world));
+        int spawnRadius = Math.max(16, world.getGameRules().getValue(GameRules.RESPAWN_RADIUS));
         return findAdjustedOverworldSpawn(world, entity, box, basePos, x, z, spawnRadius, avoidAir, avoidSun, allowClouds);
     }
 

@@ -170,10 +170,10 @@ public class EarthPonyStompAbility implements Ability<Hit> {
 
                 spawnEffectAround(iplayer, player, center, radius, rad);
 
-                ParticleUtils.spawnParticle(player.getWorld(), UParticles.GROUND_POUND, player.getX(), player.getY() - 1, player.getZ(), 0, 0, 0);
+                ParticleUtils.spawnParticle(player.getEntityWorld(), UParticles.GROUND_POUND, player.getX(), player.getY() - 1, player.getZ(), 0, 0, 0);
                 BlockState steppingState = player.getSteppingBlockState();
                 if (steppingState.isIn(UTags.Blocks.KICKS_UP_DUST)) {
-                    ParticleUtils.spawnParticle(player.getWorld(), new BlockStateParticleEffect(UParticles.DUST_CLOUD, steppingState), player.getBlockPos().down().toCenterPos(), Vec3d.ZERO);
+                    ParticleUtils.spawnParticle(player.getEntityWorld(), new BlockStateParticleEffect(UParticles.DUST_CLOUD, steppingState), player.getBlockPos().down().toCenterPos(), Vec3d.ZERO);
                 }
 
                 iplayer.subtractEnergyCost(rad);
@@ -205,7 +205,7 @@ public class EarthPonyStompAbility implements Ability<Hit> {
             double dist = Math.sqrt(i.getSquaredDistance(source.getX(), source.getY(), source.getZ()));
 
             if (dist <= radius) {
-                spawnEffect(pony, source.getWorld(), i, dist, range);
+                spawnEffect(pony, source.getEntityWorld(), i, dist, range);
             }
         });
     }

@@ -33,14 +33,12 @@ import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldView;
 
-public class Ether extends PersistentState {
+public class Ether extends PersistentState implements PersistentStateKey.WorldAccessable {
     private static final Identifier ID = Unicopia.id("ether");
     private static final Codec<Map<UUID, Map<UUID, Entry>>> ENDPOINT_CODEC = Codec.unboundedMap(Uuids.CODEC, Codec.unboundedMap(Uuids.CODEC, Entry.CODEC));
     private static final RecordCodecBuilder<Ether, Map<Identifier, Map<UUID, Map<UUID, Entry>>>> DATA_MAP_CODEC = Codec.unboundedMap(Identifier.CODEC, ENDPOINT_CODEC).fieldOf("endpoints").<Ether>forGetter(o -> Untyped.cast(o.endpoints));
 
-    private static final PersistentStateKey<Ether> KEY = new PersistentStateKey<>(ID, context -> {
-        return RecordCodecBuilder.create(i -> i.group(DATA_MAP_CODEC).apply(i, endpoints -> new Ether(context.getWorldOrThrow(), endpoints)));
-    }, Ether::new);
+    private static final PersistentStateKey<Ether> KEY = new PersistentStateKey<>(ID, RecordCodecBuilder.create(i -> i.group(DATA_MAP_CODEC).apply(i, Ether::new)), Ether::new);
 
     public static Ether get(WorldView world) {
         return KEY.get(world);
@@ -51,10 +49,9 @@ public class Ether extends PersistentState {
 
     private final Object locker = new Object();
 
-    private final World world;
+    private World world;
 
-    private Ether(World world, Map<Identifier, Map<UUID, Map<UUID, Entry>>> endpoints) {
-        this.world = world;
+    private Ether(Map<Identifier, Map<UUID, Map<UUID, Entry>>> endpoints) {
         this.endpoints = endpoints.entrySet().stream().map(endpoint -> {
             Map<UUID, Map<UUID, MutableEntry<?>>> entities = endpoint.getValue().entrySet().stream().map(entry -> {
                     Map<UUID, MutableEntry<?>> spells = entry.getValue().entrySet().stream()
@@ -67,9 +64,13 @@ public class Ether extends PersistentState {
         }).filter(Objects::nonNull).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
-    Ether(World world) {
-        this.world = world;
+    Ether() {
         this.endpoints = new HashMap<>();
+    }
+
+    @Override
+    public void setWorld(World world) {
+        this.world = world;
     }
 
     @SuppressWarnings("unchecked")
@@ -194,11 +195,11 @@ public class Ether extends PersistentState {
     }
 
     public Set<MutableEntry<?>> getAtPosition(BlockPos pos) {
-        return world.isClient() ? Set.of() : positionData.getState(pos);
+        return positionData.getState(pos);
     }
 
     public Chunk<MutableEntry<?>> getChunk(ChunkPos pos) {
-        return world.isClient() ? null : positionData.getChunk(pos);
+        return positionData.getChunk(pos);
     }
 
     public interface Entry {

@@ -14,7 +14,7 @@ import com.minelittlepony.unicopia.entity.Equine;
 import com.minelittlepony.unicopia.entity.duck.ServerPlayerEntityDuck;
 import com.minelittlepony.unicopia.entity.player.Pony;
 import com.minelittlepony.unicopia.entity.player.SpawnLocator;
-import com.mojang.datafixers.util.Either;
+import com.minelittlepony.unicopia.util.Untyped;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.damage.DamageSource;
@@ -22,15 +22,16 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.screen.ScreenHandlerListener;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Unit;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.world.attribute.BedRule;
+import net.minecraft.world.attribute.EnvironmentAttribute;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.attribute.WorldEnvironmentAttributeAccess;
 
 @Mixin(ServerPlayerEntity.class)
 abstract class MixinServerPlayerEntity extends PlayerEntity implements ScreenHandlerListener, ServerPlayerEntityDuck {
-    MixinServerPlayerEntity() {super(null, null, 0, null);}
+    MixinServerPlayerEntity() {super(null, null);}
 
     @Override
     @Accessor("inTeleportationState")
@@ -41,22 +42,25 @@ abstract class MixinServerPlayerEntity extends PlayerEntity implements ScreenHan
         this.<Pony>get().copyFrom(Equine.cast(oldPlayer), alive);
     }
 
-    @Inject(method = {
+    @WrapOperation(method = {
             "trySleep(Lnet/minecraft/util/math/BlockPos;)Lcom/mojang/datafixers/util/Either;",
             // NEO: https://github.com/neoforged/NeoForge/blob/62eb61a8e0c726faa30eaa3f4998ba1101368ee4/patches/net/minecraft/server/level/ServerPlayer.java.patch#L77
             "lambda$0()Lcom/mojang/datafixers/util/Either;"
-    }, at = @At(
-            value = "FIELD",
-            target = "net/minecraft/entity/player/PlayerEntity$SleepFailureReason.NOT_POSSIBLE_NOW:Lnet/minecraft/entity/player/PlayerEntity$SleepFailureReason;"
-    ), cancellable = true, require = 0)
-    private void onTrySleep(BlockPos pos, CallbackInfoReturnable<Either<PlayerEntity.SleepFailureReason, Unit>> info) {
-        // Day/Night check is overriden using EntitySleepEvents.ALLOW_SLEEP_TIME in NocturnalSleepManager
-        if (this.<Pony>get().canSleepNow(getWorld().isDay()) == ActionResult.FAIL) {
-            this.sendMessage(Text.translatable("block.unicopia.bed.no_sleep.nocturnal"), true);
+    },
+            at = @At(value = "INVOKE", target = "net/minecraft/world/attribute/WorldEnvironmentAttributeAccess.getAttributeValue(Lnet/minecraft/world/attribute/EnvironmentAttribute;Lnet/minecraft/util/math/BlockPos;)Ljava/lang/Object;"))
+    private <T> T onTrySleep(WorldEnvironmentAttributeAccess attributes,
+            EnvironmentAttribute<T> attribute, BlockPos pos, BlockPos outerMethod_pos,
+            Operation<T> operation) {
 
-            info.setReturnValue(Either.left(PlayerEntity.SleepFailureReason.OTHER_PROBLEM));
+        T value = operation.call(attributes, attribute, pos);
+
+        if (attribute == EnvironmentAttributes.BED_RULE_GAMEPLAY && value instanceof BedRule bedRule) {
+            return Untyped.cast(this.<Pony>get().getBedRule(bedRule));
         }
+
+        return value;
     }
+
 
     @Inject(method = "updateKilledAdvancementCriterion(Lnet/minecraft/entity/Entity;Lnet/minecraft/entity/damage/DamageSource;)V",
             at = @At("TAIL"))

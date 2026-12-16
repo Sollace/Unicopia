@@ -10,7 +10,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.server.world.SleepManager;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.rule.GameRules;
 
 public class NocturnalSleepManager extends SleepManager {
 
@@ -21,7 +21,7 @@ public class NocturnalSleepManager extends SleepManager {
     }
 
     public String getTimeSkippingMessage(String nightSkippingMessage) {
-        if (world.getGameRules().getBoolean(UGameRules.DO_NOCTURNAL_BAT_PONIES) && world.isDay()) {
+        if (world.getGameRules().getValue(UGameRules.DO_NOCTURNAL_BAT_PONIES) && world.isDay()) {
             return "sleep.skipping_day";
         }
 
@@ -29,7 +29,7 @@ public class NocturnalSleepManager extends SleepManager {
     }
 
     public void skipTime() {
-        if (world.getGameRules().getBoolean(GameRules.DO_DAYLIGHT_CYCLE) && world.getPlayers().stream()
+        if (world.getGameRules().getValue(GameRules.ADVANCE_TIME) && world.getPlayers().stream()
                 .filter(LivingEntity::isSleeping)
                 .map(Pony::of)
                 .map(Pony::getSpecies)
@@ -43,7 +43,7 @@ public class NocturnalSleepManager extends SleepManager {
     }
 
     public List<ServerPlayerEntity> filterPlayers(List<ServerPlayerEntity> players) {
-        if (!world.getGameRules().getBoolean(UGameRules.DO_NOCTURNAL_BAT_PONIES)) {
+        if (!world.getGameRules().getValue(UGameRules.DO_NOCTURNAL_BAT_PONIES)) {
             return players;
         }
 

@@ -45,12 +45,12 @@ public class MsgPlayerCapabilities implements Handled<PlayerEntity> {
 
     @Override
     public void handle(PlayerEntity sender) {
-        Pony player = Pony.of(sender.getWorld().getEntityById(playerId)).orElse(null);
+        Pony player = Pony.of(sender.getEntityWorld().getEntityById(playerId)).orElse(null);
         if (player != null) {
             if (initial) {
-                player.fromNBT(compoundTag, sender.getWorld().getRegistryManager());
+                player.fromNBT(compoundTag, sender.getEntityWorld().getRegistryManager());
             } else {
-                player.fromSynchronizedNbt(compoundTag, sender.getWorld().getRegistryManager());
+                player.fromSynchronizedNbt(compoundTag, sender.getEntityWorld().getRegistryManager());
             }
         }
     }

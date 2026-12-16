@@ -6,14 +6,15 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.minelittlepony.unicopia.client.render.WorldRenderDelegate;
 
-import net.minecraft.client.render.BackgroundRenderer;
 import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.Fog;
+import net.minecraft.client.render.fog.FogData;
+import net.minecraft.client.render.fog.FogRenderer;
+import net.minecraft.client.render.fog.FogRenderer.FogType;
 
-@Mixin(BackgroundRenderer.class)
+@Mixin(FogRenderer.class)
 abstract class MixinBackgroundRenderer {
     @ModifyReturnValue(method = "applyFog", at = @At("RETURN"))
-    private static Fog onApplyFog(Fog fog, Camera camera, BackgroundRenderer.FogType fogType, Vector4f color, float viewDistance, boolean thickenFog, float tickProgress) {
-        return WorldRenderDelegate.INSTANCE.applyFog(fog, camera, fogType, viewDistance, thickenFog, tickProgress);
+    private static void onApplyFog(FogData fog, Camera camera, FogType fogType, Vector4f color, float viewDistance, boolean thickenFog, float tickProgress) {
+        WorldRenderDelegate.INSTANCE.applyFog(fog, camera, fogType, viewDistance, thickenFog, tickProgress);
     }
 }

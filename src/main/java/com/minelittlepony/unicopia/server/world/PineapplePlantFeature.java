@@ -3,6 +3,7 @@ package com.minelittlepony.unicopia.server.world;
 import com.minelittlepony.unicopia.block.PineappleCropBlock;
 import com.minelittlepony.unicopia.block.UBlocks;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 
 import net.minecraft.block.enums.BlockHalf;
 import net.minecraft.registry.tag.BlockTags;
@@ -89,6 +90,6 @@ public class PineapplePlantFeature extends Feature<PineapplePlantFeature.Config>
 
     public static class Config implements FeatureConfig {
         public static final Config INSTANCE = new Config();
-        public static final Codec<Config> CODEC = Codec.unit(INSTANCE);
+        public static final Codec<Config> CODEC = MapCodec.unitCodec(INSTANCE);
     }
 }

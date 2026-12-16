@@ -91,7 +91,7 @@ public class TentacleEntity extends AbstractDecorationEntity {
 
         setPitch(MathHelper.wrapDegrees((float)(-(MathHelper.atan2(dY, radius) * MathHelper.DEGREES_PER_RADIAN))));
         setYaw(MathHelper.wrapDegrees((float)(MathHelper.atan2(dZ, dX) * MathHelper.DEGREES_PER_RADIAN) - 90));
-        getWorld().sendEntityStatus(this, ATTACK_STATUS);
+        getEntityWorld().sendEntityStatus(this, ATTACK_STATUS);
         attackingTicks = 30;
         if (bulb != null) {
             bulb.setAngryFor(10);
@@ -139,15 +139,15 @@ public class TentacleEntity extends AbstractDecorationEntity {
                 kill(world);
                 ParticleUtils.spawnParticles(ParticleTypes.EFFECT, this, 10);
             }
-            if (getWorld().random.nextInt(5) == 0 && canTarget(player)) {
+            if (getEntityWorld().random.nextInt(5) == 0 && canTarget(player)) {
                 setTarget(player);
             }
         }
-        addActiveTicks(20 + getWorld().random.nextInt(30));
+        addActiveTicks(20 + getEntityWorld().random.nextInt(30));
         playSound(USounds.ENTITY_TENTACLE_ROAR, 5, 1);
 
         hurtTime = 10;
-        getWorld().sendEntityStatus(this, EntityStatuses.PLAY_ATTACK_SOUND);
+        getEntityWorld().sendEntityStatus(this, EntityStatuses.PLAY_ATTACK_SOUND);
 
         emitGameEvent(GameEvent.RESONATE_15);
         return true;
@@ -175,14 +175,14 @@ public class TentacleEntity extends AbstractDecorationEntity {
                     if (!canTarget(target)) {
                         target = null;
                     } else {
-                        if (getWorld() instanceof ServerWorld sw) {
+                        if (getEntityWorld() instanceof ServerWorld sw) {
                             target.damage(sw, getDamageSources().create(DamageTypes.MOB_ATTACK, this), 15);
                             Vec3d diff = target.getPos().subtract(getPos());
                             target.takeKnockback(1, diff.x, diff.z);
 
                             ParticleUtils.spawnParticles(ParticleTypes.CLOUD, target, 10);
 
-                            for (Entity bystander : getWorld().getOtherEntities(target, target.getBoundingBox().expand(3))) {
+                            for (Entity bystander : getEntityWorld().getOtherEntities(target, target.getBoundingBox().expand(3))) {
                                 if (bystander instanceof LivingEntity l) {
                                     diff = l.getPos().subtract(getPos());
                                     l.takeKnockback(1, diff.x, diff.z);
@@ -199,9 +199,9 @@ public class TentacleEntity extends AbstractDecorationEntity {
 
         ParticleUtils.spawnParticles(ParticleTypes.ASH, this, 4);
         var sphere = new Sphere(false, 10).translate(getPos());
-        ParticleUtils.spawnParticles(getWorld(), sphere, ParticleTypes.ASH, 4);
+        ParticleUtils.spawnParticles(getEntityWorld(), sphere, ParticleTypes.ASH, 4);
 
-        if (!getWorld().isClient) {
+        if (!getEntityWorld().isClient) {
             if (growth >= MAX_GROWTH / 2) {
                 if (age % 50 == 0) {
                     updateTarget();
@@ -221,7 +221,7 @@ public class TentacleEntity extends AbstractDecorationEntity {
                 }
             }
 
-            if (getWorld().random.nextInt(110) == 0) {
+            if (getEntityWorld().random.nextInt(110) == 0) {
                 playSound(USounds.ENTITY_TENTACLE_AMBIENT, 1, 0.3F);
             }
 
@@ -230,8 +230,8 @@ public class TentacleEntity extends AbstractDecorationEntity {
                 setMotionOffset(getMotionOffset() + ticksActive);
             }
         } else {
-            if (growth < MAX_GROWTH && age % 15 == getWorld().random.nextInt(14)) {
-                getWorld().addBlockBreakParticles(getBlockPos().down(), getWorld().getBlockState(getBlockPos().down()));
+            if (growth < MAX_GROWTH && age % 15 == getEntityWorld().random.nextInt(14)) {
+                getEntityWorld().addBlockBreakParticles(getBlockPos().down(), getEntityWorld().getBlockState(getBlockPos().down()));
             }
         }
     }
@@ -255,7 +255,7 @@ public class TentacleEntity extends AbstractDecorationEntity {
         }
 
         if (target == null && !isAttacking()) {
-            getWorld().getEntitiesByClass(HostileEntity.class, getBoundingBox().expand(10, 3, 10), this::canTarget)
+            getEntityWorld().getEntitiesByClass(HostileEntity.class, getBoundingBox().expand(10, 3, 10), this::canTarget)
                 .stream()
                 .sorted(targetSorting)
                 .findFirst()
@@ -272,9 +272,9 @@ public class TentacleEntity extends AbstractDecorationEntity {
     }
 
     private boolean canSee(Entity entity) {
-        return entity.getWorld() == getWorld()
+        return entity.getEntityWorld() == getEntityWorld()
                 && distanceTo(entity) <= 128
-                && getWorld().raycast(new RaycastContext(getPos(), entity.getPos(), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this)).getType() == HitResult.Type.MISS;
+                && getEntityWorld().raycast(new RaycastContext(getPos(), entity.getPos(), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this)).getType() == HitResult.Type.MISS;
     }
 
     @Override
@@ -305,15 +305,15 @@ public class TentacleEntity extends AbstractDecorationEntity {
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
-        if (getWorld().isAir(getBlockPos()) && getWorld().getBlockState(getBlockPos().down()).isIn(BlockTags.DIRT)) {
-            getWorld().setBlockState(getBlockPos(), UBlocks.CURING_JOKE.getDefaultState());
+        if (getEntityWorld().isAir(getBlockPos()) && getEntityWorld().getBlockState(getBlockPos().down()).isIn(BlockTags.DIRT)) {
+            getEntityWorld().setBlockState(getBlockPos(), UBlocks.CURING_JOKE.getDefaultState());
         }
     }
 
 
     @Override
     public boolean canStayAttached() {
-        return getWorld().isTopSolid(getBlockPos().down(), this);
+        return getEntityWorld().isTopSolid(getBlockPos().down(), this);
     }
 
     @Override

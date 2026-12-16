@@ -3,7 +3,6 @@ package com.minelittlepony.unicopia.server.world;
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 import com.minelittlepony.unicopia.util.Untyped;
@@ -19,21 +18,11 @@ import net.minecraft.world.WorldView;
 
 public record PersistentStateKey<T extends PersistentState> (
         Identifier id,
-        Function<World, T> constructor,
         PersistentStateType<T> key
     ) {
 
-    public PersistentStateKey(Identifier id, Function<PersistentState.Context, Codec<T>> codec, Function<World, T> factory) {
-        this(id, factory, new PersistentStateType<>(
-                id.toUnderscoreSeparatedString(),
-                context -> factory.apply(context.getWorldOrThrow()),
-                codec,
-                DataFixTypes.LEVEL
-        ));
-    }
-
     public PersistentStateKey(Identifier id, Codec<T> codec, Supplier<T> factory) {
-        this(id, world -> factory.get(), new PersistentStateType<>(
+        this(id, new PersistentStateType<>(
                 id.toUnderscoreSeparatedString(),
                 factory,
                 codec,
@@ -42,17 +31,28 @@ public record PersistentStateKey<T extends PersistentState> (
     }
 
     public T get(WorldView world) {
-        if (world instanceof ServerWorld serverWorld) {
-            return serverWorld.getPersistentStateManager().getOrCreate(key);
+        if (world instanceof ServerWorld sw) {
+            return WorldAccessable.bindWorld(sw, sw.getPersistentStateManager().getOrCreate(key));
         }
 
-        return ClientInstance.of((World)world, id, constructor).instance();
+        return WorldAccessable.bindWorld((World)world, ClientInstance.of((World)world, id, key.constructor()).instance());
+    }
+
+    public interface WorldAccessable {
+        void setWorld(World w);
+
+        static <T> T bindWorld(World world, T t) {
+            if (t instanceof WorldAccessable w) {
+                w.setWorld(world);
+            }
+            return t;
+        }
     }
 
     record ClientInstance<T extends PersistentState>(WeakReference<World> world, T instance) {
         private static final Map<Identifier, ClientInstance<?>> INSTANCES = new HashMap<>();
 
-        public static <T extends PersistentState> ClientInstance<T> of(World world, Identifier id, Function<World, T> factory) {
+        public static <T extends PersistentState> ClientInstance<T> of(World world, Identifier id, Supplier<T> factory) {
             return Untyped.cast(INSTANCES.compute(id, (i, instance) -> {
                 if (instance == null || !instance.matches(world)) {
                     return new ClientInstance<>(world, factory);
@@ -61,8 +61,8 @@ public record PersistentStateKey<T extends PersistentState> (
             }));
         }
 
-        public ClientInstance(World world, Function<World, T> factory) {
-            this(new WeakReference<>(world), factory.apply(world));
+        public ClientInstance(World world, Supplier<T> factory) {
+            this(new WeakReference<>(world), factory.get());
         }
 
         public boolean matches(World world) {

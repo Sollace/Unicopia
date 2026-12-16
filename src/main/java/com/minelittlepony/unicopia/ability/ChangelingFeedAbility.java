@@ -87,7 +87,7 @@ public class ChangelingFeedAbility implements Ability<Hit> {
             }
         }
 
-        iplayer.playSound(USounds.Vanilla.ENTITY_PLAYER_BURP, 1, player.getWorld().random.nextTriangular(1F, 0.2F));
+        iplayer.playSound(USounds.Vanilla.ENTITY_PLAYER_BURP, 1, player.getEntityWorld().random.nextTriangular(1F, 0.2F));
         return true;
     }
 

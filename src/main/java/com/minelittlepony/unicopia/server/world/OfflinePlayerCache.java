@@ -12,6 +12,7 @@ import com.google.common.cache.LoadingCache;
 import com.mojang.authlib.GameProfile;
 
 import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.minecraft.server.PlayerConfigEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
@@ -19,10 +20,8 @@ public class OfflinePlayerCache {
     private static final LoadingCache<Key, Optional<ServerPlayerEntity>> CACHE = CacheBuilder.newBuilder()
             .expireAfterAccess(1, TimeUnit.MINUTES)
             .build(CacheLoader.from(key -> {
-                ServerPlayerEntity offlinePlayer = FakePlayer.get(key.world(), new GameProfile(key.playerId(), "[Offline Player]"));
-
-                if (key.world().getServer().getPlayerManager().loadPlayerData(offlinePlayer) != null) {
-                    return Optional.of(offlinePlayer);
+                if (key.world().getServer().getPlayerManager().loadPlayerData(new PlayerConfigEntry(key.playerId(), "[Offline Player]")) != null) {
+                    return Optional.of(FakePlayer.get(key.world(), new GameProfile(key.playerId(), "[Offline Player]")));
                 }
 
                 return Optional.empty();

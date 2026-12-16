@@ -19,7 +19,7 @@ public interface SoundEmitter<E extends Entity> extends EntityConvertable<E> {
     }
 
     default float getRandomPitch() {
-        return getRandomPitch(asEntity().getWorld().getRandom());
+        return getRandomPitch(asEntity().getEntityWorld().getRandom());
     }
 
     static void playSoundAt(Entity entity, SoundEvent sound, float volume, float pitch) {
@@ -27,14 +27,14 @@ public interface SoundEmitter<E extends Entity> extends EntityConvertable<E> {
     }
 
     static void playSoundAt(Entity entity, SoundEvent sound, SoundCategory category, float volume, float pitch) {
-        if (entity.getWorld().isClient && entity instanceof PlayerEntity p) {
-            entity.getWorld().playSound(p, entity.getX(), entity.getY(), entity.getZ(), sound, category, volume, pitch);
+        if (entity.getEntityWorld().isClient() && entity instanceof PlayerEntity p) {
+            entity.getEntityWorld().playSound(p, entity.getX(), entity.getY(), entity.getZ(), sound, category, volume, pitch);
         } else {
-            entity.getWorld().playSound(null, entity.getX(), entity.getY(), entity.getZ(), sound, category, volume, pitch);
+            entity.getEntityWorld().playSound(null, entity.getX(), entity.getY(), entity.getZ(), sound, category, volume, pitch);
         }
     }
 
     static float getRandomPitch(Random rng) {
-        return (float)rng.nextTriangular(0.5F, 0.2F);
+        return rng.nextTriangular(0.5F, 0.2F);
     }
 }

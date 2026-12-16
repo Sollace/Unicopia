@@ -52,7 +52,7 @@ public class SpellbookItem extends Item implements Dispensable {
         @Nullable
         PlayerEntity player = context.getPlayer();
 
-        if (!context.getWorld().isClient) {
+        if (!context.getWorld().isClient()) {
             BlockPos pos = context.getBlockPos().offset(context.getSide());
 
             if (placeBook(context.getStack(), context.getWorld(), Vec3d.ofBottomCenter(pos), context.getPlayerYaw() + 180, player)) {

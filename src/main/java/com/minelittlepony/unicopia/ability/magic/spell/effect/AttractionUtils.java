@@ -17,7 +17,7 @@ import net.minecraft.util.math.Vec3d;
 public interface AttractionUtils {
 
     static double getAttractiveForce(double wellMass, Vec3d wellPosition, Entity target) {
-        return (wellMass * AttractionUtils.getMass(target)) / MathHelper.square(wellPosition.distanceTo(target.getPos()));
+        return (wellMass * AttractionUtils.getMass(target)) / MathHelper.square(wellPosition.distanceTo(target.getEntityPos()));
     }
 
     static double getMass(Entity entity) {
@@ -40,7 +40,7 @@ public interface AttractionUtils {
         if (clampVelocity) {
             target.setVelocity(target.getVelocity().multiply(Math.min(1, 1 - force)));
         }
-        center = target.getPos().subtract(center).normalize().multiply(force);
+        center = target.getEntityPos().subtract(center).normalize().multiply(force);
 
         if (target instanceof LivingEntity) {
             center = center.multiply(1 / EnchantmentUtil.getWeight((LivingEntity)target));

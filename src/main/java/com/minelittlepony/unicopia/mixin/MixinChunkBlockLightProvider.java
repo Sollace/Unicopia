@@ -32,13 +32,13 @@ abstract class MixinChunkBlockLightProvider extends ChunkLightProvider {
     private void onPropagateLight(ChunkPos chunkPos, CallbackInfo info) {
         if (chunkProvider.getChunk(chunkPos.x, chunkPos.z) instanceof WorldChunk chunk && chunk.getWorld() instanceof ServerWorld world) {
             LightSources.get(world).forEachLightSource(chunkPos, (pos, level) -> {
-                method_51566(pos, ChunkLightProvider.class_8531.method_51573(level, false));
+                propagateLightDecrease(pos, ChunkLightProvider.PackedInfo.packWithForce(level, false));
             });
         }
     }
 
-    @Inject(method = "method_51529", at = @At("TAIL"))
-    private void onMethod_51529(long blockPos, CallbackInfo info) {
+    @Inject(method = "checkForLightUpdate", at = @At("TAIL"))
+    private void onCheckForLightUpdate(long blockPos, CallbackInfo info) {
         long sectionPos = ChunkSectionPos.fromBlockPos(blockPos);
         if (!((MutableBlockLightStorage)lightStorage).invokeHasSection(sectionPos)) {
             return;
@@ -49,30 +49,31 @@ abstract class MixinChunkBlockLightProvider extends ChunkLightProvider {
         if (chunkProvider.getChunk(x, z) instanceof WorldChunk chunk) {
             int lightSourceLight = LightSources.get(chunk.getWorld()).getLuminance(blockPos);
             if (lightSourceLight > 0) {
-                method_51566(blockPos, ChunkLightProvider.class_8531.method_51573(lightSourceLight, false));
+                queueLightIncrease(blockPos, ChunkLightProvider.PackedInfo.packWithForce(lightSourceLight, false));
             }
         }
     }
 
-    @Inject(method = "method_51530", at = @At("TAIL"))
-    private void onMethod_51530(long blockPos, long flags, CallbackInfo info) {
+    @Inject(method = "propagateLightDecrease", at = @At("TAIL"))
+    private void onPropagateLightDecrease(long blockPos, long flags, CallbackInfo info) {
         int x = ChunkSectionPos.getSectionCoord(BlockPos.unpackLongX(blockPos));
         int z = ChunkSectionPos.getSectionCoord(BlockPos.unpackLongZ(blockPos));
         if (chunkProvider.getChunk(x, z) instanceof WorldChunk chunk) {
-            int lightLevel = ChunkLightProvider.class_8531.getLightLevel(flags);
+            int lightLevel = ChunkLightProvider.PackedInfo.getLightLevel(flags);
             for (Direction direction : DIRECTIONS) {
                 int j;
                 long m;
-                if (!ChunkLightProvider.class_8531.isDirectionBitSet(flags, direction)
+                if (!ChunkLightProvider.PackedInfo.isDirectionBitSet(flags, direction)
                         || !((MutableBlockLightStorage)lightStorage).invokeHasSection(ChunkSectionPos.fromBlockPos(m = BlockPos.offset(blockPos, direction)))
                         || (j = ((MutableBlockLightStorage)lightStorage).invokeGet(m)) == 0) continue;
-                if (j <= lightLevel - 1) {
+                if (j > lightLevel - 1) {
+                    queueLightIncrease(m, ChunkLightProvider.PackedInfo.packWithOneDirectionCleared(j, false, direction.getOpposite()));
+                } else {
                     int lightSourceLight = LightSources.get(chunk.getWorld()).getLuminance(blockPos);
-                    if (lightSourceLight <= 0) continue;
-                    method_51566(m, ChunkLightProvider.class_8531.method_51573(lightSourceLight, false));
-                    continue;
+                    if (lightSourceLight > 0) {
+                        queueLightIncrease(m, ChunkLightProvider.PackedInfo.packWithForce(lightSourceLight, false));
+                    }
                 }
-                method_51566(m, ChunkLightProvider.class_8531.method_51579(j, false, direction.getOpposite()));
             }
         }
     }

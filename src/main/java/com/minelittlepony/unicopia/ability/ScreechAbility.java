@@ -20,7 +20,6 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
@@ -104,19 +103,19 @@ public class ScreechAbility implements Ability<Numeric> {
         boolean isBracing = isEarthPony && player.asEntity().isSneaking();
 
         if (!isBracing) {
-            living.damage((ServerWorld)player.asWorld(), player.damageOf(UDamageTypes.BAT_SCREECH, player), isEarthPony ? 0.1F : 0.3F);
+            living.damage(player.asServerWorld(), player.damageOf(UDamageTypes.BAT_SCREECH, player), isEarthPony ? 0.1F : 0.3F);
 
 
-            if (living.getWorld().random.nextInt(MOB_SPOOK_PROBABILITY) == 0) {
-                RegistryUtils.pickRandom(living.getWorld(), UTags.Items.SPOOKED_MOB_DROPS).ifPresent(drop -> {
-                    living.dropStack((ServerWorld)living.getWorld(), drop.getDefaultStack());
+            if (living.getEntityWorld().random.nextInt(MOB_SPOOK_PROBABILITY) == 0) {
+                RegistryUtils.pickRandom(living.getEntityWorld(), UTags.Items.SPOOKED_MOB_DROPS).ifPresent(drop -> {
+                    living.dropStack(player.asServerWorld(), drop.getDefaultStack());
                     living.playSound(USounds.Vanilla.ENTITY_ITEM_PICKUP, 1, 0.1F);
                     UCriteria.SPOOK_MOB.trigger(player.asEntity());
                 });
             }
         }
 
-        Vec3d knockVec = player.getOriginVector().subtract(living.getPos()).multiply(strength);
+        Vec3d knockVec = player.getOriginVector().subtract(living.getEntityPos()).multiply(strength);
         living.takeKnockback((isBracing ? 0.2F : isEarthPony ? 0.3F : 0.5F) * strength, knockVec.getX(), knockVec.getZ());
         if (!isEarthPony) {
             living.addVelocity(0, 0.1 * strength, 0);
@@ -130,7 +129,7 @@ public class ScreechAbility implements Ability<Numeric> {
 
     @Override
     public void coolDown(Pony player, AbilitySlot slot) {
-        Vec3d eyePos = player.asEntity().getPos().add(0, MineLPDelegate.getInstance().getPonyHeight(player.asEntity()) * 0.8, 0);
+        Vec3d eyePos = player.asEntity().getEntityPos().add(0, MineLPDelegate.getInstance().getPonyHeight(player.asEntity()) * 0.8, 0);
 
         for (int i = 0; i < 20; i++) {
             player.addParticle(ParticleTypes.BUBBLE_POP, eyePos,

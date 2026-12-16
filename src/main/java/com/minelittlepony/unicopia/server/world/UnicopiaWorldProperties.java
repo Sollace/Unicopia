@@ -26,7 +26,7 @@ public class UnicopiaWorldProperties extends PersistentState {
             Codec.FLOAT.fieldOf("accumulatedMimicChance").forGetter(o -> o.accumulatedMimicChance),
             CodecUtils.setOf(BlockPos.CODEC).fieldOf("activeAltars").forGetter(o -> o.activeAltarPositions)
     ).apply(i, UnicopiaWorldProperties::new));
-    public static final PersistentStateType<UnicopiaWorldProperties> TYPE = new PersistentStateType<>("unicopia_tribes", UnicopiaWorldProperties::new, context -> CODEC, DataFixTypes.LEVEL);
+    public static final PersistentStateType<UnicopiaWorldProperties> TYPE = new PersistentStateType<>("unicopia_tribes", UnicopiaWorldProperties::new, CODEC, DataFixTypes.LEVEL);
 
     private Race defaultRace = Race.UNSET;
     private float tangentalSkyAngle;
@@ -38,7 +38,7 @@ public class UnicopiaWorldProperties extends PersistentState {
         return world.getPersistentStateManager().getOrCreate(TYPE);
     }
 
-    private UnicopiaWorldProperties(Context context) {
+    private UnicopiaWorldProperties() {
     }
 
     private UnicopiaWorldProperties(Race defaultRace, float tangentalSkyAngle, float accumulatedMimicChance, Set<BlockPos> activeAltars) {

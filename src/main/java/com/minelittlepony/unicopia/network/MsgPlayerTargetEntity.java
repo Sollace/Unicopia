@@ -27,7 +27,7 @@ public record MsgPlayerTargetEntity(Optional<Integer> entityId, Optional<Levitat
     public void handle(PlayerEntity sender) {
         entityId.ifPresentOrElse(entityId -> {
             @Nullable
-            Entity target = sender.getWorld().getEntityById(entityId);
+            Entity target = sender.getEntityWorld().getEntityById(entityId);
             Pony.of(sender).setLookedEntity(target);
             if (target instanceof LevitatingItemEntity i) {
                 action.ifPresent(action -> {

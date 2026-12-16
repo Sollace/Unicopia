@@ -89,7 +89,7 @@ public class MagicBeamEntity extends MagicProjectileEntity implements Caster<Mag
         }
 
         if (getHydrophobic()) {
-            if (StatePredicate.isFluid(getWorld().getBlockState(getBlockPos()))) {
+            if (StatePredicate.isFluid(getEntityWorld().getBlockState(getBlockPos()))) {
                 Vec3d vel = getVelocity();
 
                 double velY = vel.y;

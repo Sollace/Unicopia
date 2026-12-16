@@ -79,7 +79,7 @@ public class BlockDestructionManager implements Tickable {
         destructions.forEach((blockPos, item) -> {
             if (item.dirty) {
                 item.dirty = false;
-                values.put(blockPos.longValue(), (Float)item.amount);
+                values.put(blockPos, (Float)item.amount);
             }
         });
 

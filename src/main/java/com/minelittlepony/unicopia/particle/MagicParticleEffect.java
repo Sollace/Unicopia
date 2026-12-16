@@ -1,6 +1,7 @@
 package com.minelittlepony.unicopia.particle;
 
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -16,8 +17,8 @@ import net.minecraft.util.math.ColorHelper;
 import net.minecraft.util.math.random.Random;
 
 public record MagicParticleEffect (
-        boolean tinted,
-        Vector3f color
+        Boolean tinted,
+        Vector3fc color
     ) implements ParticleEffect {
     public static final MagicParticleEffect UNICORN = new MagicParticleEffect(false, new Vector3f());
     public static final MapCodec<MagicParticleEffect> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -38,7 +39,7 @@ public record MagicParticleEffect (
         this(true, color);
     }
 
-    public Vector3f getColor(Random random) {
+    public Vector3fc getColor(Random random) {
         if (tinted()) {
             return color;
         }

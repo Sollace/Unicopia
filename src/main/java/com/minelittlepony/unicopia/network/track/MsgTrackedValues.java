@@ -32,7 +32,7 @@ public record MsgTrackedValues(
 
     @Override
     public void handle(PlayerEntity sender) {
-        Entity entity = sender.getWorld().getEntityById(owner);
+        Entity entity = sender.getEntityWorld().getEntityById(owner);
         if (entity instanceof Trackable trackable) {
             trackable.getDataTrackers().load(this);
         }

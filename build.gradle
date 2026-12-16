@@ -4,7 +4,7 @@ buildscript {
     }
 }
 plugins {
-    id 'fabric-loom' version '1.11-SNAPSHOT'
+    id 'fabric-loom' version '1.14-SNAPSHOT'
     id 'maven-publish'
     id 'com.modrinth.minotaur' version '2.+'
     id 'org.ajoberstar.reckon' version '0.13.1'
@@ -23,10 +23,12 @@ outlet.mcVersionRange = project.minecraft_version_range
 
 group = project.group
 description = project.displayname
-archivesBaseName = project.name
+
+base {
+    archivesName = project.name
+}
 
 loom {
-    mixin.defaultRefmapName = 'unicopia.mixin.refmap.json'
     accessWidenerPath = file('src/main/resources/unicopia.aw')
 }
 
@@ -156,7 +158,7 @@ modrinth {
     projectId = project.modrinth_project_id
     //featured = true
     versionNumber = version.toString()
-    versionName = archivesBaseName + '-' + version
+    versionName = project.name + '-' + version
     changelog = "[Changelog](https://github.com/Sollace/Unicopia/releases/tag/${version.toString()})"
     loaders = ['fabric', 'quilt']
     uploadFile = remapJar

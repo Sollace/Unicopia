@@ -75,7 +75,7 @@ public class CatapultSpell extends AbstractSpell implements ProjectileDelegate.B
         }
 
         if (!projectile.isClient() && projectile instanceof MagicBeamEntity source && source.canModifyAt(hit.getBlockPos())) {
-            createBlockEntity(projectile.getWorld(), hit.getBlockPos(), e -> {
+            createBlockEntity(projectile.getEntityWorld(), hit.getBlockPos(), e -> {
                 e.setOnGround(true);
                 apply(source, e);
                 e.setOnGround(false);
@@ -130,7 +130,7 @@ public class CatapultSpell extends AbstractSpell implements ProjectileDelegate.B
                 l.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, hoverDuration, 1));
             }
 
-            if (noGravity || e instanceof FallingBlockEntity fbe && hasRoof(e.getWorld(), fbe.getBlockPos().up())) {
+            if (noGravity || e instanceof FallingBlockEntity fbe && hasRoof(e.getEntityWorld(), fbe.getBlockPos().up())) {
                 if (e instanceof LivingEntity l) {
                     l.addStatusEffect(new StatusEffectInstance(StatusEffects.LEVITATION, 200, 1));
                 } else {
@@ -143,7 +143,6 @@ public class CatapultSpell extends AbstractSpell implements ProjectileDelegate.B
         }
 
         e.velocityDirty = true;
-        e.velocityModified = true;
     }
 
     private boolean hasRoof(World world, BlockPos pos) {

@@ -92,7 +92,7 @@ public class PlacementControlSpell extends AbstractSpell implements OrientedSpel
                     setDimension(source.asWorld().getRegistryKey());
                 }
                 if (getPosition().isEmpty()) {
-                    setPosition(source.asEntity().getPos());
+                    setPosition(source.asEntity().getEntityPos());
                 }
 
                 CastSpellEntity entity = new CastSpellEntity(source.asWorld(), source, this);
@@ -101,7 +101,7 @@ public class PlacementControlSpell extends AbstractSpell implements OrientedSpel
                 Vec3d rot = orientation.get().orElse(Vec3d.ZERO);
 
                 entity.updatePositionAndAngles(pos.x, pos.y, pos.z, (float)rot.y, (float)rot.x);
-                entity.getWorld().spawnEntity(entity);
+                entity.getEntityWorld().spawnEntity(entity);
 
                 placedEntityId.set(Optional.of(entity.getUuid()));
             } else {

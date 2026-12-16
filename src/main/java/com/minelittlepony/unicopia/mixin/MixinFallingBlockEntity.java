@@ -36,7 +36,7 @@ abstract class MixinFallingBlockEntity extends Entity implements Hoverable {
 
     @Inject(method = "tick()V", at = @At("HEAD"))
     private void onTick(CallbackInfo info) {
-        if (!getWorld().isClient && maxTicksHovering > 0 && ticksHovering++ > maxTicksHovering) {
+        if (!getEntityWorld().isClient() && maxTicksHovering > 0 && ticksHovering++ > maxTicksHovering) {
             Entity self = this;
             self.setNoGravity(false);
         }

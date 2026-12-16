@@ -70,6 +70,6 @@ public class SunBlindnessStatusEffect extends SimpleStatusEffect {
             return false;
         }
 
-        return MeteorlogicalUtil.isPositionExposedToSun(entity.getWorld(), entity.getBlockPos());
+        return MeteorlogicalUtil.isPositionExposedToSun(entity.getEntityWorld(), entity.getBlockPos());
     }
 }

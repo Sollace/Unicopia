@@ -28,7 +28,7 @@ public class AltarRecipeMatch {
         MutableVector position = new MutableVector(Vec3d.ZERO);
         stacks.forEach(stack -> {
             this.stacks.add(stack);
-            position.add(stack.getPos());
+            position.add(stack.getEntityPos());
             inputs.computeIfAbsent(Item.getRawId(stack.getStack().getItem()), i -> new ItemInput()).add(stack);
         });
         position.multiply(1D/this.stacks.size());

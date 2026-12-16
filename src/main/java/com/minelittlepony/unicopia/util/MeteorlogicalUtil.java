@@ -17,8 +17,9 @@ import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.LightType;
-import net.minecraft.world.LunarWorldView;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldView;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 
 public interface MeteorlogicalUtil {
     long DAY_LENGTH = 24000L;
@@ -31,11 +32,6 @@ public interface MeteorlogicalUtil {
     float SUNSET = 1;
     float MIDNIGHT = 1.5F;
     float MOONSET = 2;
-
-    /**
-     * @see net.minecraft.world.dimension.DimensionType#MOON_SIZES
-     */
-    int FULL_MOON = 0;
 
     static long wrapDaytime(long time) {
         time %= DAY_LENGTH;
@@ -115,7 +111,7 @@ public interface MeteorlogicalUtil {
     }
 
     static boolean isFacingIntoSun(World world, Entity entity) {
-        return getSkyAngle(entity.getWorld()) < SUNSET
+        return getSkyAngle(entity.getEntityWorld()) < SUNSET
             && intersectsCelestialBody(world, entity.getPitch(1), entity.getHeadYaw(), false);
     }
 
@@ -173,14 +169,18 @@ public interface MeteorlogicalUtil {
      * @param world
      * @return The sun angle
      */
-    static float getSkyAngle(LunarWorldView world) {
-        return ((world.getSkyAngle(1) + 0.25F) % 1F) * 2;
+    static float getSkyAngle(WorldView world) {
+        return ((getRawSunAngle(world) + 0.25F) % 1F) * 2;
+    }
+
+    static float getRawSunAngle(WorldView world) {
+        return world.getEnvironmentAttributes().getAttributeValue(EnvironmentAttributes.SUN_ANGLE_VISUAL);
     }
 
     /**
      * Gets the current day phase.
      */
-    static DayPhase getDayPhase(LunarWorldView world) {
+    static DayPhase getDayPhase(WorldView world) {
         float skyAngle = getSkyAngle(world);
 
         if (isCloseTo(skyAngle, SUNRISE, 0.1F)) {
@@ -208,7 +208,7 @@ public interface MeteorlogicalUtil {
     }
 
     static boolean isPositionExposedToSun(World world, BlockPos pos) {
-        if (world.isClient) {
+        if (world.isClient()) {
             world.calculateAmbientDarkness();
         }
 

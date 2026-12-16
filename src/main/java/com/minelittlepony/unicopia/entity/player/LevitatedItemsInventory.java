@@ -77,7 +77,7 @@ public class LevitatedItemsInventory implements Copyable<LevitatedItemsInventory
         if (passenger.getRootVehicle() instanceof LevitatingItemEntity root) {
             boolean isOnlyPassenger = root.getPassengerList().size() == 1 && root.getPassengerList().get(0) == passenger;
             passenger.stopRiding();
-            passenger.setPosition(root.getPos());
+            passenger.setPosition(root.getEntityPos());
             yOffset = 0;
             if (root.getPassengerList().isEmpty()) {
                 discardOrKill(root);
@@ -88,15 +88,15 @@ public class LevitatedItemsInventory implements Copyable<LevitatedItemsInventory
             }
         }
         LevitatingItemEntity entity = new LevitatingItemEntity(nextSlot++, player.asEntity(), ItemStack.EMPTY);
-        entity.setPosition(passenger.getPos());
-        entity.setHoldingPosition(passenger.getPos().add(0, yOffset, 0));
+        entity.setPosition(passenger.getEntityPos());
+        entity.setHoldingPosition(passenger.getEntityPos().add(0, yOffset, 0));
         if (passenger instanceof ItemEntity i) {
             entity.setStack(i.getStack());
             i.discard();
             return addStack(i.getStack());
         } else {
             onEntitySpawned(entity);
-            passenger.startRiding(entity, true);
+            passenger.startRiding(entity, true, false);
             player.asWorld().spawnEntity(entity);
         }
 
@@ -115,7 +115,7 @@ public class LevitatedItemsInventory implements Copyable<LevitatedItemsInventory
     }
 
     private void discardOrKill(Entity entity) {
-        if (entity.getWorld() instanceof ServerWorld sw) {
+        if (entity.getEntityWorld() instanceof ServerWorld sw) {
             entity.kill(sw);
         } else {
             entity.discard();
@@ -267,7 +267,7 @@ public class LevitatedItemsInventory implements Copyable<LevitatedItemsInventory
     public void toNBT(NbtCompound compound, WrapperLookup lookup) {
         NbtList stacks = new NbtList();
         for (var stack : this.stacks.values()) {
-            stacks.add(stack.writeNbt(new NbtCompound()));
+            stacks.add(stack.writeData(new NbtCompound()));
         }
         compound.put("stacks", stacks);
     }
@@ -278,7 +278,7 @@ public class LevitatedItemsInventory implements Copyable<LevitatedItemsInventory
         this.stacks.clear();
         for (int i = 0; i < stacks.size(); i++) {
             LevitatingItemEntity stack = new LevitatingItemEntity(i, player.asEntity(), ItemStack.EMPTY);
-            stack.readNbt(stacks.getCompoundOrEmpty(i));
+            stack.readData(stacks.getCompoundOrEmpty(i));
             stack.setSlot(i);
             onEntitySpawned(stack);
             if (!player.isClient()) {

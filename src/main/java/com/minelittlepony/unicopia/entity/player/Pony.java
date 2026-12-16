@@ -73,14 +73,14 @@ import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.*;
 import net.minecraft.world.GameMode;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.attribute.BedRule;
+import net.minecraft.world.rule.GameRules;
 
 public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, UpdateCallback {
     static final int INITIAL_SUN_IMMUNITY = 20;
@@ -450,7 +450,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
     }
 
     public boolean isSpawnInvalid(BlockPos pos) {
-        return (entity.getWorld() instanceof ServerWorld sw && sw.getDimension().hasSkyLight() && sw.getServer().getSaveProperties().getGameMode() != GameMode.ADVENTURE)
+        return (entity.getEntityWorld() instanceof ServerWorld sw && sw.getDimension().hasSkyLight() && sw.getServer().getSaveProperties().getGameMode() != GameMode.ADVENTURE)
             && ((getCompositeRace().includes(Race.BAT) && MeteorlogicalUtil.isPositionExposedToSun(asWorld(), pos))
             || (getCompositeRace().includes(Race.SEAPONY) && !asWorld().getFluidState(pos).isIn(FluidTags.WATER)));
     }
@@ -480,7 +480,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
                 if (energy.getPercentFill() < 0.002F) {
                     energy.addPercent(1.03F);
                     if (entity.age % 25 == 0) {
-                        playSound(USounds.ENTITY_PLAYER_HEARTBEAT, 0.17F + (float)entity.getWorld().random.nextGaussian() * 0.03F, 0.5F);
+                        playSound(USounds.ENTITY_PLAYER_HEARTBEAT, 0.17F + (float)entity.getEntityWorld().random.nextGaussian() * 0.03F, 0.5F);
                         spawnParticles(ParticleTypes.LAVA, 2);
                         energy.addPercent(1.07F);
                     }
@@ -488,7 +488,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
             }
 
             if (entity.getLastAttackTime() == 0) {
-                if (!EquinePredicates.RAGING.test(entity) && charge.getPercentFill() >= 1 && entity.getWorld().random.nextInt(1000) == 0) {
+                if (!EquinePredicates.RAGING.test(entity) && charge.getPercentFill() >= 1 && entity.getEntityWorld().random.nextInt(1000) == 0) {
                     SpellType.RAGE.withTraits().apply(this, CastingMethod.INNATE);
                 }
             }
@@ -508,7 +508,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
                     entity.playSound(SoundEvents.ENTITY_TURTLE_AMBIENT_LAND, 1, 1);
                 }
 
-                if (entity.getAir() == -20 && !asWorld().isClient) {
+                if (entity.getAir() == -20 && !asWorld().isClient()) {
                     entity.setAir(0);
                     entity.damage((ServerWorld)asWorld(), entity.getDamageSources().dryOut(), 2);
                 }
@@ -526,14 +526,14 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
     public void onAttacking(Entity target) {
         if (getObservedSpecies() == Race.KIRIN) {
             boolean killedTarget = target instanceof LivingEntity l && l.isDead();
-            if (killedTarget || entity.getWorld().random.nextInt(10) == 0) {
+            if (killedTarget || entity.getEntityWorld().random.nextInt(10) == 0) {
                 var charge = getMagicalReserves().getCharge();
 
                 if (charge.getPercentFill() < 1) {
                     charge.addPercent(killedTarget ? (target instanceof LivingEntity l && l.isBaby() ? 15 : 10) : 3);
                 }
 
-                if (!EquinePredicates.RAGING.test(entity) && charge.getPercentFill() >= 1 && entity.getWorld().random.nextInt(1000) == 0) {
+                if (!EquinePredicates.RAGING.test(entity) && charge.getPercentFill() >= 1 && entity.getEntityWorld().random.nextInt(1000) == 0) {
                     SpellType.RAGE.withTraits().apply(this, CastingMethod.INNATE);
                 }
             }
@@ -560,7 +560,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
         UCriteria.PLAYER_CHANGE_RACE.trigger(entity);
         if (prevMorphedRace.isPresent() && morphedRace.isEmpty()) {
             ParticleUtils.spawnParticles(new MagicParticleEffect(0x886F0F), entity, 50);
-            entity.getWorld().playSound(null, entity.getX(), entity.getY(), entity.getZ(), USounds.ENTITY_PLAYER_CHANGELING_TRANSFORM, entity.getSoundCategory(), 1, 1);
+            entity.getEntityWorld().playSound(null, entity.getX(), entity.getY(), entity.getZ(), USounds.ENTITY_PLAYER_CHANGELING_TRANSFORM, entity.getSoundCategory(), 1, 1);
         }
         prevMorphedRace = morphedRace;
     }
@@ -568,7 +568,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
     @Override
     public Optional<BlockPos> chooseClimbingPos() {
         if (getObservedSpecies() == Race.CHANGELING && getSpellSlot().get(SpellPredicate.IS_DISGUISE).isEmpty()) {
-            if (acrobatics.isFaceClimbable(entity.getWorld(), entity.getBlockPos(), entity.getHorizontalFacing()) || acrobatics.canHangAt(entity.getBlockPos())) {
+            if (acrobatics.isFaceClimbable(entity.getEntityWorld(), entity.getBlockPos(), entity.getHorizontalFacing()) || acrobatics.canHangAt(entity.getBlockPos())) {
                 return Optional.of(entity.getBlockPos());
             }
         }
@@ -714,7 +714,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
 
             carryPosition = carryPosition.rotateY(-entity.getBodyYaw() * MathHelper.RADIANS_PER_DEGREE);
 
-            carryPosition = entity.getPos().add(carryPosition);
+            carryPosition = entity.getEntityPos().add(carryPosition);
             positionUpdater.accept(passenger, carryPosition.x, carryPosition.y, carryPosition.z);
             return true;
         }
@@ -743,7 +743,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
             playSound(USounds.ENTITY_PLAYER_KIRIN_RAGE, 0.2F, 1.25F);
             spawnParticles(ParticleTypes.LAVA, 2);
 
-            if (anger > 0 && entity.getWorld().random.nextFloat() < anger / 2F) {
+            if (anger > 0 && entity.getEntityWorld().random.nextFloat() < anger / 2F) {
                 if (consumeSuperMove()) {
                     SpellType.RAGE.withTraits().apply(this, CastingMethod.INNATE);
                 }
@@ -827,7 +827,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
             }
         }
 
-        return ForageableItem.use(entity, stack, entity.getWorld(), hand, hit);
+        return ForageableItem.use(entity, stack, entity.getEntityWorld(), hand, hit);
     }
 
     public ActionResult interact(Hand hand, Entity entity, @Nullable EntityHitResult hit) {
@@ -847,7 +847,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
 
     public ActionResult onStartedBreakingBlock(Hand hand, BlockPos pos, Direction direction) {
         if (hand == Hand.MAIN_HAND && !entity.isSpectator()) {
-            levitatingItems.startMining(entity.getWorld().getBlockState(pos), pos, direction);
+            levitatingItems.startMining(entity.getEntityWorld().getBlockState(pos), pos, direction);
         }
         return ActionResult.PASS;
     }
@@ -901,7 +901,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
     }
 
     protected void directTakeEnergy(double foodSubtract) {
-        if (!entity.isCreative() && !entity.getWorld().isClient) {
+        if (!entity.isCreative() && !entity.getEntityWorld().isClient()) {
             magicExhaustion += ManaConsumptionUtil.consumeMana(mana.getMana(), foodSubtract);
         }
     }
@@ -921,24 +921,20 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
         }
     }
 
-    public Optional<Text> trySleep(BlockPos pos) {
-
+    public BedRule getBedRule(BedRule original) {
         if (AmuletSelectors.ALICORN_AMULET.test(entity)) {
-            return Optional.of(Text.translatable("block.unicopia.bed.not_tired"));
+            return BedRules.NOT_TIRED;
+        }
+
+        if (asServerWorld().getGameRules().getValue(UGameRules.DO_NOCTURNAL_BAT_PONIES)
+                && getSpecies().isNocturnal()
+                && original.canSleep() == BedRule.Condition.WHEN_DARK) {
+            return original.canSleep(asWorld()) ? BedRules.WHEN_LIGHT : BedRules.SUCCESS;
         }
 
         return findAllSpellsInRange(10)
                 .filter(p -> p instanceof Pony && ((Pony)p).isEnemy(this))
-                .findFirst()
-                .map(p -> Text.translatable("block.unicopia.bed.not_safe"));
-    }
-
-    public ActionResult canSleepNow(boolean isDay) {
-        if (!asWorld().isClient && asServerWorld().getGameRules().getBoolean(UGameRules.DO_NOCTURNAL_BAT_PONIES) && getSpecies().isNocturnal()) {
-            return !isDay || asWorld().getAmbientDarkness() >= 4 ? ActionResult.SUCCESS : ActionResult.FAIL;
-        }
-
-        return ActionResult.PASS;
+                .findFirst().isPresent() ? BedRules.NOT_SAFE : original;
     }
 
     @Override
@@ -1005,7 +1001,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
         }
         boolean forcedSwap = (!alive
                 && entity instanceof ServerPlayerEntity
-                && ((ServerWorld)entity.getWorld()).getGameRules().getBoolean(UGameRules.SWAP_TRIBE_ON_DEATH)
+                && ((ServerWorld)entity.getEntityWorld()).getGameRules().getValue(UGameRules.SWAP_TRIBE_ON_DEATH)
                 && oldPlayer.respawnRace.isUnset())
                 || oldPlayer.getPersistentSpecies().isUnset();
 
@@ -1025,11 +1021,11 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
 
         if (!alive) {
             // putting it here instead of adding another injection point into ServerPlayerEntity.copyFrom()
-            if (!((ServerWorld)asWorld()).getGameRules().getBoolean(GameRules.KEEP_INVENTORY)) {
+            if (!((ServerWorld)asWorld()).getGameRules().getValue(GameRules.KEEP_INVENTORY)) {
                 PlayerInventory inventory = oldPlayer.asEntity().getInventory();
                 for (int i = 0; i < inventory.size(); i++) {
                     ItemStack stack = inventory.getStack(i);
-                    if (EnchantmentUtil.consumeEnchantment(entryFor(UEnchantments.HEART_BOUND), 1, stack, entity.getWorld().random, EnchantmentUtil.getLuck(3, oldPlayer.asEntity()))) {
+                    if (EnchantmentUtil.consumeEnchantment(entryFor(UEnchantments.HEART_BOUND), 1, stack, entity.getEntityWorld().random, EnchantmentUtil.getLuck(3, oldPlayer.asEntity()))) {
                         asEntity().getInventory().setStack(i, stack);
                     }
                 }
@@ -1055,7 +1051,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
 
     @Override
     public void onSpellAdded(Spell spell) {
-        if (spell.getAffinity() == Affinity.BAD && entity.getWorld().random.nextInt(20) == 0) {
+        if (spell.getAffinity() == Affinity.BAD && entity.getEntityWorld().random.nextInt(20) == 0) {
             getCorruption().add(entity.getRandom().nextBetween(1, 10));
         }
         getCorruption().add(((int)spell.getTypeAndTraits().traits().getCorruption() * 10) + spell.getTypeAndTraits().type().getAffinity().getCorruption());
@@ -1079,7 +1075,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
     }
 
     public static boolean equal(GameProfile one, GameProfile two) {
-        return one == two || (one != null && two != null && one.getId().equals(two.getId()));
+        return one == two || (one != null && two != null && one.id().equals(two.id()));
     }
 
     public static boolean equal(Entity one, Entity two) {

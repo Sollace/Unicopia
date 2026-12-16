@@ -25,7 +25,7 @@ public class BaitedFishingRodItem extends FishingRodItem {
         @Nullable
         FishingBobberEntity oldFishHook = user.fishHook;
         ActionResult result = super.use(world, user, hand);
-        if (!world.isClient) {
+        if (!world.isClient()) {
             if (user.fishHook != null) {
                 user.fishHook.discard();
                 ItemStack stack = user.getStackInHand(hand);

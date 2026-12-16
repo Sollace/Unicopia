@@ -31,23 +31,23 @@ public class CorruptInfluenceStatusEffect extends SimpleStatusEffect {
     @Override
     public boolean applyUpdateEffect(ServerWorld world, LivingEntity entity, int amplifier) {
 
-        if (entity.getWorld().isClient) {
+        if (entity.getEntityWorld().isClient()) {
             return true;
         }
 
         if (entity instanceof HostileEntity mob) {
 
-            int nearby = entity.getWorld().getOtherEntities(entity, entity.getBoundingBox().expand(40), i -> i.getType() == entity.getType()).size();
+            int nearby = entity.getEntityWorld().getOtherEntities(entity, entity.getBoundingBox().expand(40), i -> i.getType() == entity.getType()).size();
 
             if (nearby > 1) {
                 if (Equine.of(entity).filter(eq -> eq instanceof Owned<?> o && o.getMaster() != null).isPresent()) {
                     return false;
                 }
 
-                if (entity.getWorld().random.nextInt(2000) != 0) {
+                if (entity.getEntityWorld().random.nextInt(2000) != 0) {
                     return true;
                 }
-            } else if (entity.getWorld().random.nextInt(200) != 0) {
+            } else if (entity.getEntityWorld().random.nextInt(200) != 0) {
                 return true;
             }
 
@@ -67,7 +67,7 @@ public class CorruptInfluenceStatusEffect extends SimpleStatusEffect {
     }
 
     public static void reproduce(HostileEntity mob) {
-        HostileEntity clone = (HostileEntity)mob.getType().create(mob.getWorld(), SpawnReason.BREEDING);
+        HostileEntity clone = (HostileEntity)mob.getType().create(mob.getEntityWorld(), SpawnReason.BREEDING);
         clone.copyPositionAndRotation(mob);
         clone.takeKnockback(0.1, 0.5, 0.5);
         mob.takeKnockback(0.1, -0.5, -0.5);
@@ -89,10 +89,10 @@ public class CorruptInfluenceStatusEffect extends SimpleStatusEffect {
         if (mob.getRandom().nextInt(4) != 0) {
             clone.clearStatusEffects();
         }
-        mob.getWorld().spawnEntity(clone);
+        mob.getEntityWorld().spawnEntity(clone);
 
         if (!mob.isSilent()) {
-            mob.getWorld().syncWorldEvent((PlayerEntity)null, WorldEvents.ZOMBIE_INFECTS_VILLAGER, mob.getBlockPos(), 0);
+            mob.getEntityWorld().syncWorldEvent((PlayerEntity)null, WorldEvents.ZOMBIE_INFECTS_VILLAGER, mob.getBlockPos(), 0);
         }
     }
 }

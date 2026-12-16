@@ -26,7 +26,7 @@ import net.minecraft.world.gen.structure.StructureKeys;
 public class SeaponyGraceStatusEffect {
 
     public static void update(LivingEntity entity) {
-        if (entity.getWorld().isClient) {
+        if (entity.getEntityWorld().isClient()) {
             return;
         }
         if (EquinePredicates.PLAYER_SEAPONY.test(entity)) {

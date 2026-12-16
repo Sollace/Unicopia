@@ -35,9 +35,9 @@ public class StaffItem extends Item {
 
         for (int i = 0; i < 130; i++) {
             w.addParticleClient(new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.OAK_LOG.getDefaultState()),
-                    target.getX() + (target.getWorld().random.nextFloat() - 0.5F) * (dims.width() + 1),
-                    (target.getY() + dims.height() / 2) + (target.getWorld().random.nextFloat() - 0.5F) * dims.height(),
-                    target.getZ() + (target.getWorld().random.nextFloat() - 0.5F) * (dims.width() + 1),
+                    target.getX() + (target.getEntityWorld().random.nextFloat() - 0.5F) * (dims.width() + 1),
+                    (target.getY() + dims.height() / 2) + (target.getEntityWorld().random.nextFloat() - 0.5F) * dims.height(),
+                    target.getZ() + (target.getEntityWorld().random.nextFloat() - 0.5F) * (dims.width() + 1),
                     0, 0, 0
             );
         }

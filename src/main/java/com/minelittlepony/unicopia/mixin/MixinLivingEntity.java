@@ -186,7 +186,7 @@ abstract class MixinLivingEntity extends Entity implements LivingEntityDuck {
         activeItemStack = stack;
         itemUseTimeLeft = time;
 
-        if (!getWorld().isClient) {
+        if (!getEntityWorld().isClient()) {
             setLivingFlag(1, !stack.isEmpty());
             setLivingFlag(2, hand == Hand.OFF_HAND);
         }

@@ -13,7 +13,7 @@ public class OatmealItem extends Item {
 
     @Override
     public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
-        if (!world.isClient) {
+        if (!world.isClient()) {
             user.clearStatusEffects();
         }
         return super.finishUsing(stack, world, user);

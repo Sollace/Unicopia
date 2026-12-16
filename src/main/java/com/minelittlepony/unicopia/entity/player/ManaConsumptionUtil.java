@@ -63,8 +63,8 @@ public interface ManaConsumptionUtil {
             float consumedHearts = Math.max(0, Math.min(availableHearts - 1, foodSubtract * HEARTS_PER_FOOD));
             foodSubtract = addExhaustion(hunger, foodSubtract);
             foodSubtract -= (consumedHearts / HEARTS_PER_FOOD);
-            if (consumedHearts > 0 && !entity.getWorld().isClient) {
-                entity.damage((ServerWorld)entity.getWorld(), UDamageSources.of(entity.getWorld()).damageOf(UDamageTypes.EXHAUSTION), consumedHearts);
+            if (consumedHearts > 0 && !entity.getEntityWorld().isClient()) {
+                entity.damage((ServerWorld)entity.getEntityWorld(), UDamageSources.of(entity.getEntityWorld()).damageOf(UDamageTypes.EXHAUSTION), consumedHearts);
             }
         }
 

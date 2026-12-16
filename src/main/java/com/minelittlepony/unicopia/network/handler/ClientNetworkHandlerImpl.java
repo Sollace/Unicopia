@@ -59,7 +59,7 @@ public class ClientNetworkHandlerImpl {
     }
 
     private void handleEntityStatus(PlayerEntity sender, MsgEntityStatus status) {
-        Living.getOrEmpty(sender.getWorld().getEntityById(status.entityId())).ifPresent(living -> {
+        Living.getOrEmpty(sender.getEntityWorld().getEntityById(status.entityId())).ifPresent(living -> {
             if (status.status() == MsgEntityStatus.USE_TOTEM_OF_DYING) {
                 client.particleManager.addEmitter(living.asEntity(), ParticleTypes.TOTEM_OF_UNDYING, 30);
                 living.asWorld().playSoundClient(living.asEntity().getX(), living.asEntity().getY(), living.asEntity().getZ(), SoundEvents.ITEM_TOTEM_USE, living.asEntity().getSoundCategory(), 1, 1, false);
@@ -118,15 +118,15 @@ public class ClientNetworkHandlerImpl {
     }
 
     private void handleTrinketBroken(PlayerEntity player, MsgTrinketBroken packet) {
-        if (player.getWorld().getEntityById(packet.entityId()) instanceof LivingEntity sender) {
+        if (player.getEntityWorld().getEntityById(packet.entityId()) instanceof LivingEntity sender) {
             ItemStack stack = packet.stack();
             if (!stack.isEmpty()) {
                 if (!sender.isSilent()) {
-                    sender.getWorld().playSoundClient(
+                    sender.getEntityWorld().playSoundClient(
                             sender.getX(), sender.getY(), sender.getZ(),
                             SoundEvents.ENTITY_ITEM_BREAK.value(), sender.getSoundCategory(),
                             0.8F,
-                            0.8F + sender.getWorld().random.nextFloat() * 0.4F,
+                            0.8F + sender.getEntityWorld().random.nextFloat() * 0.4F,
                             false
                     );
                 }
@@ -134,15 +134,15 @@ public class ClientNetworkHandlerImpl {
                 int count = 5;
 
                 for (int i = 0; i < count; ++i) {
-                    Vec3d vec3d = new Vec3d((sender.getWorld().random.nextFloat() - 0.5) * 0.1, Math.random() * 0.1 + 0.1, 0.0);
+                    Vec3d vec3d = new Vec3d((sender.getEntityWorld().random.nextFloat() - 0.5) * 0.1, Math.random() * 0.1 + 0.1, 0.0);
                     vec3d = vec3d.rotateX(-sender.getPitch() * (float) (Math.PI / 180.0));
                     vec3d = vec3d.rotateY(-sender.getYaw() * (float) (Math.PI / 180.0));
-                    double d = (-sender.getWorld().random.nextFloat()) * 0.6 - 0.3;
-                    Vec3d vec3d2 = new Vec3d((sender.getWorld().random.nextFloat() - 0.5) * 0.3, d, 0.6);
+                    double d = (-sender.getEntityWorld().random.nextFloat()) * 0.6 - 0.3;
+                    Vec3d vec3d2 = new Vec3d((sender.getEntityWorld().random.nextFloat() - 0.5) * 0.3, d, 0.6);
                     vec3d2 = vec3d2.rotateX(-sender.getPitch() * (float) (Math.PI / 180.0));
                     vec3d2 = vec3d2.rotateY(-sender.getYaw() * (float) (Math.PI / 180.0));
                     vec3d2 = vec3d2.add(sender.getX(), sender.getEyeY(), sender.getZ());
-                    sender.getWorld().addParticleClient(new ItemStackParticleEffect(ParticleTypes.ITEM, stack), vec3d2.x, vec3d2.y, vec3d2.z, vec3d.x, vec3d.y + 0.05, vec3d.z);
+                    sender.getEntityWorld().addParticleClient(new ItemStackParticleEffect(ParticleTypes.ITEM, stack), vec3d2.x, vec3d2.y, vec3d2.z, vec3d.x, vec3d.y + 0.05, vec3d.z);
                 }
             }
         }

@@ -27,8 +27,8 @@ public class ButterfingersStatusEffect extends StatusEffect {
         amplifier = MathHelper.clamp(amplifier, 0, 5);
         final int scale = 500 + (int)(((5 - amplifier) / 5F) * 900);
 
-        if (entity.getWorld().random.nextInt(scale / 4) == 0) {
-            applyInstantEffect(world, null, null, entity, amplifier, entity.getWorld().random.nextInt(scale));
+        if (entity.getEntityWorld().random.nextInt(scale / 4) == 0) {
+            applyInstantEffect(world, null, null, entity, amplifier, entity.getEntityWorld().random.nextInt(scale));
         }
         return true;
     }
@@ -36,13 +36,14 @@ public class ButterfingersStatusEffect extends StatusEffect {
     @Override
     public void applyInstantEffect(ServerWorld world, @Nullable Entity source, @Nullable Entity attacker, LivingEntity target, int amplifier, double proximity) {
 
-        if (target.getWorld().isClient) {
+        if (target.getEntityWorld().isClient()) {
             return;
         }
 
         if (target instanceof ServerPlayerEntity player) {
-            if (player.dropSelectedItem(proximity < 1)) {
-                player.getWorld().playSound(null, player.getBlockPos(), USounds.ENTITY_GENERIC_BUTTER_FINGERS, player.getSoundCategory());
+            if (!player.getInventory().getSelectedStack().isEmpty()) {
+                player.dropSelectedItem(proximity < 1);
+                player.getEntityWorld().playSound(null, player.getBlockPos(), USounds.ENTITY_GENERIC_BUTTER_FINGERS, player.getSoundCategory());
                 PlayerInventory inventory = player.getInventory();
                 player.networkHandler.sendPacket(new ScreenHandlerSlotUpdateS2CPacket(-2, 0, inventory.getSelectedSlot(), inventory.getSelectedStack()));
             }
@@ -51,7 +52,7 @@ public class ButterfingersStatusEffect extends StatusEffect {
             if (!stack.isEmpty()) {
                 target.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
                 target.dropStack(world, stack);
-                target.getWorld().playSound(null, target.getBlockPos(), USounds.ENTITY_GENERIC_BUTTER_FINGERS, target.getSoundCategory());
+                target.getEntityWorld().playSound(null, target.getBlockPos(), USounds.ENTITY_GENERIC_BUTTER_FINGERS, target.getSoundCategory());
             }
         }
     }

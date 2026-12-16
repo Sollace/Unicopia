@@ -58,7 +58,7 @@ public class WeatherJarItem extends BlockItem implements Projectile, ProjectileD
 
     @Override
     public void onImpact(MagicProjectileEntity projectile) {
-        releaseContents(projectile.getWorld(), projectile.getBlockPos());
+        releaseContents(projectile.getEntityWorld(), projectile.getBlockPos());
     }
 
     public void releaseContents(World world, BlockPos pos) {

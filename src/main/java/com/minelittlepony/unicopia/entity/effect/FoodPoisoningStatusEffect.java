@@ -63,10 +63,10 @@ public class FoodPoisoningStatusEffect extends StatusEffect {
             return TypedActionResult.pass(stack);
         }
 
-        user.getWorld().playSound(null, user.getX(), user.getY(), user.getZ(), USounds.Vanilla.ENTITY_PLAYER_BURP, SoundCategory.NEUTRAL,
+        user.getEntityWorld().playSound(null, user.getX(), user.getY(), user.getZ(), USounds.Vanilla.ENTITY_PLAYER_BURP, SoundCategory.NEUTRAL,
                 1,
-                1 + (user.getWorld().random.nextFloat() - user.getWorld().random.nextFloat()) * 0.4f);
-        if (!user.getWorld().isClient) {
+                1 + (user.getEntityWorld().random.nextFloat() - user.getEntityWorld().random.nextFloat()) * 0.4f);
+        if (!user.getEntityWorld().isClient()) {
             user.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 100, 1, true, false, false));
         }
         return TypedActionResult.fail(stack);

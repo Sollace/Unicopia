@@ -108,18 +108,18 @@ public class CrystalHeartItem extends Item implements FloatingArtefactEntity.Art
             }
 
             BlockPos pos = entity.getBlockPos();
-            entity.getWorld().addParticleClient(ParticleTypes.COMPOSTER,
-                    pos.getX() + entity.getWorld().getRandom().nextFloat(),
-                    pos.getY() + entity.getWorld().getRandom().nextFloat(),
-                    pos.getZ() + entity.getWorld().getRandom().nextFloat(),
+            entity.getEntityWorld().addParticleClient(ParticleTypes.COMPOSTER,
+                    pos.getX() + entity.getEntityWorld().getRandom().nextFloat(),
+                    pos.getY() + entity.getEntityWorld().getRandom().nextFloat(),
+                    pos.getZ() + entity.getEntityWorld().getRandom().nextFloat(),
                     0, 0, 0);
 
-            if (entity.age % 80 == 0 && entity.getWorld() instanceof ServerWorld sw) {
+            if (entity.age % 80 == 0 && entity.getEntityWorld() instanceof ServerWorld sw) {
                 List<LivingEntity> inputs = new ArrayList<>();
                 List<LivingEntity> outputs = new ArrayList<>();
                 List<ItemEntity> containers = new ArrayList<>();
 
-                VecHelper.findInRange(entity, entity.getWorld(), entity.getPos(), 20, TARGET_PREDICATE).forEach(e -> {
+                VecHelper.findInRange(entity, entity.getEntityWorld(), entity.getEntityPos(), 20, TARGET_PREDICATE).forEach(e -> {
                     LivingEntity living = (LivingEntity)e;
 
                     if (e instanceof PlayerEntity
@@ -133,7 +133,7 @@ public class CrystalHeartItem extends Item implements FloatingArtefactEntity.Art
                         inputs.add(living);
                     }
                 });
-                VecHelper.findInRange(entity, entity.getWorld(), entity.getPos(), 20, i -> {
+                VecHelper.findInRange(entity, entity.getEntityWorld(), entity.getEntityPos(), 20, i -> {
                     return i instanceof ItemEntity ie && isFillable(ie.getStack()) && EquinePredicates.CHANGELING.test(i);
                 }).forEach(i -> containers.add((ItemEntity)i));
 
@@ -171,7 +171,7 @@ public class CrystalHeartItem extends Item implements FloatingArtefactEntity.Art
     @Override
     public ActionResult onArtifactDestroyed(FloatingArtefactEntity entity) {
         entity.playSound(USounds.ENTITY_CRYSTAL_HEART_DEACTIVATE, 0.75F, 1);
-        if (entity.getWorld() instanceof ServerWorld sw) {
+        if (entity.getEntityWorld() instanceof ServerWorld sw) {
             entity.dropStack(sw, new ItemStack(UItems.CRYSTAL_SHARD, 1 + sw.random.nextInt(5)), 0);
         }
         return ActionResult.SUCCESS;
@@ -184,13 +184,13 @@ public class CrystalHeartItem extends Item implements FloatingArtefactEntity.Art
     private boolean findPyramid(FloatingArtefactEntity entity, Direction direction) {
 
         BlockPos tip = entity.getBlockPos().offset(direction);
-        BlockState tipState = entity.getWorld().getBlockState(tip);
+        BlockState tipState = entity.getEntityWorld().getBlockState(tip);
         if (!tipState.isIn(UTags.Blocks.CRYSTAL_HEART_ORNAMENT) || (!tipState.contains(EndRodBlock.FACING)|| tipState.get(EndRodBlock.FACING) != direction.getOpposite())) {
             return false;
         }
 
         tip = tip.offset(direction);
-        if (!isDiamond(entity.getWorld().getBlockState(tip))) {
+        if (!isDiamond(entity.getEntityWorld().getBlockState(tip))) {
             return false;
         }
         tip = tip.offset(direction);
@@ -199,7 +199,7 @@ public class CrystalHeartItem extends Item implements FloatingArtefactEntity.Art
 
         return BlockPos.streamOutwards(center, 1, 0, 1)
                 .filter(p -> p.getX() == center.getX() || p.getZ() == center.getZ())
-                .map(entity.getWorld()::getBlockState)
+                .map(entity.getEntityWorld()::getBlockState)
                 .allMatch(this::isDiamond);
     }
 

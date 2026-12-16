@@ -12,7 +12,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.FlyingItemEntity;
+import net.minecraft.entity.LazyEntityReference;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ProjectileDeflection;
 import net.minecraft.entity.SpawnReason;
@@ -45,15 +45,15 @@ public class FilledJarItem extends ProjectileItem implements ProjectileDelegate.
     public void onImpact(MagicProjectileEntity projectile, EntityHitResult hit) {
         Entity entity = hit.getEntity();
 
-        if (!entity.isAttackable() || !(projectile instanceof FlyingItemEntity)) {
+        if (!entity.isAttackable()) {
             return;
         }
 
-        ItemStack stack = Appearance.upwrapAppearance(((FlyingItemEntity)projectile).getStack());
+        ItemStack stack = Appearance.upwrapAppearance(projectile.getStack());
 
         boolean onFire = false;
 
-        if (projectile.getWorld() instanceof ServerWorld world) {
+        if (projectile.getEntityWorld() instanceof ServerWorld world) {
             DamageSource damageSource = entity.getDamageSources().thrown(projectile, projectile.getOwner());
 
             float damage = EnchantmentHelper.getDamage(world, stack, entity, damageSource, projectile.getThrowDamage());
@@ -72,7 +72,7 @@ public class FilledJarItem extends ProjectileItem implements ProjectileDelegate.
                 if (onFire) {
                     entity.setOnFire(false);
                 }
-                projectile.deflect(ProjectileDeflection.SIMPLE, entity, projectile.getOwner(), false);
+                projectile.deflect(ProjectileDeflection.SIMPLE, entity, LazyEntityReference.of(projectile.getOwner()), false);
                 projectile.setVelocity(projectile.getVelocity().multiply(0.2));
             }
         }
@@ -83,9 +83,9 @@ public class FilledJarItem extends ProjectileItem implements ProjectileDelegate.
         ItemStack stack = Appearance.upwrapAppearance(projectile.getStack());
         BufferflyVariantComponent butterflyVariant = stack.get(UDataComponentTypes.BUTTERFLY_VARIANT);
 
-        if (projectile.getWorld() instanceof ServerWorld sw) {
+        if (projectile.getEntityWorld() instanceof ServerWorld sw) {
             if (butterflyVariant != null) {
-                projectile.getWorld().spawnEntity(UEntities.BUTTERFLY.create(sw, b -> {
+                projectile.getEntityWorld().spawnEntity(UEntities.BUTTERFLY.create(sw, b -> {
                     b.setVariant(butterflyVariant.variant());
                     b.updatePosition(projectile.getX(), projectile.getY(), projectile.getZ());
                 }, projectile.getBlockPos(), SpawnReason.EVENT, false, false));
@@ -94,6 +94,6 @@ public class FilledJarItem extends ProjectileItem implements ProjectileDelegate.
                 projectile.dropStack(sw, stack);
             }
         }
-        projectile.getWorld().syncWorldEvent(WorldEvents.BLOCK_BROKEN, projectile.getBlockPos(), Block.getRawIdFromState(Blocks.GLASS.getDefaultState()));
+        projectile.getEntityWorld().syncWorldEvent(WorldEvents.BLOCK_BROKEN, projectile.getBlockPos(), Block.getRawIdFromState(Blocks.GLASS.getDefaultState()));
     }
 }

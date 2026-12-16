@@ -182,7 +182,7 @@ public class UnicornTeleportAbility implements Ability<Pos> {
         );
 
         participant.requestTeleport(dest.x, dest.y, dest.z);
-        if (participant.getWorld().getBlockCollisions(participant, participant.getBoundingBox()).iterator().hasNext()) {
+        if (participant.getEntityWorld().getBlockCollisions(participant, participant.getBoundingBox()).iterator().hasNext()) {
             dest = destination.vec();
             participant.requestTeleport(dest.x, participant.getY(), dest.z);
         }
@@ -192,7 +192,7 @@ public class UnicornTeleportAbility implements Ability<Pos> {
 
         BlockPos blockPos = BlockPos.ofFloored(dest);
 
-        participant.getWorld().playSound(null, blockPos, USounds.ENTITY_PLAYER_UNICORN_TELEPORT, SoundCategory.PLAYERS, 1, 1);
+        participant.getEntityWorld().playSound(null, blockPos, USounds.ENTITY_PLAYER_UNICORN_TELEPORT, SoundCategory.PLAYERS, 1, 1);
         if (!participant.getEntityWorld().isInBuildLimit(blockPos)) {
             UCriteria.TELEPORT_ABOVE_WORLD.trigger(teleporter.asEntity());
         }

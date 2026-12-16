@@ -27,7 +27,7 @@ abstract class MixinServerPlayNetworkHandler implements ServerPlayPacketListener
 
     @Inject(method = "onPlayerMove(Lnet/minecraft/network/packet/c2s/play/PlayerMoveC2SPacket;)V", at = @At("HEAD"))
     private void beforePlayerMove(PlayerMoveC2SPacket packet, CallbackInfo info, @Share("unicopia_prevMotionChecks") LocalBooleanRef prevMotionChecks) {
-        NetworkThreadUtils.forceMainThread(packet, this, player.getServerWorld());
+        NetworkThreadUtils.forceMainThread(packet, this, player.getEntityWorld());
         prevMotionChecks.set(player.isInTeleportationState());
         ((ServerPlayerEntityDuck)player).setPreventMotionChecks(player.isInTeleportationState()
                 || Pony.of(player).getPhysics().isFlyingSurvival

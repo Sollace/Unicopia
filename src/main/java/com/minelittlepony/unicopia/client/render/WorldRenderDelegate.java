@@ -21,8 +21,11 @@ import com.minelittlepony.unicopia.util.ColorHelper;
 import com.minelittlepony.unicopia.util.Untyped;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.*;
-import net.minecraft.client.render.BackgroundRenderer.FogType;
+
 import net.minecraft.client.render.entity.state.EntityRenderState;
+import net.minecraft.client.render.fog.FogData;
+import net.minecraft.client.render.fog.FogRenderer.FogType;
+import net.minecraft.client.util.ColorLerper;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.*;
 import net.minecraft.entity.player.PlayerEntity;
@@ -54,8 +57,8 @@ public class WorldRenderDelegate {
         return Optional.empty();
     }
 
-    public Fog applyFog(Fog fog, Camera camera, FogType fogType, float viewDistance, boolean thickFog, float tickDelta) {
-        if (!Fog.DUMMY.equals(fog) && EquinePredicates.PLAYER_SEAPONY.test(MinecraftClient.getInstance().player)) {
+    public void applyFog(FogData fog, Camera camera, FogType fogType, float viewDistance, boolean thickFog, float tickDelta) {
+        if (EquinePredicates.PLAYER_SEAPONY.test(MinecraftClient.getInstance().player)) {
             final int[] distanceChange = switch (camera.getSubmersionType()) {
                 case WATER -> SEAPONY_UNDERWATER_FOG_DIFF;
                 case NONE -> SEAPONY_SURFACE_FOG_DIFF;
@@ -63,15 +66,10 @@ public class WorldRenderDelegate {
             };
 
             if (distanceChange != DEFAULT_FOG_DIFF) {
-                return new Fog(
-                    fog.start() + distanceChange[0], fog.end() + distanceChange[1],
-                    fog.shape(),
-                    fog.red(), fog.green(), fog.blue(), fog.alpha()
-                );
+                fog.environmentalStart += distanceChange[0];
+                fog.environmentalEnd += distanceChange[1];
             }
         }
-
-        return fog;
     }
 
     public <E extends Entity, S extends EntityRenderState> void handleEntityRender(
@@ -118,7 +116,7 @@ public class WorldRenderDelegate {
         }
 
         if (disguise == null) {
-            dispatcher.render(entity, x, y, z, applyOverlays(entity, vertices), light);
+            dispatcher.render(entity, x, y, z, applyOverlays(entity, vertices, tickDelta), light);
         } else {
             disguiseRenderer.render(dispatcher, disguise.getAppearance(), x, y, z, tickDelta, matrices, vertices, light);
         }
@@ -140,14 +138,14 @@ public class WorldRenderDelegate {
         }
     }
 
-    public VertexConsumerProvider applyOverlays(Entity entity, VertexConsumerProvider vertices) {
+    public VertexConsumerProvider applyOverlays(Entity entity, VertexConsumerProvider vertices, float tickDelta) {
         if (entity instanceof BoatEntity && entity instanceof LavaAffine affine && affine.isLavaAffine()) {
             Identifier frostingTexture = Unicopia.id("textures/entity/" + EntityType.getId(entity.getType()).getPath() + "/frosting.png");
             vertices = RenderLayerUtil.createUnionBuffer(vertices, texture -> RenderLayer.getEntityTranslucent(frostingTexture));
         }
 
         if (Equine.of(entity).orElse(null) instanceof Creature creature && creature.isMinion()) {
-            vertices = RenderLayerUtil.createUnionBuffer(vertices, texture -> RenderLayers.getMagicColored(texture, creature.isDiscorded() ? 0x33FF0000 : ColorHelper.getRainbowColor(creature.asEntity(), 25, 1) )); // 0x8800AA00
+            vertices = RenderLayerUtil.createUnionBuffer(vertices, texture -> RenderLayers.getMagicColored(texture, creature.isDiscorded() ? 0x33FF0000 :  ColorLerper.lerpColor(ColorLerper.Type.SHEEP, entity.age + tickDelta) )); // 0x8800AA00
         }
 
         return vertices;

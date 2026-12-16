@@ -68,7 +68,7 @@ public class ZapAppleItem extends Item implements MultiItem, Appearance.Appearan
         }
 
         player.emitGameEvent(GameEvent.LIGHTNING_STRIKE);
-        ParticleUtils.spawnParticle(w, LightningBoltParticleEffect.DEFAULT, player.getPos(), Vec3d.ZERO);
+        ParticleUtils.spawnParticle(w, LightningBoltParticleEffect.DEFAULT, player.getEntityPos(), Vec3d.ZERO);
 
         return stack;
     }
@@ -80,18 +80,18 @@ public class ZapAppleItem extends Item implements MultiItem, Appearance.Appearan
     }
 
     public ActionResult onFedTo(ItemStack stack, PlayerEntity player, Entity e) {
-        LightningEntity lightning = EntityType.LIGHTNING_BOLT.create(e.getWorld(), SpawnReason.EVENT);
+        LightningEntity lightning = EntityType.LIGHTNING_BOLT.create(e.getEntityWorld(), SpawnReason.EVENT);
         lightning.refreshPositionAfterTeleport(e.getX(), e.getY(), e.getZ());
         lightning.setCosmetic(true);
-        if (player instanceof ServerPlayerEntity) {
-            lightning.setChanneler((ServerPlayerEntity)player);
+        if (player instanceof ServerPlayerEntity spe) {
+            lightning.setChanneler(spe);
         }
 
-        if (!e.getWorld().isClient) {
-            e.onStruckByLightning((ServerWorld)e.getWorld(), lightning);
+        if (e.getEntityWorld() instanceof ServerWorld sw) {
+            e.onStruckByLightning(sw, lightning);
             UCriteria.FEED_TRICK_APPLE.trigger(player);
         }
-        player.getWorld().spawnEntity(lightning);
+        player.getEntityWorld().spawnEntity(lightning);
 
         if (!player.getAbilities().creativeMode) {
             stack.decrement(1);

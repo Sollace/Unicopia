@@ -30,8 +30,8 @@ abstract class MixinAbstractSkeletonEntity extends HostileEntity {
         if (Equine.of(target).orElse(null) instanceof Pony pony && pony.getPhysics().isFlying()) {
             Vec3d targetPos = TargettingUtil.getProjectedPos(pony.asEntity())
                     .add(0, pony.asEntity().getHeight() * 0.33333F, 0)
-                    .subtract(pony.asEntity().getPos());
-            projectile.setVelocity(targetPos.x, targetPos.y + targetPos.horizontalLength() * 0.2, targetPos.z, 1.6F, (14 - getWorld().getDifficulty().getId() * 4) * 0.25F);
+                    .subtract(pony.asEntity().getEntityPos());
+            projectile.setVelocity(targetPos.x, targetPos.y + targetPos.horizontalLength() * 0.2, targetPos.z, 1.6F, (14 - getEntityWorld().getDifficulty().getId() * 4) * 0.25F);
         }
     }
 }

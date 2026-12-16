@@ -26,7 +26,7 @@ public class PineappleItem extends Item {
         ConsumableComponent consumable = stack.get(DataComponentTypes.CONSUMABLE);
         if (consumable != null) {
             stack = consumable.finishConsumption(world, user, stack);
-            if (!world.isClient) {
+            if (!world.isClient()) {
                 stack.damage(1, (ServerWorld)world, user instanceof ServerPlayerEntity p ? p : null, i -> {
                     AwaitTickQueue.scheduleTask(world, w -> {
                         w.playSoundFromEntity(null, user, USounds.Vanilla.ENTITY_PLAYER_BURP, SoundCategory.PLAYERS, 1, 0.7F);

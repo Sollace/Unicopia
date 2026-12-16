@@ -167,14 +167,14 @@ public class EarthPonyKickAbility implements Ability<Pos> {
 
             PlayerEntity player = iplayer.asEntity();
 
-            if (BlockDestructionManager.of(player.getWorld()).getBlockDestruction(pos) + 4 >= BlockDestructionManager.MAX_DAMAGE) {
-                if (player.getWorld().random.nextInt(30) == 0) {
-                    tree.logs().forEach(player.getWorld(), (w, state, p) -> {
+            if (BlockDestructionManager.of(player.getEntityWorld()).getBlockDestruction(pos) + 4 >= BlockDestructionManager.MAX_DAMAGE) {
+                if (player.getEntityWorld().random.nextInt(30) == 0) {
+                    tree.logs().forEach(player.getEntityWorld(), (w, state, p) -> {
                         if (iplayer.canModifyAt(p, ModificationType.PHYSICAL)) {
                             w.breakBlock(p, true);
                         }
                     });
-                    tree.leaves().forEach(player.getWorld(), (w, state, p) -> {
+                    tree.leaves().forEach(player.getEntityWorld(), (w, state, p) -> {
                         if (iplayer.canModifyAt(p, ModificationType.PHYSICAL)) {
                             Block.dropStacks(w.getBlockState(p), w, p);
                             w.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
@@ -184,7 +184,7 @@ public class EarthPonyKickAbility implements Ability<Pos> {
 
                 iplayer.subtractEnergyCost(3);
             } else {
-                tree.leaves().forEach(player.getWorld(), (w, state, p) -> {
+                tree.leaves().forEach(player.getEntityWorld(), (w, state, p) -> {
                     if (w.random.nextInt(30) == 0) {
                         w.syncWorldEvent(WorldEvents.BLOCK_BROKEN, p, Block.getRawIdFromState(state));
                     }
@@ -212,14 +212,14 @@ public class EarthPonyKickAbility implements Ability<Pos> {
     }
 
     private int dropApples(PlayerEntity player, BlockPos pos) {
-        TreeType treeType = TreeType.at(pos, player.getWorld());
-        return treeType.collectBlocks(player.getWorld(), pos).map(tree -> {
-            tree.logs().forEach(player.getWorld(), (world, state, position) -> {
+        TreeType treeType = TreeType.at(pos, player.getEntityWorld());
+        return treeType.collectBlocks(player.getEntityWorld(), pos).map(tree -> {
+            tree.logs().forEach(player.getEntityWorld(), (world, state, position) -> {
                 affectBlockChange(player, position);
             });
 
             int[] dropCount = {0};
-            tree.leaves().forEach(player.getWorld(), (world, state, position) -> {
+            tree.leaves().forEach(player.getEntityWorld(), (world, state, position) -> {
                 affectBlockChange(player, position);
                 if (!buckBlock(treeType, state, world, position)
                         .filter(i -> !i.isEmpty())
@@ -267,28 +267,28 @@ public class EarthPonyKickAbility implements Ability<Pos> {
     }
 
     private void affectBlockChange(PlayerEntity player, BlockPos position) {
-        BlockDestructionManager.of(player.getWorld()).damageBlock(position, 4);
+        BlockDestructionManager.of(player.getEntityWorld()).damageBlock(position, 4);
 
         PosHelper.fastAll(position, p -> {
-            BlockState s = player.getWorld().getBlockState(p);
+            BlockState s = player.getEntityWorld().getBlockState(p);
 
             if (s.getBlock() instanceof BeehiveBlock) {
-                if (player.getWorld().getBlockEntity(p) instanceof BeehiveBlockEntity hive) {
+                if (player.getEntityWorld().getBlockEntity(p) instanceof BeehiveBlockEntity hive) {
                     hive.angerBees(player, s, BeehiveBlockEntity.BeeState.EMERGENCY);
                 }
 
-                player.getWorld().updateComparators(position, s.getBlock());
+                player.getEntityWorld().updateComparators(position, s.getBlock());
 
                 Box area = new Box(position).expand(8, 6, 8);
-                List<BeeEntity> nearbyBees = player.getWorld().getNonSpectatingEntities(BeeEntity.class, area);
+                List<BeeEntity> nearbyBees = player.getEntityWorld().getNonSpectatingEntities(BeeEntity.class, area);
 
                 if (!nearbyBees.isEmpty()) {
-                    List<PlayerEntity> nearbyPlayers = player.getWorld().getNonSpectatingEntities(PlayerEntity.class, area);
+                    List<PlayerEntity> nearbyPlayers = player.getEntityWorld().getNonSpectatingEntities(PlayerEntity.class, area);
                     int i = nearbyPlayers.size();
 
                     for (BeeEntity bee : nearbyBees) {
                         if (bee.getTarget() == null) {
-                            bee.setTarget(nearbyPlayers.get(player.getWorld().random.nextInt(i)));
+                            bee.setTarget(nearbyPlayers.get(player.getEntityWorld().random.nextInt(i)));
                         }
                     }
                 }

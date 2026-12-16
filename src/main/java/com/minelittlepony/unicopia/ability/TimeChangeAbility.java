@@ -50,7 +50,7 @@ public class TimeChangeAbility implements Ability<SkyHit> {
 
     @Override
     public boolean apply(Pony player, SkyHit data) {
-        if (!player.asWorld().getServer().getGameRules().getBoolean(UGameRules.DO_TIME_MAGIC)) {
+        if (!player.asServerWorld().getGameRules().getValue(UGameRules.DO_TIME_MAGIC)) {
             return false;
         }
 

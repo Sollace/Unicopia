@@ -62,7 +62,7 @@ public class ToggleFlightAbility implements Ability<Hit> {
 
         if (!player.getPhysics().isFlying()) {
             if (player.asEntity().hasVehicle()) {
-                Vec3d pos = player.asEntity().getPos();
+                Vec3d pos = player.asEntity().getEntityPos();
                 player.asEntity().stopRiding();
                 player.asEntity().setPosition(pos.getX(), pos.getY() + 0.25, pos.getZ());
             }

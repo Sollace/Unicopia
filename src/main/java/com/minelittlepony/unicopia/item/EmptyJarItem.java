@@ -20,32 +20,32 @@ public class EmptyJarItem extends BlockItem {
 
             entity.setInvulnerable(true);
 
-            if (!entity.getWorld().isClient
+            if (!entity.getEntityWorld().isClient()
                     && !entity.isRemoved()
                     && entity.getItemAge() > 100
-                    && entity.getWorld().isThundering()
-                    && entity.getWorld().isSkyVisible(entity.getBlockPos())
-                    && entity.getWorld().random.nextInt(130) == 0) {
-                LightningEntity lightning = EntityType.LIGHTNING_BOLT.create(entity.getWorld(), SpawnReason.EVENT);
+                    && entity.getEntityWorld().isThundering()
+                    && entity.getEntityWorld().isSkyVisible(entity.getBlockPos())
+                    && entity.getEntityWorld().random.nextInt(130) == 0) {
+                LightningEntity lightning = EntityType.LIGHTNING_BOLT.create(entity.getEntityWorld(), SpawnReason.EVENT);
                 lightning.refreshPositionAfterTeleport(entity.getX(), entity.getY(), entity.getZ());
 
                 entity.remove(RemovalReason.DISCARDED);
-                entity.getWorld().spawnEntity(lightning);
+                entity.getEntityWorld().spawnEntity(lightning);
 
-                ItemEntity neu = EntityType.ITEM.create(entity.getWorld(), SpawnReason.TRIGGERED);
+                ItemEntity neu = EntityType.ITEM.create(entity.getEntityWorld(), SpawnReason.TRIGGERED);
                 neu.copyPositionAndRotation(entity);
                 neu.setStack(new ItemStack(this == UItems.RAIN_CLOUD_JAR ? UItems.STORM_CLOUD_JAR : UItems.LIGHTNING_JAR));
                 neu.setInvulnerable(true);
 
-                entity.getWorld().spawnEntity(neu);
+                entity.getEntityWorld().spawnEntity(neu);
 
-                ItemEntity copy = EntityType.ITEM.create(entity.getWorld(), SpawnReason.TRIGGERED);
+                ItemEntity copy = EntityType.ITEM.create(entity.getEntityWorld(), SpawnReason.TRIGGERED);
                 copy.copyPositionAndRotation(entity);
                 copy.setInvulnerable(true);
                 copy.setStack(entity.getStack());
                 copy.getStack().decrement(1);
 
-                entity.getWorld().spawnEntity(copy);
+                entity.getEntityWorld().spawnEntity(copy);
             }
             return ActionResult.PASS;
         });

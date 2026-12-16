@@ -61,7 +61,7 @@ public class Acrobatics implements Tickable, NbtSerialisable {
         if (entity.isCreative() && entity.getAbilities().flying) {
             return false;
         }
-        return pony.getCompositeRace().any(Race::isFish) && !entity.isTouchingWater() && !entity.getWorld().isWater(PosHelper.findNearestSurface(entity.getWorld(), entity.getBlockPos()));
+        return pony.getCompositeRace().any(Race::isFish) && !entity.isTouchingWater() && !entity.getEntityWorld().isWater(PosHelper.findNearestSurface(entity.getEntityWorld(), entity.getBlockPos()));
     }
 
     @Override
@@ -90,7 +90,7 @@ public class Acrobatics implements Tickable, NbtSerialisable {
 
                 boolean skipHangCheck = false;
                 Direction newAttachDirection = entity.getHorizontalFacing();
-                if (isFaceClimbable(entity.getWorld(), entity.getBlockPos(), newAttachDirection) && (newAttachDirection != attachDirection)) {
+                if (isFaceClimbable(entity.getEntityWorld(), entity.getBlockPos(), newAttachDirection) && (newAttachDirection != attachDirection)) {
                     attachDirection = newAttachDirection;
                     skipHangCheck = true;
                 }
@@ -107,7 +107,7 @@ public class Acrobatics implements Tickable, NbtSerialisable {
                         entity.setSneaking(false);
                     }
                 } else if (attachDirection != null) {
-                    if (isFaceClimbable(entity.getWorld(), entity.getBlockPos(), attachDirection)) {
+                    if (isFaceClimbable(entity.getEntityWorld(), entity.getBlockPos(), attachDirection)) {
                         entity.setBodyYaw(attachDirection.getPositiveHorizontalDegrees());
                         entity.lastBodyYaw = attachDirection.getPositiveHorizontalDegrees();
                     } else {
@@ -140,7 +140,7 @@ public class Acrobatics implements Tickable, NbtSerialisable {
 
 
         if (pony.getCompositeRace().includes(Race.SEAPONY) && !entity.isSubmergedInWater() && pony.landedChanged()) {
-            entity.getWorld().playSound(null, entity.getBlockPos(), SoundEvents.ENTITY_GUARDIAN_FLOP, SoundCategory.PLAYERS, 1, 1);
+            entity.getEntityWorld().playSound(null, entity.getBlockPos(), SoundEvents.ENTITY_GUARDIAN_FLOP, SoundCategory.PLAYERS, 1, 1);
         }
     }
 

@@ -37,7 +37,7 @@ public interface EffectUtils {
     }
 
     static boolean applyStatusEffect(LivingEntity entity, RegistryEntry<StatusEffect> effect, boolean apply) {
-        if (entity.getWorld().isClient) {
+        if (entity.getEntityWorld().isClient()) {
             return false;
         }
         boolean has = entity.hasStatusEffect(effect);

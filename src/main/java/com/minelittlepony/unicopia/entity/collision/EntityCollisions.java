@@ -30,7 +30,7 @@ public class EntityCollisions {
     public static Map<Box, List<Entity>> getCollidingEntities(Entity entity, Stream<Box> boundingBoxes, Predicate<? super Entity> predicate) {
         Vec3d velocity = entity.getVelocity();
         return boundingBoxes.collect(Collectors.toMap(Function.identity(), box -> {
-            return entity.getWorld().getOtherEntities(entity, box
+            return entity.getEntityWorld().getOtherEntities(entity, box
                     .stretch(velocity).expand(0.001), predicate)
                     .stream()
                     .distinct()
@@ -43,7 +43,7 @@ public class EntityCollisions {
             return;
         }
 
-        if (entity.isCollidable()) {
+        if (entity.isCollidable(null)) {
             output.accept(VoxelShapes.cuboid(entity.getBoundingBox()));
             if (entity instanceof ComplexCollidable collidable) {
                 collidable.getCollissionShapes(context, output);
@@ -51,7 +51,7 @@ public class EntityCollisions {
         } else if (entity instanceof FallingBlockEntity) {
             BlockPos pos = entity.getBlockPos();
             output.accept(((FallingBlockEntity) entity).getBlockState()
-                    .getCollisionShape(entity.getWorld(), entity.getBlockPos(), context)
+                    .getCollisionShape(entity.getEntityWorld(), entity.getBlockPos(), context)
                     .offset(pos.getX(), pos.getY(), pos.getZ())
             );
         }

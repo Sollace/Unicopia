@@ -52,7 +52,7 @@ public class RaceChangeStatusEffect extends StatusEffect {
 
     public static RegistryEntry<StatusEffect> register(int color, Race race) {
         Identifier id = race.getId();
-        var reference = Registry.registerReference(
+        RegistryEntry<StatusEffect> reference = Registry.registerReference(
                 Registries.STATUS_EFFECT,
                 id.withPath(p -> "change_race_" + id.getPath()),
                 new RaceChangeStatusEffect(color, race)
@@ -143,10 +143,10 @@ public class RaceChangeStatusEffect extends StatusEffect {
                 magic.getExhaustion().set(0);
                 magic.getExertion().set(0);
 
-                if (pony.asEntity().isCreative() || entity.getWorld().getDifficulty().getId() < 2 || entity.getWorld().getLevelProperties().isHardcore()) {
+                if (pony.asEntity().isCreative() || entity.getEntityWorld().getDifficulty().getId() < 2 || entity.getEntityWorld().getLevelProperties().isHardcore()) {
 
                     if (!pony.asEntity().isCreative()) {
-                        float cost = entity.getWorld().getLevelProperties().isHardcore() ? 0.75F : switch (entity.getWorld().getDifficulty()) {
+                        float cost = entity.getEntityWorld().getLevelProperties().isHardcore() ? 0.75F : switch (entity.getEntityWorld().getDifficulty()) {
                             case PEACEFUL -> 0.125F;
                             case EASY -> 0.25F;
                             default -> 0.5F;
@@ -165,10 +165,10 @@ public class RaceChangeStatusEffect extends StatusEffect {
                         pony.setSpecies(race);
                     }
                 }
-                entity.getWorld().createExplosion(entity, null, ExplosionUtil.NON_DESTRUCTIVE, entity.getPos(), 5, true, ExplosionSourceType.MOB);
+                entity.getEntityWorld().createExplosion(entity, null, ExplosionUtil.NON_DESTRUCTIVE, entity.getEntityPos(), 5, true, ExplosionSourceType.MOB);
             } else {
                 eq.setSpecies(race);
-                entity.getWorld().createExplosion(entity, null, ExplosionUtil.NON_DESTRUCTIVE, entity.getPos(), 5, true, ExplosionSourceType.MOB);
+                entity.getEntityWorld().createExplosion(entity, null, ExplosionUtil.NON_DESTRUCTIVE, entity.getEntityPos(), 5, true, ExplosionSourceType.MOB);
             }
 
             return false;

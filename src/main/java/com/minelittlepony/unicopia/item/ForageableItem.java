@@ -15,7 +15,6 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ToolComponent;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.HoeItem;
 import net.minecraft.item.Item;
@@ -55,7 +54,7 @@ public class ForageableItem extends Item {
 
             for (ForageableItem item : REGISTRY) {
                 if ((result = item.onTryForage(world, pos, state, stack, player, foragingChance)).isAccepted()) {
-                    stack.damage(1, player, LivingEntity.getSlotForHand(hand));
+                    stack.damage(1, player, hand);
                     return result;
                 }
             }

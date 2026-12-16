@@ -23,10 +23,10 @@ public interface AppleItem {
     private static ActionResult onGroundTick(IItemEntity item) {
         ItemEntity entity = item.<ItemImpl>get().asEntity();
 
-        if (!entity.isRemoved() && item.getPickupDelay() == 0 && item.getAge() > 2030 && entity.getWorld().random.nextInt(150) < 10) {
+        if (!entity.isRemoved() && item.getPickupDelay() == 0 && item.getAge() > 2030 && entity.getEntityWorld().random.nextInt(150) < 10) {
 
-            if (!entity.getWorld().isClient) {
-                EntityType.ITEM.spawn((ServerWorld)entity.getWorld(), neu -> {
+            if (!entity.getEntityWorld().isClient()) {
+                EntityType.ITEM.spawn((ServerWorld)entity.getEntityWorld(), neu -> {
                     neu.copyPositionAndRotation(entity);
                     neu.setStack(new ItemStack(UItems.ROTTEN_APPLE));
                 }, BlockPos.ORIGIN, SpawnReason.CONVERSION, false, false);
@@ -39,10 +39,10 @@ public interface AppleItem {
             float bob = MathHelper.sin(((float)item.getAge() + 1) / 10F + entity.uniqueOffset) * 0.1F + 0.1F;
 
             for (int i = 0; i < 3; i++) {
-                entity.getWorld().addParticleClient(ParticleTypes.EFFECT, entity.getX(), entity.getY() + bob, entity.getZ(),
-                        entity.getWorld().random.nextGaussian() - 0.5F,
-                        entity.getWorld().random.nextGaussian() - 0.5F,
-                        entity.getWorld().random.nextGaussian() - 0.5F);
+                entity.getEntityWorld().addParticleClient(ParticleTypes.EFFECT, entity.getX(), entity.getY() + bob, entity.getZ(),
+                        entity.getEntityWorld().random.nextGaussian() - 0.5F,
+                        entity.getEntityWorld().random.nextGaussian() - 0.5F,
+                        entity.getEntityWorld().random.nextGaussian() - 0.5F);
             }
             entity.playSound(USounds.ITEM_APPLE_ROT, 0.5F, 1.5F);
         }

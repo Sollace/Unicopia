@@ -71,11 +71,11 @@ abstract class MixinLootableContainerBlockEntity extends LockableContainerBlockE
         generateLoot(player);
         if (player != null && allowMimics) {
             if (isMimic == TriState.DEFAULT) {
-                isMimic = TriState.of(MimicEntity.shouldConvert(player.getWorld(), getPos(), player, mimicLootTable));
+                isMimic = TriState.of(MimicEntity.shouldConvert(player.getEntityWorld(), getPos(), player, mimicLootTable));
             }
 
             if (isMimic.get()) {
-                var mimic = MimicEntity.spawnFromChest(player.getWorld(), getPos());
+                var mimic = MimicEntity.spawnFromChest(player.getEntityWorld(), getPos());
                 if (mimic != null) {
                     mimicLootTable = null;
                 }

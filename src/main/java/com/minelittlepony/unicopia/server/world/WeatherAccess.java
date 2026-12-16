@@ -28,7 +28,7 @@ public interface WeatherAccess extends WorldView {
     @Environment(EnvType.CLIENT)
     default boolean isBelowClientCloudLayer(BlockPos pos) {
 
-        int range = MinecraftClient.isFancyGraphicsOrBetter() ? FANCY_CLOUDS_BUFFER_RANGE : CLOUDS_BUFFER_RANGE;
+        int range = MinecraftClient.usesImprovedTransparency() ? FANCY_CLOUDS_BUFFER_RANGE : CLOUDS_BUFFER_RANGE;
 
         if (pos.getY() < CLOUD_GENERATION_HEIGHT - range) {
             return true;

@@ -39,12 +39,12 @@ public record MsgRequestSpeciesChange (
             }
 
             if (force) {
-                if (((ServerWorld)sender.getWorld()).getGameRules().getBoolean(UGameRules.ANNOUNCE_TRIBE_JOINS)) {
+                if (sender.getEntityWorld().getGameRules().getValue(UGameRules.ANNOUNCE_TRIBE_JOINS)) {
                     Text message = Text.translatable("respawn.reason.joined_new_tribe",
                             sender.getDisplayName(),
                             player.getSpecies().getDisplayName(), player.getSpecies().getAltDisplayName());
-                    sender.getWorld().getPlayers().forEach(p -> {
-                        ((ServerPlayerEntity)p).sendMessageToClient(message, false);
+                    sender.getEntityWorld().getPlayers().forEach(p -> {
+                        p.sendMessageToClient(message, false);
                     });
                 }
 
