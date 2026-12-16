@@ -46,6 +46,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World.ExplosionSourceType;
 
@@ -61,6 +62,7 @@ public class DarkVortexSpell extends AbstractSpell implements ProjectileDelegate
             .build();
 
     private final DataTracker.Entry<Float> accumulatedMass = this.dataTracker.startTracking(TrackableDataType.FLOAT, 0F);
+    private final DataTracker.Entry<Integer> maxSize = this.dataTracker.startTracking(TrackableDataType.INT, 0);
 
     private final TargetSelecter targetSelecter = new TargetSelecter(this).setFilter(this::isValidTarget).setTargetowner(true).setTargetAllies(true);
 
@@ -107,8 +109,11 @@ public class DarkVortexSpell extends AbstractSpell implements ProjectileDelegate
 
         Vec3d origin = getOrigin(source);
         double mass = getMass() * 0.1;
-        double logarithm = 1 - (1D / (1 + (mass * mass)));
-        radius.update((float)Math.max(0.01, logarithm * source.asWorld().getServer().getGameRules().getInt(UGameRules.MAX_DARK_VORTEX_SIZE)), 200L);
+        double logarithm = 1 - (1D / (1 + MathHelper.square(mass)));
+        if (!source.isClient()) {
+            maxSize.set(source.asWorld().getServer().getGameRules().getInt(UGameRules.MAX_DARK_VORTEX_SIZE));
+        }
+        radius.update((float)Math.max(0.01, logarithm * maxSize.get()), 200L);
 
         if (source.asEntity().age % 20 == 0) {
             source.asWorld().playSound(null, source.getOrigin(), USounds.AMBIENT_DARK_VORTEX_ADDITIONS, SoundCategory.AMBIENT, 1, 1);
