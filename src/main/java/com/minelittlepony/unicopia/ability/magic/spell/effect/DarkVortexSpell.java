@@ -187,7 +187,10 @@ public class DarkVortexSpell extends AbstractSpell implements ProjectileDelegate
         accumulatedMass.set(m);
         double mass = getMass() * 0.1;
         double logarithm = 1 - (1D / (1 + (mass * mass)));
-        radius.update((float)Math.max(0.1, logarithm * source.asWorld().getServer().getGameRules().getInt(UGameRules.MAX_DARK_VORTEX_SIZE)), 200L);
+        if (!source.isClient()) {
+            maxSize.set(source.asWorld().getServer().getGameRules().getInt(UGameRules.MAX_DARK_VORTEX_SIZE));
+        }
+        radius.update((float)Math.max(0.1, logarithm * maxSize.get()), 200L);
         if (m < 1) {
             super.tickDying(source);
         }
