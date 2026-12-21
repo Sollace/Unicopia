@@ -80,10 +80,8 @@ public class EatMuffinGoal extends BreakHeartGoal {
                 projectile.discard();
 
                 if (mob instanceof AnimalEntity animal) {
-                    if (mob.getWorld().random.nextInt(12) == 0) {
-                        Entity player = ((PhysicsBodyProjectileEntity) target).getOwner();
-
-                        animal.lovePlayer(player instanceof PlayerEntity ? (PlayerEntity)player : null);
+                    if (mob.getEntityWorld().random.nextInt(12) == 0) {
+                        animal.lovePlayer(projectile.getOwner() instanceof PlayerEntity player ? player : null);
                         animal.setLoveTicks(1000);
                     }
                 }

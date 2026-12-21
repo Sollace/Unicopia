@@ -28,9 +28,9 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
@@ -181,26 +181,26 @@ public class MagicBeamEntity extends MagicProjectileEntity implements Caster<Mag
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound compound) {
-        super.readCustomDataFromNbt(compound);
-        getDataTracker().set(HYDROPHOBIC, compound.getBoolean("hydrophobic", false));
-        physics.fromNBT(compound, getRegistryManager());
-        spells.getSlots().fromNBT(compound, getRegistryManager());
-        var level = compound.get("level", Levelled.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE)).orElse(Levelled.ZERO);
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        getDataTracker().set(HYDROPHOBIC, input.getBoolean("hydrophobic", false));
+        physics.read(input);
+        spells.getSlots().read(input);
+        var level = input.read("level", Levelled.CODEC).orElse(Levelled.ZERO);
         dataTracker.set(MAX_LEVEL, level.getMax());
         dataTracker.set(LEVEL, level.get());
-        var corruption = compound.get("corruption", Levelled.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE)).orElse(Levelled.ZERO);
+        var corruption = input.read("corruption", Levelled.CODEC).orElse(Levelled.ZERO);
         dataTracker.set(MAX_CORRUPTION, corruption.getMax());
         dataTracker.set(CORRUPTION, corruption.get());
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound compound) {
-        super.writeCustomDataToNbt(compound);
-        compound.put("level", Levelled.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE), level);
-        compound.put("corruption", Levelled.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE), corruption);
-        compound.putBoolean("hydrophobic", getHydrophobic());
-        physics.toNBT(compound, getRegistryManager());
-        spells.getSlots().toNBT(compound, getRegistryManager());
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
+        output.put("level", Levelled.CODEC, level);
+        output.put("corruption", Levelled.CODEC, corruption);
+        output.putBoolean("hydrophobic", getHydrophobic());
+        physics.write(output);
+        spells.getSlots().write(output);
     }
 }

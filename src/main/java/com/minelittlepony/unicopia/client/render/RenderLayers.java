@@ -16,7 +16,7 @@ import net.minecraft.util.math.ColorHelper;
 
 import static net.minecraft.client.render.RenderLayer.*;
 
-public final class RenderLayers {
+public final class RenderLayers extends net.minecraft.client.render.RenderLayers {
 
     public static final int DEFAULT_MAGIC_COLOR = ColorHelper.fromFloats(0.6F, 0.8F, 0.9F, 1);
 

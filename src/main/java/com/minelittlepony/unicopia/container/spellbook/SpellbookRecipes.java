@@ -17,7 +17,7 @@ import net.minecraft.util.Identifier;
 
 public record SpellbookRecipes(Map<RegistryKey<net.minecraft.recipe.Recipe<?>>, List<RecipeDisplay>> recipeDisplays) {
     public static final PacketCodec<RegistryByteBuf, SpellbookRecipes> PACKET_CODEC = PacketCodec.tuple(
-            PacketCodecs.map(HashMap::new, RegistryKey.createPacketCodec(RegistryKeys.RECIPE), RecipeDisplay.STREAM_CODEC.collect(PacketCodecs.toList())), SpellbookRecipes::recipeDisplays,
+            PacketCodecs.map(HashMap::new, RegistryKey.createPacketCodec(RegistryKeys.RECIPE), RecipeDisplay.PACKET_CODEC.collect(PacketCodecs.toList())), SpellbookRecipes::recipeDisplays,
             SpellbookRecipes::new
     );
 

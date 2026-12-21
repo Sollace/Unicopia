@@ -12,6 +12,7 @@ import com.minelittlepony.unicopia.util.serialization.NbtSerialisable;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.World;
 
 class ManaContainer implements MagicReserves, Tickable, NbtSerialisable, Copyable<ManaContainer> {
     private final Pony pony;
@@ -86,7 +87,7 @@ class ManaContainer implements MagicReserves, Tickable, NbtSerialisable, Copyabl
     }
 
     @Override
-    public void tick() {
+    public void tick(World world) {
         bars.values().forEach(BarInst::tick);
 
         exertion.addPercent(-10);

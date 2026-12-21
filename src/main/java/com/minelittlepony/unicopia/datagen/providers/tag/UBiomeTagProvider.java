@@ -18,7 +18,7 @@ public class UBiomeTagProvider extends FabricTagProvider<Biome> {
 
     @Override
     protected void configure(WrapperLookup lookup) {
-        getOrCreateTagBuilder(BiomeTags.IS_FOREST)
+        builder(BiomeTags.IS_FOREST)
             .add(UBiomes.SWEET_APPLE_ORCHARD);
     }
 }

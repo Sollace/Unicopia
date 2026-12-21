@@ -1,18 +1,19 @@
 package com.minelittlepony.unicopia.server.world;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.*;
 
 import org.jetbrains.annotations.Nullable;
 
 import com.minelittlepony.unicopia.util.Tickable;
-import com.minelittlepony.unicopia.util.serialization.NbtSerialisable;
+import com.minelittlepony.unicopia.util.Untyped;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerChunkLoadingManager;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
@@ -20,9 +21,10 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
 
+/**
+ * An overlay which stores per-block data for a world.
+ */
 public class WorldOverlay<T extends WorldOverlay.State> extends PersistentState implements Tickable {
-
-    private final World world;
 
     private final Long2ObjectMap<Chunk> chunks = new Long2ObjectOpenHashMap<>();
 
@@ -32,39 +34,30 @@ public class WorldOverlay<T extends WorldOverlay.State> extends PersistentState 
     @Nullable
     private final BiConsumer<Long2ObjectMap<T>, List<ServerPlayerEntity>> updateSender;
 
-    public static <T extends State> PersistentStateKey<WorldOverlay<T>> createAccessor(Identifier id, Supplier<T> factory, @Nullable BiConsumer<Long2ObjectMap<T>, List<ServerPlayerEntity>> updateSender) {
-        return createAccessor(id, w -> new WorldOverlay<>(w, factory, updateSender));
+    public static <T extends WorldOverlay.State> Supplier<WorldOverlay<T>> createFactory(Supplier<T> stateFactory, @Nullable BiConsumer<Long2ObjectMap<T>, List<ServerPlayerEntity>> updateSender) {
+        return () -> new WorldOverlay<>(stateFactory, updateSender);
     }
 
-    public static  <T extends State> PersistentStateKey<WorldOverlay<T>> createAccessor(Identifier id, Supplier<WorldOverlay<T>> overlayFactory) {
-        return new PersistentStateKey<>(id, NbtCompound.CODEC.xmap(tag -> {
-            WorldOverlay<T> overlay = overlayFactory.get();
-            overlay.readNbt(tag, context.getWorldOrThrow().getRegistryManager());
+    public static <T extends WorldOverlay.State> Codec<WorldOverlay<T>> codec(Codec<T> stateCodec, Supplier<WorldOverlay<T>> factory) {
+        return Codec.unboundedMap(Codec.LONG, ChunkStates.codec(stateCodec)).fieldOf("chunks").xmap(chunks -> {
+            var overlay = factory.get();
+            overlay.setChunks(chunks);
             return overlay;
-        }, overlay -> {
-            return overlay.writeNbt(new NbtCompound(), context.getWorldOrThrow().getRegistryManager());
-        }), overlayFactory);
+        }, overlay -> Untyped.cast(overlay.chunks)).codec();
     }
 
-    WorldOverlay(World world, Supplier<T> factory, @Nullable BiConsumer<Long2ObjectMap<T>, List<ServerPlayerEntity>> updateSender) {
-        this.world = world;
+    public static <T extends State> PersistentStateKey<WorldOverlay<T>> createAccessor(Identifier id, Codec<T> stateCodec, Supplier<WorldOverlay<T>> factory) {
+        return new PersistentStateKey<>(id, codec(stateCodec, factory), factory);
+    }
+
+    private WorldOverlay(Supplier<T> factory, @Nullable BiConsumer<Long2ObjectMap<T>, List<ServerPlayerEntity>> updateSender) {
         this.factory = factory;
         this.updateSender = updateSender;
     }
 
-    public NbtCompound writeNbt(NbtCompound compound, WrapperLookup lookup) {
-        NbtCompound destructions = new NbtCompound();
-        this.chunks.forEach((id, chunk) -> {
-            destructions.put(id.toString(), chunk.toNBT(lookup));
-        });
-        compound.put("chunks", destructions);
-        return compound;
-    }
-
-    public void readNbt(NbtCompound compound, WrapperLookup lookup) {
-        NbtCompound d = compound.getCompoundOrEmpty("chunks");
-        d.getKeys().forEach(id -> {
-            chunks.computeIfAbsent(Long.valueOf(id), Chunk::new).fromNBT(d.getCompoundOrEmpty(id), lookup);
+    private void setChunks(Map<Long, ChunkLike<T>> chunks) {
+        chunks.entrySet().forEach(chunk -> {
+            this.chunks.put(chunk.getKey().longValue(), new Chunk(chunk.getKey(), chunk.getValue()));
         });
     }
 
@@ -91,23 +84,46 @@ public class WorldOverlay<T extends WorldOverlay.State> extends PersistentState 
     }
 
     @Override
-    public void tick() {
+    public void tick(World world) {
         synchronized (locker) {
             chunks.long2ObjectEntrySet().removeIf(entry -> entry.getValue().tick());
 
-            if (world instanceof ServerWorld sw) {
+            if (updateSender != null && world instanceof ServerWorld sw) {
                 chunks.forEach((chunkPos, chunk) -> chunk.sendUpdates(sw));
             }
         }
     }
 
-    private class Chunk implements NbtSerialisable {
-        private final Long2ObjectMap<T> states = new Long2ObjectOpenHashMap<>();
+    interface ChunkLike<T> {
+        Map<Long, T> states();
+    }
+
+    private record ChunkStates<T extends WorldOverlay.State>(Map<Long, T> states) implements ChunkLike<T> {
+        public static <T extends WorldOverlay.State> Codec<? extends ChunkLike<T>> codec(Codec<T> stateCodec) {
+            return RecordCodecBuilder.create(i -> i.group(
+                    Codec.unboundedMap(Codec.LONG, stateCodec).fieldOf("states").forGetter(ChunkLike::states)
+            ).apply(i, ChunkStates::new));
+        }
+    }
+
+    private final class Chunk implements ChunkLike<T> {
+        private final Long2ObjectMap<T> states;
 
         private final long pos;
 
         Chunk(long pos) {
             this.pos = pos;
+            this.states = new Long2ObjectOpenHashMap<>();
+        }
+
+        Chunk(long pos, ChunkLike<T> states) {
+            this.pos = pos;
+            this.states = new Long2ObjectOpenHashMap<>(states.states());
+        }
+
+        @Override
+        public Map<Long, T> states() {
+            return states;
         }
 
         @Nullable
@@ -133,43 +149,19 @@ public class WorldOverlay<T extends WorldOverlay.State> extends PersistentState 
         }
 
         void sendUpdates(ServerWorld world) {
-            if (updateSender == null) {
-                return;
-            }
-
             if (!world.getChunkManager().isChunkLoaded(ChunkPos.getPackedX(pos), ChunkPos.getPackedZ(pos))) {
                 return;
             }
 
-            ServerChunkLoadingManager storage = world.getChunkManager().chunkLoadingManager;
-
-            List<ServerPlayerEntity> players = storage.getPlayersWatchingChunk(new ChunkPos(pos), false);
+            List<ServerPlayerEntity> players = world.getChunkManager().chunkLoadingManager.getPlayersWatchingChunk(new ChunkPos(pos), false);
 
             if (!players.isEmpty()) {
                 updateSender.accept(states, players);
             }
         }
-
-        @Override
-        public void toNBT(NbtCompound compound, WrapperLookup lookup) {
-            NbtCompound states = new NbtCompound();
-            this.states.forEach((id, state) -> {
-                states.put(id.toString(), state.toNBT(lookup));
-            });
-            compound.put("states", states);
-        }
-
-        @Override
-        public void fromNBT(NbtCompound compound, WrapperLookup lookup) {
-            NbtCompound d = compound.getCompoundOrEmpty("states");
-            chunks.clear();
-            d.getKeys().forEach(id -> {
-                states.computeIfAbsent(Long.valueOf(id), i -> factory.get()).fromNBT(d.getCompoundOrEmpty(id), lookup);
-            });
-        }
     }
 
-    public interface State extends NbtSerialisable {
+    public interface State {
         boolean tick();
     }
 }

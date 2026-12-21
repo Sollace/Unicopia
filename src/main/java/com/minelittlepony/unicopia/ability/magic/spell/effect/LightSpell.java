@@ -81,7 +81,7 @@ public class LightSpell extends AbstractSpell implements TimedSpell, ProjectileD
                         return caster.getOriginVector().add(VecHelper.supply(() -> caster.asWorld().random.nextInt(3) - 1));
                     }));
                     entity.setMaster(caster);
-                    entity.getWorld().spawnEntity(entity);
+                    entity.getEntityWorld().spawnEntity(entity);
 
                     ref.set(entity);
                 }
@@ -104,7 +104,7 @@ public class LightSpell extends AbstractSpell implements TimedSpell, ProjectileD
         }
         lights.forEach(ref -> {
             ref.ifPresent(caster.asWorld(), e -> {
-                e.getWorld().sendEntityStatus(e, (byte)60);
+                e.getEntityWorld().sendEntityStatus(e, (byte)60);
                 e.discard();
             });
         });

@@ -33,15 +33,15 @@ import net.minecraft.block.entity.BlockEntityTicker;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.Property;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
@@ -148,7 +148,7 @@ public class HiveBlock extends ConnectingBlock implements BlockEntityProvider {
     protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
         if (EquineContext.of(player).getCompositeRace().includes(Race.CHANGELING)) {
             world.setBlockState(pos, state.with(CONSUMING, true));
-            if (!world.isClient) {
+            if (!world.isClient()) {
                 BlockEntityUtil.getOrCreateBlockEntity(world, pos, UBlockEntities.HIVE_STORAGE).ifPresent(data -> {
 
                     if (data.opening) {
@@ -214,18 +214,18 @@ public class HiveBlock extends ConnectingBlock implements BlockEntityProvider {
         }
 
         @Override
-        protected void readNbt(NbtCompound nbt, WrapperLookup lookup) {
-            opening = nbt.getBoolean("opening", false);
-            closing = nbt.getBoolean("closing", false);
+        protected void readData(ReadView input) {
+            opening = input.getBoolean("opening", false);
+            closing = input.getBoolean("closing", false);
             storedBlocks.clear();
-            nbt.get("storedBlocks", Entry.MAP_CODEC, lookup.getOps(NbtOps.INSTANCE)).ifPresent(storedBlocks::putAll);
+            input.read("storedBlocks", Entry.MAP_CODEC).ifPresent(storedBlocks::putAll);
         }
 
         @Override
-        protected void writeNbt(NbtCompound nbt, WrapperLookup lookup) {
-            nbt.putBoolean("opening", opening);
-            nbt.putBoolean("closing", closing);
-            nbt.put("storedBlocks", Entry.MAP_CODEC, lookup.getOps(NbtOps.INSTANCE), storedBlocks);
+        protected void writeData(WriteView output) {
+            output.putBoolean("opening", opening);
+            output.putBoolean("closing", closing);
+            output.put("storedBlocks", Entry.MAP_CODEC, storedBlocks);
         }
 
         static void tick(World world, BlockPos pos, BlockState state, TileData data) {
@@ -259,7 +259,7 @@ public class HiveBlock extends ConnectingBlock implements BlockEntityProvider {
 
                     if (consumed.add(adjacent.toImmutable()) && !storedBlocks.containsKey(adjacent)) {
                         BlockEntity data = world.getBlockEntity(adjacent);
-                        storedBlocks.put(adjacent.toImmutable(), new Entry(adjacent.toImmutable(), s, data instanceof TileData ? Optional.empty() : Optional.ofNullable(data).map(d -> d.createNbtWithId(world.getRegistryManager()))));
+                        storedBlocks.put(adjacent.toImmutable(), new Entry(adjacent.toImmutable(), s, data instanceof TileData ? Optional.empty() : Optional.ofNullable(data).map(d -> d.createNbtWithIdentifyingData(world.getRegistryManager()))));
 
                         if (s.isOf(UBlocks.CHITIN)) {
                             world.breakBlock(adjacent, false);

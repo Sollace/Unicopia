@@ -210,7 +210,7 @@ public class ShieldSpell extends AbstractSpell {
         Vec3d origin = getOrigin(source);
         targetSelecter.getEntities(source, radius.getValue()).forEach(i -> {
             try {
-                applyRadialEffect(source, i, i.getPos().distanceTo(origin), radius.getValue());
+                applyRadialEffect(source, i, i.getEntityPos().distanceTo(origin), radius.getValue());
             } catch (Throwable e) {
                 Unicopia.LOGGER.error("Error updating radial effect", e);
             }

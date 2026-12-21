@@ -4,8 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import org.lwjgl.glfw.GLFW;
-
 import com.minelittlepony.common.client.gui.GameGui;
 import com.minelittlepony.common.client.gui.element.Label;
 import com.minelittlepony.unicopia.Race;
@@ -13,10 +11,13 @@ import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.network.Channel;
 import com.minelittlepony.unicopia.network.MsgRequestSpeciesChange;
 
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.ScreenRect;
 import net.minecraft.client.gui.widget.Widget;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.client.input.MouseInput;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Colors;
@@ -142,14 +143,14 @@ public class TribeSelectionScreen extends GameGui implements HidesHud {
             var element = options.get(0);
 
             float diff = (targetScroll - MathHelper.lerp(client.getRenderTickCounter().getTickProgress(false), prevScrollPosition, scrollPosition)) * 7;
-            context.drawTexture(RenderLayer::getGuiTextured, TEXTURE, (width / 2) + 40 + (scrollPosition < targetScroll ? (int)diff : 0), element.getY() - 20, 10, 165, 153, 30, 85, 312, 312);
-            context.drawTexture(RenderLayer::getGuiTextured, TEXTURE, (width / 2) - 80 + (scrollPosition > targetScroll ? (int)diff : 0), element.getY() - 20, 10, 195, 153, 30, 85, 312, 312);
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE, (width / 2) + 40 + (scrollPosition < targetScroll ? (int)diff : 0), element.getY() - 20, 10, 165, 153, 30, 85, 312, 312);
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE, (width / 2) - 80 + (scrollPosition > targetScroll ? (int)diff : 0), element.getY() - 20, 10, 195, 153, 30, 85, 312, 312);
             if (element.getBounds().left < 0) {
-                context.drawTexture(RenderLayer::getGuiTextured, TEXTURE, 20, element.getY() - 10, 10, 188, 235, 24, 60, 312, 312);
+                context.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE, 20, element.getY() - 10, 10, 188, 235, 24, 60, 312, 312);
             }
             element = options.get(options.size() - 1);
             if (element.getBounds().right() > width) {
-                context.drawTexture(RenderLayer::getGuiTextured, TEXTURE, width - 50, element.getY() - 10, 10, 164, 235, 24, 60, 312, 312);
+                context.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE, width - 50, element.getY() - 10, 10, 164, 235, 24, 60, 312, 312);
             }
         }
     }
@@ -161,19 +162,19 @@ public class TribeSelectionScreen extends GameGui implements HidesHud {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyInput input) {
 
-        if (keyCode == GLFW.GLFW_KEY_LEFT) {
+        if (input.isLeft()) {
             scroll(Math.max(SELECTION - 1, 0), true);
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_RIGHT) {
+        if (input.isRight()) {
             scroll(Math.min(SELECTION + 1, options.size() - 1), true);
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_ENTER) {
+        if (input.isEnter()) {
             if (options.get(SELECTION).active) {
-                options.get(SELECTION).onPress();
+                options.get(SELECTION).onPress(input);
             }
         }
 
@@ -217,8 +218,8 @@ public class TribeSelectionScreen extends GameGui implements HidesHud {
         }
 
         @Override
-        protected boolean isValidClickButton(int button) {
-            return button == 0;
+        protected boolean isValidClickButton(MouseInput input) {
+            return input.button() == InputUtil.GLFW_MOUSE_BUTTON_LEFT;
         }
 
         @Override
@@ -232,10 +233,10 @@ public class TribeSelectionScreen extends GameGui implements HidesHud {
         }
 
         @Override
-        public void renderWidget(DrawContext context, int mouseX, int mouseY, float partialTicks) {
+        public void drawIcon(DrawContext context, int mouseX, int mouseY, float tickDelta) {
             this.hovered = isMouseOver(mouseX, mouseY);
             getStyle().setColor(isSelected() ? Colors.ALTERNATE_WHITE : Colors.GRAY);
-            super.renderWidget(context, mouseX, mouseY, partialTicks);
+            super.drawIcon(context, mouseX, mouseY, tickDelta);
         }
     }
 }

@@ -2,6 +2,8 @@ package com.minelittlepony.unicopia.client.gui;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import org.joml.Matrix3x2fStack;
 import org.joml.Vector4f;
 
 import com.google.common.base.MoreObjects;
@@ -18,7 +20,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.*;
 import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
 import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.ComponentMap;
 import net.minecraft.item.Item.TooltipContext;
 import net.minecraft.item.tooltip.TooltipType;
@@ -60,7 +61,7 @@ public class DismissSpellScreen extends GameGui {
         }
 
         double minimalDistance = 75 * (ring - 1) - 25;
-        Vec3d origin = pony.asEntity().getPos();
+        Vec3d origin = pony.asEntity().getEntityPos();
 
         placeableSpells.forEach(placeable -> {
             placeable.getPosition().ifPresent(position -> {
@@ -83,25 +84,25 @@ public class DismissSpellScreen extends GameGui {
         relativeMouseX = -width + mouseX * 2;
         relativeMouseY = -height + mouseY * 2;
 
-        MatrixStack matrices = context.getMatrices();
-        matrices.push();
-        matrices.translate(width - mouseX, height - mouseY, 0);
+        Matrix3x2fStack matrices = context.getMatrices();
+        matrices.pushMatrix();
+        matrices.translate(width - mouseX, height - mouseY);
 
 
         super.render(context, mouseX, mouseY, delta);
 
-        DrawableUtil.drawLine(matrices, 0, 0, relativeMouseX, relativeMouseY, 0xFFFFFF88);
+        DrawableUtil.drawLine(context, 0, 0, relativeMouseX, relativeMouseY, 0xFFFFFF88);
         DrawableUtil.renderRaceIcon(context, pony.getObservedSpecies(), 0, 0, 16);
-        matrices.pop();
+        matrices.popMatrix();
 
-        DrawableUtil.drawLine(matrices, mouseX, mouseY - 4, mouseX, mouseY + 4, 0xFFAAFF99);
-        DrawableUtil.drawLine(matrices, mouseX - 4, mouseY, mouseX + 4, mouseY, 0xFFAAFF99);
+        DrawableUtil.drawLine(context, mouseX, mouseY - 4, mouseX, mouseY + 4, 0xFFAAFF99);
+        DrawableUtil.drawLine(context, mouseX - 4, mouseY, mouseX + 4, mouseY, 0xFFAAFF99);
 
-        matrices.push();
-        matrices.translate(0, 0, 300);
+        matrices.pushMatrix();
+        matrices.translate(0, 0);//, 300);
         Text cancel = Text.translatable("gui.unicopia.dispell_screen.cancel");
         context.drawText(getFont(), cancel, (width - getFont().getWidth(cancel)) / 2, height - 30, 0xFFFFFFFF, true);
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     @Override
@@ -157,7 +158,7 @@ public class DismissSpellScreen extends GameGui {
         }
 
         @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        public boolean mouseClicked(Click click, boolean doubled) {
             if (isMouseOver(relativeMouseX, relativeMouseY)) {
                 remove(this);
                 pony.getSpellSlot().removeIf(spell -> spell == this.spell);
@@ -175,28 +176,28 @@ public class DismissSpellScreen extends GameGui {
 
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float tickDelta) {
-            MatrixStack matrices = context.getMatrices();
+            Matrix3x2fStack matrices = context.getMatrices();
 
             var type = actualSpell.getTypeAndTraits();
 
             copy.set(mouseX - width * 0.5F - x * 0.5F, mouseY - height * 0.5F - y * 0.5F, 0, 0);
 
-            DrawableUtil.drawLine(matrices, 0, 0, (int)x, (int)y, actualSpell.getAffinity().getColor().getColorValue());
+            DrawableUtil.drawLine(context, 0, 0, (int)x, (int)y, actualSpell.getAffinity().getColor().getColorValue());
 
 
             int color = type.type().getColor() << 2;
 
-            matrices.push();
-            matrices.translate(x, y, 0);
+            matrices.pushMatrix();
+            matrices.translate(x, y);
 
-            matrices.push();
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(((MinecraftClient.getInstance().player.age + tickDelta) * 2) % 360));
+            matrices.pushMatrix();
+            matrices.rotate(((MinecraftClient.getInstance().player.age + tickDelta) * 2) % 360 * MathHelper.RADIANS_PER_DEGREE);
             DrawableUtil.renderItemIcon(context, actualSpell.isDead() ? UItems.BOTCHED_GEM.getDefaultStack() : type.getDefaultStack(),
                     -8,
                     -8,
                     1
             );
-            matrices.pop();
+            matrices.popMatrix();
 
             boolean hovered = isMouseOver(relativeMouseX, relativeMouseY);
             double radius = (hovered ? 9 + MathHelper.sin((MinecraftClient.getInstance().player.age + tickDelta) / 9F) : 7);
@@ -233,7 +234,7 @@ public class DismissSpellScreen extends GameGui {
                 lastMouseOver = false;
             }
 
-            matrices.pop();
+            matrices.popMatrix();
         }
 
         @Override
@@ -256,7 +257,7 @@ public class DismissSpellScreen extends GameGui {
     }
 
     static void playClickEffect() {
-        MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(USounds.Vanilla.UI_BUTTON_CLICK.value(), 6, 0.3F));
+        MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.ui(USounds.Vanilla.UI_BUTTON_CLICK.value(), 6, 0.3F));
     }
 
     static double squareDistance(double x1, double y1, double x2, double y2) {

@@ -4,7 +4,6 @@ import java.util.Optional;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.PillarBlock;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemUsageContext;
 import net.minecraft.loot.LootTable;
 import net.minecraft.loot.context.LootContextParameters;
@@ -30,7 +29,7 @@ public class StrippablePillarBlock extends PillarBlock implements StrippingLoota
 
     @Override
     public boolean onStripped(ItemUsageContext context) {
-        context.getStack().damage(2, context.getPlayer(), LivingEntity.getSlotForHand(context.getHand()));
+        context.getStack().damage(2, context.getPlayer(), context.getHand());
         if (context.getWorld() instanceof ServerWorld sw) {
             getStrippingLootTableKey().map(sw.getServer().getReloadableRegistries()::getLootTable).ifPresent(table -> {
                 table.generateLoot(new LootWorldContext.Builder(sw)

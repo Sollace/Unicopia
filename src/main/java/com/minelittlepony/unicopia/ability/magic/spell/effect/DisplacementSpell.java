@@ -84,7 +84,7 @@ public class DisplacementSpell extends AbstractSpell implements HomingSpell, Pro
     }
 
     private void apply(Caster<?> originator, Entity target) {
-        Vec3d destinationPos = target.getPos();
+        Vec3d destinationPos = target.getEntityPos();
         Vec3d destinationVel = target.getVelocity();
 
         Vec3d sourcePos = originator.getOriginVector();

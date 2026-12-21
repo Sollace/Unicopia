@@ -1,6 +1,7 @@
 package com.minelittlepony.unicopia.entity.mob;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import org.jetbrains.annotations.Nullable;
@@ -9,8 +10,13 @@ import com.minelittlepony.unicopia.UTags;
 import com.minelittlepony.unicopia.client.render.VirtualBlockRenderView;
 import com.minelittlepony.unicopia.item.enchantment.EnchantmentUtil;
 import com.minelittlepony.unicopia.mixin.MixinBlockEntity;
+import com.minelittlepony.unicopia.network.track.DataTracker.Entry;
+import com.minelittlepony.unicopia.network.track.Trackable;
+import com.minelittlepony.unicopia.network.track.TrackableDataType;
 import com.minelittlepony.unicopia.server.world.UnicopiaWorldProperties;
 import com.minelittlepony.unicopia.util.InventoryUtil;
+import com.minelittlepony.unicopia.util.serialization.Persistable;
+
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -18,6 +24,8 @@ import net.minecraft.block.ChestBlock;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.block.enums.ChestType;
+import net.minecraft.entity.ContainerUser;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
@@ -37,7 +45,6 @@ import net.minecraft.item.Items;
 import net.minecraft.loot.LootTable;
 import net.minecraft.loot.LootTables;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.screen.GenericContainerScreenHandler;
 import net.minecraft.screen.NamedScreenHandlerFactory;
@@ -45,6 +52,8 @@ import net.minecraft.screen.ScreenHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -61,19 +70,21 @@ public class MimicEntity extends PathAwareEntity {
     static final byte CLOSE_MOUTH = (byte)201;
     static final float DIFFICULTY_WEIGHT = 0.6F;
     static final float LUCK_EFFECT_WEIGHT = 0.8F;
-    static final TrackedData<NbtCompound> CHEST_DATA = DataTracker.registerData(MimicEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
     static final TrackedData<Boolean> MOUTH_OPEN = DataTracker.registerData(MimicEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+
+
+    private final Entry<NbtCompound> chestNbt = Trackable.of(this).getDataTrackers().getPrimaryTracker().startTracking(TrackableDataType.NBT, new NbtCompound());
 
     @Nullable
     private ChestBlockEntity chestData;
 
     private int openTicks;
-    private final Set<PlayerEntity> observingPlayers = new HashSet<>();
+    private final Set<ContainerUser> observingUsers = new HashSet<>();
 
     private final VirtualBlockRenderView renderView = new VirtualBlockRenderView() {
         @Override
         public BlockRenderView proxy() {
-            return getWorld();
+            return getEntityWorld();
         }
 
         @Override
@@ -115,11 +126,12 @@ public class MimicEntity extends PathAwareEntity {
             return false;
         }
 
-        var localDifficulty = world.getLocalDifficulty(pos);
-        if (localDifficulty.getGlobalDifficulty() == Difficulty.PEACEFUL) {
-            return false;
-        }
         if (world instanceof ServerWorld sw) {
+            var localDifficulty = sw.getLocalDifficulty(pos);
+            if (localDifficulty.getGlobalDifficulty() == Difficulty.PEACEFUL) {
+                return false;
+            }
+
             float difficulty = MathHelper.clamp(localDifficulty.getLocalDifficulty() / 4F, 0F, 1F) * DIFFICULTY_WEIGHT;
             float luck = (1 - EnchantmentUtil.getLuckPercentage(0, player)) * LUCK_EFFECT_WEIGHT;
             UnicopiaWorldProperties properties = UnicopiaWorldProperties.forWorld(sw);
@@ -165,17 +177,21 @@ public class MimicEntity extends PathAwareEntity {
 
     MimicEntity(EntityType<? extends MimicEntity> type, World world) {
         super(type, world);
+        Trackable.of(this).getDataTrackers().onDataEntryChanged(entry -> {
+            if (entry.equals(chestNbt)) {
+                setChest(Persistable.readFromNbt(this, chestNbt.get(), this::readChestData));
+            }
+        });
     }
 
     @Override
     protected void initDataTracker(Builder builder) {
         super.initDataTracker(builder);
-        builder.add(CHEST_DATA, new NbtCompound());
         builder.add(MOUTH_OPEN, false);
     }
 
     @Override
-    public boolean isCollidable() {
+    public boolean isCollidable(@Nullable Entity other) {
         return isAlive();
     }
 
@@ -194,10 +210,6 @@ public class MimicEntity extends PathAwareEntity {
     public void setChest(ChestBlock chest) {
         if (chest.createBlockEntity(getBlockPos(), chest.getDefaultState()) instanceof ChestBlockEntity be) {
             setChest(be);
-            be.setLootTable(LootTables.ABANDONED_MINESHAFT_CHEST, getWorld().getRandom().nextLong());
-            if (!getWorld().isClient) {
-                dataTracker.set(CHEST_DATA, writeChestData(chestData));
-            }
         }
     }
 
@@ -205,10 +217,10 @@ public class MimicEntity extends PathAwareEntity {
         this.chestData = chestData;
         if (chestData != null) {
             ((MimicGeneratable)chestData).setAllowMimics(false);
-            chestData.setWorld(getWorld());
+            chestData.setWorld(getEntityWorld());
         }
-        if (!getWorld().isClient) {
-            dataTracker.set(CHEST_DATA, chestData == null ? new NbtCompound() : writeChestData(chestData));
+        if (!getEntityWorld().isClient()) {
+            chestNbt.set(chestData == null ? new NbtCompound() : Persistable.writeToNbt(this, view -> writeChestData(chestData, view)));
         }
     }
 
@@ -250,8 +262,8 @@ public class MimicEntity extends PathAwareEntity {
     public void tick() {
         super.tick();
 
-        if (!getWorld().isClient) {
-            if (age < 12 || (getTarget() == null && this.lastAttackedTicks < age - 30)) {
+        if (!getEntityWorld().isClient()) {
+            if (age < 12 || (getTarget() == null && ticksSinceLastAttack < 30)) {
                 BlockPos pos = getBlockPos();
                 setPosition(
                         pos.getX() + 0.5,
@@ -261,12 +273,12 @@ public class MimicEntity extends PathAwareEntity {
                 setBodyYaw(MathHelper.floor(getBodyYaw() / 90) * 90);
                 setYaw(MathHelper.floor(getYaw() / 90) * 90);
                 setHeadYaw(MathHelper.floor(getHeadYaw() / 90) * 90);
-                if (getHealth() < getMaxHealth() && getWorld().random.nextInt(20) == 0) {
+                if (getHealth() < getMaxHealth() && getEntityWorld().random.nextInt(20) == 0) {
                     heal(1);
                 } else if (age % 150 == 0 && chestData != null && !isMouthOpen()) {
-                    if (getWorld().getClosestPlayer(this, 15) == null) {
-                        getWorld().setBlockState(getBlockPos(), chestData.getCachedState().withIfExists(ChestBlock.FACING, getHorizontalFacing()));
-                        if (getWorld().getBlockEntity(getBlockPos()) instanceof ChestBlockEntity be) {
+                    if (getEntityWorld().getClosestPlayer(this, 15) == null) {
+                        getEntityWorld().setBlockState(getBlockPos(), chestData.getCachedState().withIfExists(ChestBlock.FACING, getHorizontalFacing()));
+                        if (getEntityWorld().getBlockEntity(getBlockPos()) instanceof ChestBlockEntity be) {
                             InventoryUtil.copyInto(chestData, be);
                             ((MimicGeneratable)be).setMimic(true);
                             discard();
@@ -275,7 +287,7 @@ public class MimicEntity extends PathAwareEntity {
                 }
             }
 
-            if (!observingPlayers.isEmpty()) {
+            if (!observingUsers.isEmpty()) {
                 setMouthOpen(true);
             }
         }
@@ -284,9 +296,9 @@ public class MimicEntity extends PathAwareEntity {
             setChest((ChestBlock)Blocks.CHEST);
         }
 
-        if (getWorld().isClient) {
+        if (getEntityWorld().isClient()) {
             ((MixinBlockEntity)chestData).setPos(getBlockPos());
-            ChestBlockEntity.clientTick(getWorld(), getBlockPos(), chestData.getCachedState(), chestData);
+            ChestBlockEntity.clientTick(getEntityWorld(), getBlockPos(), chestData.getCachedState(), chestData);
         }
 
         if (openTicks > 0 && --openTicks <= 0) {
@@ -343,9 +355,7 @@ public class MimicEntity extends PathAwareEntity {
     @Override
     public void onTrackedDataSet(TrackedData<?> data) {
         super.onTrackedDataSet(data);
-        if (CHEST_DATA.equals(data) && getWorld().isClient) {
-            setChest(readChestData(dataTracker.get(CHEST_DATA)));
-        } else if (MOUTH_OPEN.equals(data)) {
+        if (MOUTH_OPEN.equals(data)) {
             if (chestData != null) {
                 chestData.onSyncedBlockEvent(1, isMouthOpen() ? 1 : 0);
             }
@@ -353,16 +363,16 @@ public class MimicEntity extends PathAwareEntity {
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
-        setChest(nbt.getCompound("chest").map(this::readChestData).orElse(null));
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        setChest(input.getOptionalReadView("chest").map(this::readChestData).orElse(null));
     }
 
     @Nullable
-    private ChestBlockEntity readChestData(NbtCompound nbt) {
-        @Nullable BlockState state = nbt.get("state", BlockState.CODEC).orElse(null);
-        if (state != null && BlockEntity.createFromNbt(getBlockPos(), state, nbt.getCompoundOrEmpty("data"), getRegistryManager()) instanceof ChestBlockEntity data) {
-            data.setWorld(getWorld());
+    private ChestBlockEntity readChestData(ReadView input) {
+        @Nullable BlockState state = input.read("state", BlockState.CODEC).orElse(null);
+        if (state != null && BlockEntity.createFromNbt(getBlockPos(), state, input.read("data", NbtCompound.CODEC).orElseGet(NbtCompound::new), getRegistryManager()) instanceof ChestBlockEntity data) {
+            data.setWorld(getEntityWorld());
             ((MimicGeneratable)data).setAllowMimics(false);
             return data;
         }
@@ -370,26 +380,23 @@ public class MimicEntity extends PathAwareEntity {
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
         if (chestData != null) {
-            nbt.put("chest", writeChestData(chestData));
+            writeChestData(chestData, output.get("chest"));
         }
     }
 
-    @Nullable
-    private NbtCompound writeChestData(ChestBlockEntity chestData) {
-        NbtCompound chest = new NbtCompound();
-        chest.put("data", chestData.createNbtWithId(getRegistryManager()));
-        chest.put("state", BlockState.CODEC.encode(chestData.getCachedState(), NbtOps.INSTANCE, new NbtCompound()).result().get());
-        return chest;
+    private void writeChestData(ChestBlockEntity chestData, WriteView output) {
+        chestData.writeDataWithId(output.get("data"));
+        output.put("state", BlockState.CODEC, chestData.getCachedState());
     }
 
     @Override
     protected void dropLoot(ServerWorld world, DamageSource damageSource, boolean causedByPlayer) {
         if (chestData != null) {
-            ItemScatterer.spawn(getWorld(), this, chestData);
-            ItemScatterer.spawn(getWorld(), getX(), getY(), getZ(), chestData.getCachedState().getBlock().asItem().getDefaultStack());
+            ItemScatterer.spawn(getEntityWorld(), this, chestData);
+            ItemScatterer.spawn(getEntityWorld(), getX(), getY(), getZ(), chestData.getCachedState().getBlock().asItem().getDefaultStack());
         }
     }
 
@@ -454,15 +461,20 @@ public class MimicEntity extends PathAwareEntity {
         }
 
         @Override
-        public void onOpen(PlayerEntity player) {
-            observingPlayers.add(player);
+        public void onOpen(ContainerUser user) {
+            observingUsers.add(user);
             setMouthOpen(true);
         }
 
         @Override
-        public void onClose(PlayerEntity player) {
-            observingPlayers.remove(player);
-            setMouthOpen(!observingPlayers.isEmpty());
+        public void onClose(ContainerUser user) {
+            observingUsers.remove(user);
+            setMouthOpen(!observingUsers.isEmpty());
+        }
+
+        @Override
+        public List<ContainerUser> getViewingUsers() {
+            return List.copyOf(observingUsers);
         }
 
         @Override
@@ -517,7 +529,7 @@ public class MimicEntity extends PathAwareEntity {
 
         @Override
         public void markDirty() {
-            observingPlayers.clear();
+            observingUsers.clear();
             playChompAnimation();
             setTarget(player);
             if (player instanceof ServerPlayerEntity spe) {

@@ -24,17 +24,17 @@ public class SheepBehaviour extends EntityBehaviour<SheepEntity> {
         if (player.sneakingChanged()) {
 
             BlockPos pos = entity.getBlockPos().down();
-            BlockState state = entity.getWorld().getBlockState(pos);
+            BlockState state = entity.getEntityWorld().getBlockState(pos);
             boolean grass = state.isOf(Blocks.GRASS_BLOCK);
 
             if (player.asEntity().isSneaking()) {
-                if (grass && entity.getWorld().isClient && entity.isSheared()) {
+                if (grass && entity.getEntityWorld().isClient() && entity.isSheared()) {
                     entity.handleStatus((byte)10);
                 }
             } else {
                 if (entity.isSheared() && grass) {
-                    entity.getWorld().syncWorldEvent(WorldEvents.BLOCK_BROKEN, pos, Block.getRawIdFromState(state));
-                    entity.getWorld().setBlockState(pos, Blocks.DIRT.getDefaultState(), 2);
+                    entity.getEntityWorld().syncWorldEvent(WorldEvents.BLOCK_BROKEN, pos, Block.getRawIdFromState(state));
+                    entity.getEntityWorld().setBlockState(pos, Blocks.DIRT.getDefaultState(), 2);
 
                     entity.onEatingGrass();
                 } else if (!entity.isSheared()) {
@@ -49,7 +49,7 @@ public class SheepBehaviour extends EntityBehaviour<SheepEntity> {
                     player.asEntity().playSound(USounds.Vanilla.ENTITY_SHEEP_SHEAR, 1, 1);
                     entity.setSheared(true);
 
-                    Random rng = entity.getWorld().random;
+                    Random rng = entity.getEntityWorld().random;
                     PlayerInventory inv = player.asEntity().getInventory();
 
                     int dropAmount = rng.nextInt(3);
@@ -62,7 +62,7 @@ public class SheepBehaviour extends EntityBehaviour<SheepEntity> {
                             break;
                         }
                         inv.removeStack(slot, 1);
-                        ItemEntity itemEntity = entity.dropItem(player.asServerWorld(), dropType.getItem(), 1);
+                        ItemEntity itemEntity = entity.dropItem(player.asServerWorld(), dropType.getItem());
                         if (itemEntity != null) {
                            itemEntity.setVelocity(itemEntity.getVelocity().add(
                                    (rng.nextFloat() - rng.nextFloat()) * 0.1F,

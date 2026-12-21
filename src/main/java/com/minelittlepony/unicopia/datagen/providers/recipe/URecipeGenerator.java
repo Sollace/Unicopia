@@ -313,7 +313,7 @@ public class URecipeGenerator extends RecipeGenerator implements CraftingMateria
             .pattern("###")
             .offerTo(exporter, recipeId(convertBetween(Items.BREAD, UItems.OATS)));
         ShapelessRecipeJsonBuilder.create(items, RecipeCategory.FOOD, UItems.JUICE)
-            .input(Ingredient.fromTag(items.getOrThrow(UTags.Items.FRESH_APPLES)), 6).criterion(hasItem(Items.APPLE), conditionsFromTag(UTags.Items.FRESH_APPLES))
+            .input(Ingredient.ofTag(items.getOrThrow(UTags.Items.FRESH_APPLES)), 6).criterion(hasItem(Items.APPLE), conditionsFromTag(UTags.Items.FRESH_APPLES))
             .input(Items.GLASS_BOTTLE)
             .group("juice")
             .offerTo(exporter);
@@ -326,7 +326,7 @@ public class URecipeGenerator extends RecipeGenerator implements CraftingMateria
             .pattern(" # ")
             .offerTo(exporter);
         appendIngredients(ShapelessRecipeJsonBuilder.create(items, RecipeCategory.FOOD, UItems.CIDER), UItems.BURNED_JUICE, UItems.MUG)
-            .input(Ingredient.fromTag(items.getOrThrow(UTags.Items.FRESH_APPLES))).criterion(hasItem(Items.APPLE), conditionsFromTag(UTags.Items.FRESH_APPLES))
+            .input(Ingredient.ofTag(items.getOrThrow(UTags.Items.FRESH_APPLES))).criterion(hasItem(Items.APPLE), conditionsFromTag(UTags.Items.FRESH_APPLES))
             .offerTo(exporter);
 
         ShapedRecipeJsonBuilder.create(items, RecipeCategory.FOOD, UItems.HAY_FRIES)

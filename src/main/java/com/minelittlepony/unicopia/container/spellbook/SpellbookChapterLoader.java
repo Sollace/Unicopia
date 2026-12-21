@@ -7,12 +7,12 @@ import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.network.Channel;
 import com.minelittlepony.unicopia.network.MsgServerResources;
 import com.minelittlepony.unicopia.util.Untyped;
-import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.resource.JsonDataLoader;
 import net.minecraft.resource.ResourceManager;
+import net.minecraft.resource.ResourceReloader;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
@@ -42,14 +42,9 @@ public class SpellbookChapterLoader {
         return new Reload(registries);
     }
 
-    public final class Reload extends JsonDataLoader<SpellbookChapter> implements IdentifiableResourceReloadListener {
+    public final class Reload extends JsonDataLoader<SpellbookChapter> implements ResourceReloader {
         public Reload(RegistryWrapper.WrapperLookup registries) {
             super(registries, SpellbookChapter.CODEC, REGISTRY_KEY);
-        }
-
-        @Override
-        public Identifier getFabricId() {
-            return REGISTRY_KEY.getValue();
         }
 
         @Override
@@ -59,7 +54,7 @@ public class SpellbookChapterLoader {
             if (Debug.SPELLBOOK_CHAPTERS) {
                 CompletableFuture.runAsync(() -> {
                     try {
-                        Util.waitAndApply(executor -> reload(CompletableFuture::completedFuture, manager, Util.getMainWorkerExecutor(), executor)).get();
+                        Util.waitAndApply(executor -> reload(new Store(manager), Util.getMainWorkerExecutor(), CompletableFuture::completedFuture, executor)).get();
                     } catch (InterruptedException | ExecutionException e) {
                     }
                     dirty = true;

@@ -19,16 +19,16 @@ public class GhastBehaviour extends MobBehaviour<GhastEntity> {
 
             if (sneaking) {
                 if (!entity.isSilent()) {
-                    entity.getWorld().syncWorldEvent(null, WorldEvents.GHAST_WARNS, entity.getBlockPos(), 0);
+                    entity.getEntityWorld().syncWorldEvent(null, WorldEvents.GHAST_WARNS, entity.getBlockPos(), 0);
                 }
             } else {
                 if (!entity.isSilent()) {
-                    entity.getWorld().syncWorldEvent(null, WorldEvents.GHAST_SHOOTS, entity.getBlockPos(), 0);
+                    entity.getEntityWorld().syncWorldEvent(null, WorldEvents.GHAST_SHOOTS, entity.getBlockPos(), 0);
                 }
 
                 Vec3d rot = player.asEntity().getRotationVec(1);
 
-                FireballEntity proj = new FireballEntity(entity.getWorld(), player.asEntity(), rot,
+                FireballEntity proj = new FireballEntity(entity.getEntityWorld(), player.asEntity(), rot,
                         (int)player.getLevel().getScaled(entity.getFireballStrength())
                 );
                 proj.updatePosition(
@@ -37,7 +37,7 @@ public class GhastBehaviour extends MobBehaviour<GhastEntity> {
                         proj.getZ() + rot.z * 4
                 );
 
-                entity.getWorld().spawnEntity(proj);
+                entity.getEntityWorld().spawnEntity(proj);
             }
         }
     }

@@ -67,19 +67,19 @@ public class BlazeBehaviour extends EntityBehaviour<BlazeEntity> {
 
             if (fireballsFired > 0) {
                 if (!entity.isSilent()) {
-                    entity.getWorld().syncWorldEvent(null, WorldEvents.BLAZE_SHOOTS, entity.getBlockPos(), 0);
+                    entity.getEntityWorld().syncWorldEvent(null, WorldEvents.BLAZE_SHOOTS, entity.getBlockPos(), 0);
                 }
 
                 Vec3d rot = player.asEntity().getRotationVec(1);
 
                 for (int i = 0; i < 1; ++i) {
                    SmallFireballEntity proj = new SmallFireballEntity(
-                           entity.getWorld(),
+                           entity.getEntityWorld(),
                            player.asEntity(),
                            rot.add(entity.getRandom().nextGaussian(), 0, entity.getRandom().nextGaussian())
                    );
                    proj.setPosition(proj.getX(), entity.getBodyY(0.5D) + 0.5D, proj.getZ());
-                   entity.getWorld().spawnEntity(proj);
+                   entity.getEntityWorld().spawnEntity(proj);
                 }
             }
         } else if (!firing) {

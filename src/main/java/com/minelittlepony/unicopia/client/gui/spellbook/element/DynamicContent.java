@@ -16,7 +16,6 @@ import com.minelittlepony.unicopia.container.spellbook.SpellbookRecipes;
 import com.minelittlepony.unicopia.entity.player.Pony;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.*;
 
@@ -173,25 +172,25 @@ public class DynamicContent implements Content {
                 bounds.height = textHeight == 0 ? 0 : relativeY;
             }
 
-            MatrixStack matrices = context.getMatrices();
+            var matrices = context.getMatrices();
 
-            matrices.push();
-            matrices.translate(0, -8, 0);
+            matrices.pushMatrix();
+            matrices.translate(0, -8);
             elements.stream().filter(PageElement::isFloating).forEach(element -> {
-                matrices.push();
+                matrices.pushMatrix();
                 element.bounds().translate(matrices);
                 element.draw(this, context, mouseX, mouseY, container);
-                matrices.pop();
+                matrices.popMatrix();
             });
 
-            matrices.push();
+            matrices.pushMatrix();
             elements.stream().filter(PageElement::isInline).forEach(element -> {
                 element.draw(this, context, mouseX, mouseY, container);
-                matrices.translate(0, element.bounds().height, 0);
+                matrices.translate(0, element.bounds().height);
             });
-            matrices.pop();
+            matrices.popMatrix();
 
-            matrices.pop();
+            matrices.popMatrix();
         }
 
         @Override

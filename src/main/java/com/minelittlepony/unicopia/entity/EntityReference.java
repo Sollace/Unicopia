@@ -246,7 +246,7 @@ public class EntityReference<T extends Entity> implements NbtSerialisable, Track
             this(
                 entity.getUuid(),
                 Caster.of(entity).flatMap(Caster::getMasterId),
-                entity.getPos(),
+                entity.getEntityPos(),
                 entity.getId(), entity instanceof PlayerEntity,
                 !entity.isAlive(),
                 Caster.of(entity).map(Caster::getLevel).map(Levelled::copyOf).orElse(Levelled.ZERO),

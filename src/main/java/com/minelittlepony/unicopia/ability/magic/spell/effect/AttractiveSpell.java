@@ -11,6 +11,7 @@ import com.minelittlepony.unicopia.entity.EntityReference;
 import com.minelittlepony.unicopia.entity.Living;
 import com.minelittlepony.unicopia.entity.damage.UDamageTypes;
 import com.minelittlepony.unicopia.particle.FollowingParticleEffect;
+import com.minelittlepony.unicopia.particle.ParticleUtils;
 import com.minelittlepony.unicopia.particle.UParticles;
 import com.minelittlepony.unicopia.projectile.MagicProjectileEntity;
 import com.minelittlepony.unicopia.projectile.ProjectileDelegate;
@@ -18,7 +19,6 @@ import com.minelittlepony.unicopia.util.shape.Sphere;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.MathHelper;
@@ -69,7 +69,7 @@ public class AttractiveSpell extends ShieldSpell implements HomingSpell, TimedSp
         source.spawnParticles(origin, new Sphere(false, range), 7, p -> {
             source.addParticle(
                     new FollowingParticleEffect(UParticles.HEALTH_DRAIN, origin, 0.4F)
-                        .withChild(ParticleTypes.EFFECT),
+                        .withChild(ParticleUtils.DEFAULT_EFFECT),
                     p,
                     Vec3d.ZERO
             );
@@ -118,7 +118,7 @@ public class AttractiveSpell extends ShieldSpell implements HomingSpell, TimedSp
             target.fallDistance = 0;
 
             if (target.isOnGround()) {
-                target.setPosition(target.getPos().add(0, 0.3, 0));
+                target.setPosition(target.getEntityPos().add(0, 0.3, 0));
                 target.setOnGround(false);
             }
         }

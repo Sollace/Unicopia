@@ -6,6 +6,8 @@ import com.minelittlepony.unicopia.block.jar.EntityJarContents;
 import com.minelittlepony.unicopia.block.jar.FluidOnlyJarContents;
 import com.minelittlepony.unicopia.block.jar.ItemsJarContents;
 import com.minelittlepony.unicopia.util.TypedActionResult;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.MapCodec;
 import com.minelittlepony.unicopia.block.jar.FakeFluidJarContents;
 
@@ -22,15 +24,19 @@ import net.minecraft.inventory.SidedInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsage;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldAccess;
 
@@ -75,7 +81,7 @@ public class ItemJarBlock extends JarBlock implements BlockEntityProvider, Inven
     }
 
     @Override
-    protected int getComparatorOutput(BlockState state, World world, BlockPos pos) {
+    protected int getComparatorOutput(BlockState state, World world, BlockPos pos, Direction direction) {
         return world.getBlockEntity(pos, UBlockEntities.ITEM_JAR)
                 .map(TileData::getItems)
                 .map(data -> Math.min(16, data.stacks().size()))
@@ -157,29 +163,29 @@ public class ItemJarBlock extends JarBlock implements BlockEntityProvider, Inven
         }
 
         @Override
-        public void readNbt(NbtCompound nbt, WrapperLookup lookup) {
-            if (nbt.contains("items")) {
-                contents = new ItemsJarContents(this, nbt.getCompoundOrEmpty("items"), lookup);
-            } else if (nbt.contains("entity")) {
-                contents = new EntityJarContents(this, nbt.getCompoundOrEmpty("entity"));
-            } else if (nbt.contains("fluid")) {
-                contents = new FluidOnlyJarContents(this, nbt.getCompoundOrEmpty("fluid"), lookup);
-            } else if (nbt.contains("fakeFluid")) {
-                contents = new FakeFluidJarContents(this, nbt.getCompoundOrEmpty("fakeFluid"));
+        public void readData(ReadView input) {
+            if (input.contains("items")) {
+                contents = new ItemsJarContents(this, input.getReadView("items").read(MapCodec.assumeMapUnsafe(NbtCompound.CODEC)).orElseThrow(), input.getRegistries());
+            } else if (input.contains("entity")) {
+                contents = new EntityJarContents(this, input.getReadView("entity").read(MapCodec.assumeMapUnsafe(NbtCompound.CODEC)).orElseThrow());
+            } else if (input.contains("fluid")) {
+                contents = new FluidOnlyJarContents(this, input.getReadView("fluid").read(MapCodec.assumeMapUnsafe(NbtCompound.CODEC)).orElseThrow(), input.getRegistries());
+            } else if (input.contains("fakeFluid")) {
+                contents = new FakeFluidJarContents(this, input.getReadView("fakeFluid").read(MapCodec.assumeMapUnsafe(NbtCompound.CODEC)).orElseThrow());
             }
         }
 
         @Override
-        protected void writeNbt(NbtCompound nbt, WrapperLookup lookup) {
+        protected void writeData(WriteView output) {
             var items = getItems();
             if (items != null) {
-                nbt.put("items", items.toNBT(new NbtCompound(), lookup));
+                items.write(output.get("items"));
             } else if (getEntity() != null) {
-                nbt.put("entity", getEntity().toNBT(new NbtCompound(), lookup));
+                getEntity().write(output.get("entity"));
             } else if (getFluid() != null) {
-                nbt.put("fluid", getFluid().toNBT(new NbtCompound(), lookup));
+                getFluid().write(output.get("fluid"));
             } else if (getFakeFluid() != null) {
-                nbt.put("fakeFluid", getFakeFluid().toNBT(new NbtCompound(), lookup));
+                getFakeFluid().write(output.get("fakeFluid"));
             }
         }
     }
@@ -189,7 +195,15 @@ public class ItemJarBlock extends JarBlock implements BlockEntityProvider, Inven
 
         void onDestroyed();
 
+        @Deprecated
         NbtCompound toNBT(NbtCompound compound, WrapperLookup lookup);
+
+        default void write(WriteView output) {
+            NbtCompound nbt = new NbtCompound();
+            nbt.forEach((key, element) -> {
+                output.put(key, Codec.PASSTHROUGH, new Dynamic<>(NbtOps.INSTANCE, element));
+            });
+        }
 
         default void consumeAndSwap(PlayerEntity player, Hand hand, ItemStack output) {
             player.setStackInHand(hand, ItemUsage.exchangeStack(player.getStackInHand(hand), player, output.copy()));

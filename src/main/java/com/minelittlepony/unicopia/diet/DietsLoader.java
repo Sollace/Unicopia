@@ -17,14 +17,14 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 
-import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.resource.JsonDataLoader;
 import net.minecraft.resource.ResourceFinder;
 import net.minecraft.resource.ResourceManager;
+import net.minecraft.resource.ResourceReloader;
 import net.minecraft.util.Identifier;
 
-public class DietsLoader implements IdentifiableResourceReloadListener {
+public class DietsLoader implements ResourceReloader {
     private static final Logger LOGGER = LogUtils.getLogger();
     public static final Identifier ID = Unicopia.id("diets");
 
@@ -34,26 +34,21 @@ public class DietsLoader implements IdentifiableResourceReloadListener {
         ops = registries.getOps(JsonOps.INSTANCE);
     }
 
-    @Override
-    public Identifier getFabricId() {
-        return ID;
-    }
-
     @SuppressWarnings("unchecked")
     @Override
-    public CompletableFuture<Void> reload(Synchronizer sync, ResourceManager manager, Executor prepareExecutor, Executor applyExecutor) {
-        var foodGroupsFuture = CompletableFuture.supplyAsync(() -> loadData(manager, prepareExecutor, "diet/food_groups", FoodGroup.EFFECTS_CODEC).collect(Collectors.toMap(
+    public CompletableFuture<Void> reload(Store store, Executor prepareExecutor, Synchronizer reloadSynchronizer, Executor applyExecutor) {
+        var foodGroupsFuture = CompletableFuture.supplyAsync(() -> loadData(store.getResourceManager(), prepareExecutor, "diet/food_groups", FoodGroup.EFFECTS_CODEC).collect(Collectors.toMap(
                 Map.Entry::getKey,
                 entry -> new FoodGroup(entry.getKey(), entry.getValue())
         )), prepareExecutor);
 
         var profilesFuture = CompletableFuture.supplyAsync(() -> {
-            return Map.<Race, DietProfile>ofEntries(loadData(manager, prepareExecutor, "diet/races", DietProfile.CODEC)
+            return Map.<Race, DietProfile>ofEntries(loadData(store.getResourceManager(), prepareExecutor, "diet/races", DietProfile.CODEC)
                     .flatMap(entry -> Race.REGISTRY.getOptionalValue(entry.getKey()).map(race -> Map.entry(race, entry.getValue())).stream())
                     .toArray(Map.Entry[]::new));
         }, prepareExecutor);
 
-        return CompletableFuture.allOf(foodGroupsFuture, profilesFuture).thenCompose(sync::whenPrepared).thenAcceptAsync(v -> {
+        return CompletableFuture.allOf(foodGroupsFuture, profilesFuture).thenCompose(reloadSynchronizer::whenPrepared).thenAcceptAsync(v -> {
             Map<Race, DietProfile> profiles = profilesFuture.getNow(Map.of());
             Map<Identifier, FoodGroup> foodGroups = foodGroupsFuture.getNow(Map.of());
             profiles.entrySet().removeIf(entry -> {

@@ -17,6 +17,8 @@ import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.math.*;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
@@ -52,7 +54,7 @@ public class WeatherVaneBlock extends BlockWithEntity {
     @Override
     @Nullable
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
-        return validateTicker(type, UBlockEntities.WEATHER_VANE, world.isClient ? WeatherVane::clientTick : WeatherVane::serverTick);
+        return validateTicker(type, UBlockEntities.WEATHER_VANE, world.isClient() ? WeatherVane::clientTick : WeatherVane::serverTick);
     }
 
     public static class WeatherVane extends BlockEntity {
@@ -73,16 +75,16 @@ public class WeatherVaneBlock extends BlockWithEntity {
         }
 
         @Override
-        public void readNbt(NbtCompound nbt, WrapperLookup lookup) {
-            angle = nbt.getFloat("angle", 0);
-            airflow = new Vec3d(nbt.getDouble("windX", 0), 0, nbt.getDouble("windZ", 0));
+        public void readData(ReadView input) {
+            angle = input.getFloat("angle", 0);
+            airflow = new Vec3d(input.getDouble("windX", 0), 0, input.getDouble("windZ", 0));
         }
 
         @Override
-        protected void writeNbt(NbtCompound nbt, WrapperLookup lookup) {
-            nbt.putFloat("angle", angle);
-            nbt.putDouble("windX", airflow.x);
-            nbt.putDouble("windZ", airflow.z);
+        protected void writeData(WriteView output) {
+            output.putFloat("angle", angle);
+            output.putDouble("windX", airflow.x);
+            output.putDouble("windZ", airflow.z);
         }
 
         @Override

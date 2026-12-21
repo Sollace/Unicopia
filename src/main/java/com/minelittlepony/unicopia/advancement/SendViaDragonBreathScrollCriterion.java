@@ -62,7 +62,7 @@ public class SendViaDragonBreathScrollCriterion extends AbstractRepeatingCriteri
                     && races.test(player)
                     && (item.isEmpty() || item.get().test(payload))
                     && recipientName.map(expectedRecipientname -> recipient.equalsIgnoreCase(expectedRecipientname)).orElse(true)
-                    && (recipientPresent == TriState.DEFAULT || isRecipientAbsent(player.getServerWorld(), recipient) != recipientPresent.get());
+                    && (recipientPresent == TriState.DEFAULT || isRecipientAbsent(player.getEntityWorld(), recipient) != recipientPresent.get());
         }
 
         private boolean isRecipientAbsent(ServerWorld world, String recipient) {

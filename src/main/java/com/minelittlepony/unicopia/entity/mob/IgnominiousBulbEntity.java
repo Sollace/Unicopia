@@ -30,12 +30,12 @@ import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.predicate.entity.EntityPredicates;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
@@ -131,8 +131,8 @@ public class IgnominiousBulbEntity extends MobEntity {
                 stack.decrement(1);
             }
             growUp(10);
-            if (!getWorld().isClient) {
-                getWorld().syncWorldEvent(WorldEvents.BONE_MEAL_USED, getBlockPos(), 0);
+            if (!getEntityWorld().isClient()) {
+                getEntityWorld().syncWorldEvent(WorldEvents.BONE_MEAL_USED, getBlockPos(), 0);
             }
             return ActionResult.SUCCESS;
         }
@@ -142,19 +142,19 @@ public class IgnominiousBulbEntity extends MobEntity {
 
     @Override
     protected void onPlayerSpawnedChild(PlayerEntity player, MobEntity child) {
-        Vec3d center = getPos();
-        Supplier<Vec3d> offset = VecHelper.supplier(() -> (getWorld().random.nextBoolean() ? 1 : -1) * 3);
+        Vec3d center = getEntityPos();
+        Supplier<Vec3d> offset = VecHelper.supplier(() -> (getEntityWorld().random.nextBoolean() ? 1 : -1) * 3);
         setPosition(center.add(offset.get().multiply(1, 0, 1)));
         child.setPosition(center.add(offset.get().multiply(1, 0, 1)));
     }
 
     @Override
     public void setPosition(double x, double y, double z) {
-        Vec3d change = new Vec3d(x, y, z).subtract(getPos());
+        Vec3d change = new Vec3d(x, y, z).subtract(getEntityPos());
         super.setPosition(x, y, z);
         getTentacles().values().forEach(tentacle -> {
-            tentacle.ifPresent(getWorld(), t -> {
-                t.setPosition(t.getPos().add(change));
+            tentacle.ifPresent(getEntityWorld(), t -> {
+                t.setPosition(t.getEntityPos().add(change));
             });
         });
     }
@@ -169,7 +169,7 @@ public class IgnominiousBulbEntity extends MobEntity {
 
     @Override
     public void tick() {
-        if (!getWorld().isClient && !isRemoved()) {
+        if (!getEntityWorld().isClient() && !isRemoved()) {
             var center = new BlockPos.Mutable();
             var tentacles = getTentacles();
 
@@ -180,8 +180,8 @@ public class IgnominiousBulbEntity extends MobEntity {
             }
 
             for (EntityReference<TentacleEntity> tentacle : tentacles.values()) {
-                if (getWorld().random.nextInt(isAngry() ? 12 : 1200) == 0) {
-                    tentacle.ifPresent(getWorld(), t -> {
+                if (getEntityWorld().random.nextInt(isAngry() ? 12 : 1200) == 0) {
+                    tentacle.ifPresent(getEntityWorld(), t -> {
                         t.addActiveTicks(120);
                     });
                 }
@@ -201,7 +201,7 @@ public class IgnominiousBulbEntity extends MobEntity {
             setAngry(!isBaby() && (angryTicks > 0 || target != null));
 
             float healthPercentage = getHealth() / getMaxHealth();
-            if (isAngry() && target != null && getWorld().random.nextInt(1 + (int)(healthPercentage * 30)) == 0) {
+            if (isAngry() && target != null && getEntityWorld().random.nextInt(1 + (int)(healthPercentage * 30)) == 0) {
                 if (target instanceof PlayerEntity player) {
                     Pony.of(player).getMagicalReserves().getEnergy().add(6);
                 }
@@ -209,7 +209,7 @@ public class IgnominiousBulbEntity extends MobEntity {
                 final LivingEntity t = target;
                 tentacles.values()
                         .stream()
-                        .flatMap(tentacle -> tentacle.getOrEmpty(getWorld()).stream())
+                        .flatMap(tentacle -> tentacle.getOrEmpty(getEntityWorld()).stream())
                         .sorted(Comparator.comparing(a -> a.distanceTo(t)))
                         .limit(2)
                         .forEach(tentacle -> {
@@ -230,9 +230,9 @@ public class IgnominiousBulbEntity extends MobEntity {
         super.tickMovement();
         prevAge = getAge();
 
-        if (getWorld().isClient) {
+        if (getEntityWorld().isClient()) {
             if (happyTicks > 0 && --happyTicks % 4 == 0) {
-                getWorld().addParticleClient(ParticleTypes.HAPPY_VILLAGER, getParticleX(1), getRandomBodyY() + 0.5, getParticleZ(1), 0, 0, 0);
+                getEntityWorld().addParticleClient(ParticleTypes.HAPPY_VILLAGER, getParticleX(1), getRandomBodyY() + 0.5, getParticleZ(1), 0, 0, 0);
             }
         } else {
             if (prevAge < 0) {
@@ -245,7 +245,7 @@ public class IgnominiousBulbEntity extends MobEntity {
 
     private Map<BlockPos, EntityReference<TentacleEntity>> getTentacles() {
         if (tentacles == null) {
-            tentacles = getWorld().getEntitiesByClass(TentacleEntity.class, getBoundingBox().expand(5, 0, 5), EntityPredicates.VALID_ENTITY)
+            tentacles = getEntityWorld().getEntitiesByClass(TentacleEntity.class, getBoundingBox().expand(5, 0, 5), EntityPredicates.VALID_ENTITY)
                     .stream()
                     .collect(Collectors.toMap(TentacleEntity::getBlockPos, tentacle -> {
                         tentacle.setBulb(this);
@@ -256,13 +256,13 @@ public class IgnominiousBulbEntity extends MobEntity {
     }
 
     private EntityReference<TentacleEntity> updateTentacle(BlockPos pos, @Nullable EntityReference<TentacleEntity> tentacle) {
-        if (tentacle == null || tentacle.getOrEmpty(getWorld()).filter(Entity::isAlive).isEmpty()) {
-            var created = new TentacleEntity(getWorld(), pos);
-            created.updatePositionAndAngles(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, getWorld().random.nextFloat() * 360, 0);
+        if (tentacle == null || tentacle.getOrEmpty(getEntityWorld()).filter(Entity::isAlive).isEmpty()) {
+            var created = new TentacleEntity(getEntityWorld(), pos);
+            created.updatePositionAndAngles(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, getEntityWorld().random.nextFloat() * 360, 0);
             created.setBulb(this);
 
-            if (getWorld().isTopSolid(pos.down(), this)) {
-                getWorld().spawnEntity(created);
+            if (getEntityWorld().isTopSolid(pos.down(), this)) {
+                getEntityWorld().spawnEntity(created);
             }
 
             return new EntityReference<>(created);
@@ -271,7 +271,7 @@ public class IgnominiousBulbEntity extends MobEntity {
     }
 
     private BlockPos adjustForTerrain(BlockPos.Mutable mutable, BlockPos offset) {
-        World w = getWorld();
+        World w = getEntityWorld();
         mutable.set(getBlockPos());
         mutable.move(offset);
         while (isSpace(w, mutable.down()) && w.isInBuildLimit(mutable)) {
@@ -299,7 +299,7 @@ public class IgnominiousBulbEntity extends MobEntity {
     public void remove(RemovalReason reason) {
         super.remove(reason);
         getTentacles().values().forEach(tentacle -> {
-            tentacle.ifPresent(getWorld(), t -> t.remove(reason));
+            tentacle.ifPresent(getEntityWorld(), t -> t.remove(reason));
         });
     }
 
@@ -327,27 +327,27 @@ public class IgnominiousBulbEntity extends MobEntity {
     @Override
     @Nullable
     protected SoundEvent getAmbientSound() {
-        if (!isBaby() && getWorld().random.nextInt(2) == 0) {
+        if (!isBaby() && getEntityWorld().random.nextInt(2) == 0) {
             return SoundEvents.ENTITY_CAMEL_AMBIENT;
         }
         return SoundEvents.ITEM_BONE_MEAL_USE;
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
-        nbt.putBoolean("angry", isAngry());
-        nbt.putInt("age", getAge());
-        nbt.put("tentacles", TENTACLES_CODEC, getRegistryManager().getOps(NbtOps.INSTANCE), getTentacles());
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
+        output.putBoolean("angry", isAngry());
+        output.putInt("age", getAge());
+        output.put("tentacles", TENTACLES_CODEC, getTentacles());
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
-        setAngry(nbt.getBoolean("angry", false));
-        setAge(nbt.getInt("age", 0));
-        if (!getWorld().isClient) {
-            tentacles = nbt.get("tentacles", TENTACLES_CODEC, getRegistryManager().getOps(NbtOps.INSTANCE)).map(HashMap::new).orElseGet(null);
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        setAngry(input.getBoolean("angry", false));
+        setAge(input.getInt("age", 0));
+        if (!getEntityWorld().isClient()) {
+            tentacles = input.read("tentacles", TENTACLES_CODEC).map(HashMap::new).orElseGet(null);
         }
     }
 

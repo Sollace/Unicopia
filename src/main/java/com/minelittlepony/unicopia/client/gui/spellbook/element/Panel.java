@@ -74,12 +74,12 @@ class Panel extends ScrollContainer {
 
     @Override
     protected void drawOverlays(DrawContext context, int mouseX, int mouseY, float partialTicks) {
-        context.getMatrices().push();
+        context.getMatrices().pushMatrix();
         getBounds().translate(context.getMatrices());
         page.ifPresent(p -> {
             p.drawHeader(context, mouseX, mouseY);
         });
-        context.getMatrices().pop();
+        context.getMatrices().popMatrix();
         super.drawOverlays(context, mouseX, mouseY, partialTicks);
     }
 }

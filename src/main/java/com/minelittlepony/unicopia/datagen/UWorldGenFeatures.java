@@ -19,14 +19,14 @@ import net.minecraft.entity.SpawnGroup;
 import net.minecraft.registry.Registerable;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.entry.RegistryEntryList;
-import net.minecraft.sound.BiomeMoodSound;
-import net.minecraft.sound.MusicType;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.collection.Pool;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3i;
 import net.minecraft.util.math.floatprovider.ConstantFloatProvider;
 import net.minecraft.util.math.intprovider.UniformIntProvider;
+import net.minecraft.world.attribute.BackgroundMusic;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeEffects;
 import net.minecraft.world.biome.GenerationSettings;
@@ -111,17 +111,16 @@ public class UWorldGenFeatures {
                     .precipitation(true)
                     .temperature(0.8F)
                     .downfall(0.8F)
+                    .setEnvironmentAttribute(EnvironmentAttributes.WATER_FOG_COLOR_VISUAL, 329011)
+                    .setEnvironmentAttribute(EnvironmentAttributes.FOG_COLOR_VISUAL, 12638463)
+                    .setEnvironmentAttribute(EnvironmentAttributes.SKY_COLOR_VISUAL, OverworldBiomeCreator.getSkyColor(0.8F))
+                    .setEnvironmentAttribute(EnvironmentAttributes.BACKGROUND_MUSIC_AUDIO, new BackgroundMusic(SoundEvents.MUSIC_OVERWORLD_FOREST))
                     .effects(new BiomeEffects.Builder()
                             .waterColor(4159204)
-                            .waterFogColor(329011)
-                            .fogColor(12638463)
-                            .skyColor(OverworldBiomeCreator.getSkyColor(0.8F))
-                            .moodSound(BiomeMoodSound.CAVE)
-                            .music(MusicType.createIngameMusic(SoundEvents.MUSIC_OVERWORLD_FOREST))
                             .build())
                     .spawnSettings(applyAll(new SpawnSettings.Builder(),
                                 DefaultBiomeFeatures::addFarmAnimals,
-                                DefaultBiomeFeatures::addBatsAndMonsters
+                                DefaultBiomeFeatures::addCaveAndMonsters
                             ).spawn(SpawnGroup.CREATURE, 5, new SpawnSettings.SpawnEntry(EntityType.WOLF, 4, 4))
                             .build())
                     .generationSettings(applyAll(new GenerationSettings.LookupBackedBuilder(registerable.getRegistryLookup(RegistryKeys.PLACED_FEATURE), registerable.getRegistryLookup(RegistryKeys.CONFIGURED_CARVER)),

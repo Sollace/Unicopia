@@ -4,6 +4,7 @@ import com.minelittlepony.unicopia.ability.magic.Caster;
 import com.minelittlepony.unicopia.ability.magic.spell.Situation;
 import com.minelittlepony.unicopia.block.state.BlockStateConverter;
 import com.minelittlepony.unicopia.block.state.StateMaps;
+import com.minelittlepony.unicopia.item.PegasusAmuletItem;
 import com.minelittlepony.unicopia.util.shape.Shape;
 import com.minelittlepony.unicopia.util.shape.Sphere;
 
@@ -28,13 +29,13 @@ public class InfernoSpell extends FireSpell {
 
         World w = source.asWorld();
 
-        if (!w.isClient) {
+        if (!w.isClient()) {
             float radius = 4 + (source.getLevel().getScaled(4) * 4);
             Shape shape = new Sphere(false, radius);
 
             Vec3d origin = source.getOriginVector();
 
-            BlockStateConverter converter = w.getDimension().ultrawarm() ? StateMaps.HELLFIRE_AFFECTED.getInverse() : StateMaps.HELLFIRE_AFFECTED;
+            BlockStateConverter converter = PegasusAmuletItem.isUnderworld(source.asEntity()) ? StateMaps.HELLFIRE_AFFECTED.getInverse() : StateMaps.HELLFIRE_AFFECTED;
 
             for (int i = 0; i < radius; i++) {
                 BlockPos pos = BlockPos.ofFloored(shape.computePoint(w.random).add(origin));

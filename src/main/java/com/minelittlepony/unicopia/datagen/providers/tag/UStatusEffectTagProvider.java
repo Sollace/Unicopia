@@ -17,7 +17,7 @@ public class UStatusEffectTagProvider extends FabricTagProvider<StatusEffect> {
 
     @Override
     protected void configure(WrapperLookup lookup) {
-        getOrCreateTagBuilder(UTags.StatusEffects.PINEAPPLE_EFFECTS).add(
+        getTagBuilder(UTags.StatusEffects.PINEAPPLE_EFFECTS).add(
                 StatusEffects.REGENERATION.value(), StatusEffects.ABSORPTION.value(), StatusEffects.LUCK.value(), StatusEffects.HASTE.value()
         );
     }

@@ -4,15 +4,22 @@ import java.util.*;
 import java.util.function.*;
 import java.util.stream.Collectors;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.MapCodec;
+
 import net.minecraft.nbt.*;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 
-public interface NbtSerialisable {
+public interface NbtSerialisable extends Persistable {
     /**
      * Called to save this to nbt to persist state on file or to transmit over the network
      *
      * @param compound  Compound tag to write to.
      */
+    @Deprecated
     void toNBT(NbtCompound compound, WrapperLookup lookup);
 
     /**
@@ -20,7 +27,21 @@ public interface NbtSerialisable {
      *
      * @param compound  Compound tag to read from.
      */
+    @Deprecated
     void fromNBT(NbtCompound compound, WrapperLookup lookup);
+
+    @Override
+    default void read(ReadView input) {
+        fromNBT(input.read(MapCodec.assumeMapUnsafe(NbtCompound.CODEC)).orElseGet(NbtCompound::new), input.getRegistries());
+    }
+
+    @Override
+    default void write(WriteView output) {
+        NbtCompound nbt = new NbtCompound();
+        nbt.forEach((key, element) -> {
+            output.put(key, Codec.PASSTHROUGH, new Dynamic<>(NbtOps.INSTANCE, element));
+        });
+    }
 
     @Deprecated
     default NbtCompound toNBT(WrapperLookup lookup) {

@@ -14,7 +14,7 @@ import com.minelittlepony.unicopia.entity.mob.LevitatingItemEntity;
 import com.minelittlepony.unicopia.item.ForageableItem;
 import com.minelittlepony.unicopia.util.Copyable;
 import com.minelittlepony.unicopia.util.Tickable;
-import com.minelittlepony.unicopia.util.serialization.NbtSerialisable;
+import com.minelittlepony.unicopia.util.serialization.Persistable;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectAVLTreeMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -26,12 +26,11 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsageContext;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
@@ -39,8 +38,9 @@ import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 
-public class LevitatedItemsInventory implements Copyable<LevitatedItemsInventory>, NbtSerialisable, Tickable {
+public class LevitatedItemsInventory implements Copyable<LevitatedItemsInventory>, Persistable, Tickable {
 
     private final Pony player;
 
@@ -218,7 +218,7 @@ public class LevitatedItemsInventory implements Copyable<LevitatedItemsInventory
     }
 
     @Override
-    public void tick() {
+    public void tick(World world) {
         if (!player.isClient()) {
             if (!Abilities.TELEKINESIS.value().canUse(player.getCompositeRace())) {
                 dropEverything();
@@ -264,21 +264,18 @@ public class LevitatedItemsInventory implements Copyable<LevitatedItemsInventory
     }
 
     @Override
-    public void toNBT(NbtCompound compound, WrapperLookup lookup) {
-        NbtList stacks = new NbtList();
-        for (var stack : this.stacks.values()) {
-            stacks.add(stack.writeData(new NbtCompound()));
-        }
-        compound.put("stacks", stacks);
+    public void write(WriteView output) {
+        var stacks = output.getList("stacks");
+        this.stacks.values().forEach(stack -> stack.writeData(stacks.add()));
     }
 
     @Override
-    public void fromNBT(NbtCompound compound, WrapperLookup lookup) {
-        NbtList stacks = compound.getListOrEmpty("stacks");
+    public void read(ReadView input) {
+        List<ReadView> stacks = input.getListReadView("stacks").stream().toList();
         this.stacks.clear();
         for (int i = 0; i < stacks.size(); i++) {
             LevitatingItemEntity stack = new LevitatingItemEntity(i, player.asEntity(), ItemStack.EMPTY);
-            stack.readData(stacks.getCompoundOrEmpty(i));
+            stack.readData(stacks.get(i));
             stack.setSlot(i);
             onEntitySpawned(stack);
             if (!player.isClient()) {

@@ -65,7 +65,7 @@ public class Acrobatics implements Tickable, NbtSerialisable {
     }
 
     @Override
-    public void tick() {
+    public void tick(World world) {
         if (!pony.getPhysics().isFlying() && !entity.getAbilities().flying
                 && entity.getClimbingPos().isPresent()
                 && pony.getObservedSpecies() == Race.CHANGELING
@@ -128,7 +128,7 @@ public class Acrobatics implements Tickable, NbtSerialisable {
         }
     }
 
-    private void checkDislodge() {
+    private void checkDislodge(World world) {
         if (isHanging()) {
             ((LivingEntityDuck)entity).setLeaningPitch(0);
             if (!pony.isClient() && !canKeepHanging()) {

@@ -16,11 +16,10 @@ import com.minelittlepony.unicopia.network.MsgPlayerTargetEntity;
 import com.minelittlepony.unicopia.util.Trace;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.input.Input;
 import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.Colors;
 import net.minecraft.util.PlayerInput;
@@ -57,7 +56,7 @@ public class LevitatingItemActionWheel {
             }).<LevitatingItemEntity>getEntity().orElse(null);
         }
         if (targetEntity != null) {
-            targetPosition = targetEntity.getPos();
+            targetPosition = targetEntity.getEntityPos();
         }
         pony.setLookedEntity(targetEntity);
     }
@@ -89,7 +88,7 @@ public class LevitatingItemActionWheel {
         int scaledHeight = client.getWindow().getScaledHeight();
 
         Camera cam = client.gameRenderer.getCamera();
-        Vec3d offset = (currentAction == LevitatingItemEntity.Action.MOVE ? targetPosition : targetEntity.getPos()).add(0, targetEntity.getHeight() * 0.5F, 0).subtract(cam.getPos());
+        Vec3d offset = (currentAction == LevitatingItemEntity.Action.MOVE ? targetPosition : targetEntity.getEntityPos()).add(0, targetEntity.getHeight() * 0.5F, 0).subtract(cam.getCameraPos());
         Quaternionf rotation = cam.getRotation().conjugate(new Quaternionf());
         Matrix4f matrix = new Matrix4f().identity().rotate(rotation);
         Vector4f projectedPosition = matrix.transform(new Vector4f((float)offset.x, (float)offset.y, (float)offset.z, 0));
@@ -113,16 +112,16 @@ public class LevitatingItemActionWheel {
 
         Vector2i crosshair = getCrosshairPos();
 
-        MatrixStack matrices = context.getMatrices();
+        var matrices = context.getMatrices();
 
-        matrices.push();
-        matrices.translate(scaledWidth * 0.5, scaledHeight * 0.5, 0);
-        DrawableUtil.drawLine(matrices, crosshair.x, crosshair.y - 5, crosshair.x, crosshair.y + 5, Colors.WHITE);
-        DrawableUtil.drawLine(matrices, crosshair.x - 5, crosshair.y, crosshair.x + 5, crosshair.y, Colors.WHITE);
+        matrices.pushMatrix();
+        matrices.translate(scaledWidth * 0.5F, scaledHeight * 0.5F);
+        DrawableUtil.drawLine(context, crosshair.x, crosshair.y - 5, crosshair.x, crosshair.y + 5, Colors.WHITE);
+        DrawableUtil.drawLine(context, crosshair.x - 5, crosshair.y, crosshair.x + 5, crosshair.y, Colors.WHITE);
 
         drawOptionsWheel(context, crosshair, targetEntity.getDefaultAction(), targetEntity.getValidActions());
 
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     private void drawOptionsWheel(DrawContext context, Vector2i crosshair, LevitatingItemEntity.Action defaultAction, List<LevitatingItemEntity.Action> options) {
@@ -162,7 +161,7 @@ public class LevitatingItemActionWheel {
             int x = (int)(MathHelper.sin(iconPositionAngle) * segmenticonRadius);
             int y = (int)(MathHelper.cos(iconPositionAngle) * segmenticonRadius);
 
-            context.drawTexture(RenderLayer::getGuiTextured, UHud.HUD_TEXTURE, x - iconSize / 2, y - iconSize / 2, 144 + action.getU() * iconSize, action.getV() * iconSize, iconSize, iconSize, 256, 256);
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, UHud.HUD_TEXTURE, x - iconSize / 2, y - iconSize / 2, 144 + action.getU() * iconSize, action.getV() * iconSize, iconSize, iconSize, 256, 256);
         }
     }
 

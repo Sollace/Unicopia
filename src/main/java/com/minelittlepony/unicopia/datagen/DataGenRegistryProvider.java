@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator.Pack;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider;
+import net.minecraft.data.tag.ProvidedTagBuilder;
 import net.minecraft.registry.Registerable;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryBuilder.BootstrapFunction;
@@ -75,8 +76,8 @@ public abstract class DataGenRegistryProvider<T> implements BootstrapFunction<T>
         }
 
         @Override
-        public FabricTagBuilder getOrCreateTagBuilder(TagKey<T> tag) {
-            return super.getOrCreateTagBuilder(tag);
+        public ProvidedTagBuilder<RegistryKey<T>, T> builder(TagKey<T> tag) {
+            return super.builder(tag);
         }
 
         @Override

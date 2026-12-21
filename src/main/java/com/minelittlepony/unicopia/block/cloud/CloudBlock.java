@@ -81,7 +81,7 @@ public class CloudBlock extends Block implements CloudLike {
         entity.handleFallDamage(fallDistance, 0, world.getDamageSources().fall());
         generateSurfaceParticles(world, state, pos, ShapeContext.absent(), 9);
 
-        if (!world.isClient && fallDistance > 7) {
+        if (!world.isClient() && fallDistance > 7) {
             world.breakBlock(pos, true);
         }
     }
@@ -117,9 +117,9 @@ public class CloudBlock extends Block implements CloudLike {
     }
 
     @Override
-    protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler) {
+    protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler, boolean intersecting) {
 
-        if (entity instanceof PlayerEntity player && (player.getAbilities().flying || Pony.of(player).getPhysics().isFlying())) {
+        if (entity instanceof PlayerEntity player && (player.getAbilities().flying || Pony.of(player).getPhysics().isFlying()) || !intersecting) {
             return;
         }
 

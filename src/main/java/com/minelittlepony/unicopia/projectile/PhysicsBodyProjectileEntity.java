@@ -8,6 +8,7 @@ import com.minelittlepony.unicopia.ability.magic.Caster;
 import com.minelittlepony.unicopia.entity.damage.UDamageTypes;
 import com.minelittlepony.unicopia.entity.mob.UEntities;
 import com.minelittlepony.unicopia.item.UItems;
+import com.mojang.serialization.Codec;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ButtonBlock;
@@ -29,13 +30,14 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
@@ -46,7 +48,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.event.GameEvent;
 
 public class PhysicsBodyProjectileEntity extends PersistentProjectileEntity implements FlyingItemEntity {
-
+    private static final Codec<RegistryKey<DamageType>> DAMAGE_TYPE_CODEC = RegistryKey.createCodec(RegistryKeys.DAMAGE_TYPE);
     private static final TrackedData<ItemStack> ITEM = DataTracker.registerData(PhysicsBodyProjectileEntity.class, TrackedDataHandlerRegistry.ITEM_STACK);
     private static final TrackedData<Boolean> BOUNCY = DataTracker.registerData(PhysicsBodyProjectileEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
 
@@ -296,19 +298,19 @@ public class PhysicsBodyProjectileEntity extends PersistentProjectileEntity impl
     }
 
     @Override
-    public void writeCustomData(NbtCompound nbt) {
-        super.writeCustomData(nbt);
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
         ItemStack stack = getStack();
         if (!stack.isEmpty()) {
-            nbt.put("item", ItemStack.CODEC, stack);
+            output.put("item", ItemStack.CODEC, stack);
         }
-        nbt.putString("damageType", damageType.getValue().toString());
+        output.putString("damageType", damageType.getValue().toString());
     }
 
     @Override
-    public void readCustomData(NbtCompound nbt) {
-        super.readCustomData(nbt);
-        ItemStack.fromNbt(getRegistryManager(), nbt.getCompoundOrEmpty("item")).ifPresent(this::setStack);
-        nbt.get("damageType", RegistryKey.createCodec(RegistryKeys.DAMAGE_TYPE)).ifPresent(this::setDamageType);
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        input.read("item", ItemStack.CODEC).ifPresent(this::setStack);
+        input.read("damageType", DAMAGE_TYPE_CODEC).ifPresent(this::setDamageType);
     }
 }

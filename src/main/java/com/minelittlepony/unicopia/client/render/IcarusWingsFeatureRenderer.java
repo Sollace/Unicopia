@@ -5,7 +5,6 @@ import org.jetbrains.annotations.Nullable;
 import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.client.render.entity.state.CasterState;
 
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
@@ -13,6 +12,8 @@ import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.state.BipedEntityRenderState;
 import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.util.Identifier;
+
+import net.minecraft.client.render.RenderLayers;
 
 public class IcarusWingsFeatureRenderer<S extends BipedEntityRenderState> extends WingsFeatureRenderer<S> {
     private static final Identifier ICARUS_WINGS = Unicopia.id("textures/models/wings/icarus.png");
@@ -29,7 +30,7 @@ public class IcarusWingsFeatureRenderer<S extends BipedEntityRenderState> extend
 
     @Override
     protected VertexConsumer getBuffer(VertexConsumerProvider vertices, Identifier texture) {
-        return ItemRenderer.getArmorGlintConsumer(vertices, RenderLayer.getEntityTranslucent(texture), true);
+        return ItemRenderer.getItemGlintConsumer(vertices, RenderLayers.entityTranslucent(texture), true, true);
     }
 
     @Override

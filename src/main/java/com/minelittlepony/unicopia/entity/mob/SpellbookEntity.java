@@ -34,8 +34,6 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.predicate.entity.EntityPredicates;
 import net.minecraft.screen.*;
@@ -43,13 +41,15 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.rule.GameRules;
 import net.minecraft.world.World;
 import net.minecraft.world.explosion.Explosion;
 import net.minecraft.world.World.ExplosionSourceType;
@@ -80,9 +80,9 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
         setPersistent();
         setAltered(world.random.nextInt(3) == 0);
         state.setCurrentPageId(SpellbookState.CRAFTING_ID);
-        if (!world.isClient) {
+        if (!world.isClient()) {
             state.setSynchronizer(state -> {
-                getWorld().getPlayers().forEach(player -> {
+                getEntityWorld().getPlayers().forEach(player -> {
                     if (player instanceof ServerPlayerEntity recipient
                             && player.currentScreenHandler instanceof SpellbookScreenHandler book
                             && getUuid().equals(book.entityId)) {
@@ -184,7 +184,7 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
             activeTicks--;
         }
 
-        if (getWorld().isClient && open) {
+        if (getEntityWorld().isClient() && open) {
             for (int offX = -2; offX <= 1; ++offX) {
                 for (int offZ = -2; offZ <= 1; ++offZ) {
                     if (offX > -1 && offX < 1 && offZ == -1) {
@@ -193,7 +193,7 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
 
                     if (random.nextInt(320) == 0) {
                         for (int offY = 0; offY <= 1; ++offY) {
-                            getWorld().addParticleClient(ParticleTypes.ENCHANT,
+                            getEntityWorld().addParticleClient(ParticleTypes.ENCHANT,
                                     getX(), getY(), getZ(),
                                     offX/2F + random.nextFloat(),
                                     offY/2F - random.nextFloat() + 0.5f,
@@ -205,10 +205,10 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
             }
         }
 
-        getWorld().getOtherEntities(this, getBoundingBox().expand(2), EquinePredicates.PLAYER_UNICORN.and(e -> e instanceof PlayerEntity)).stream().findFirst().ifPresent(player -> {
+        getEntityWorld().getOtherEntities(this, getBoundingBox().expand(2), EquinePredicates.PLAYER_UNICORN.and(e -> e instanceof PlayerEntity)).stream().findFirst().ifPresent(player -> {
             keepAwake();
             if (open) {
-                Vec3d diff = player.getPos().subtract(getPos());
+                Vec3d diff = player.getEntityPos().subtract(getEntityPos());
                 double yaw = Math.atan2(diff.z, diff.x) * 180D / Math.PI - 90;
 
                 setHeadYaw((float)yaw);
@@ -216,7 +216,7 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
             }
         });
 
-        boolean daytime = MeteorlogicalUtil.getSkyAngle(getWorld()) < 1;
+        boolean daytime = MeteorlogicalUtil.getSkyAngle(getEntityWorld()) < 1;
         if (daytime != prevDaytime) {
             prevDaytime = daytime;
             if (daytime != getForcedState().orElse(daytime)) {
@@ -224,22 +224,22 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
             }
         }
 
-        if (!getWorld().isClient && age % 15 == 0) {
+        if (!getEntityWorld().isClient() && age % 15 == 0) {
 
             if (altar.isEmpty()) {
-                altar = Altar.locateAltar(getWorld(), getBlockPos()).map(altar -> {
-                    altar.generateDecorations(getWorld());
+                altar = Altar.locateAltar(getEntityWorld(), getBlockPos()).map(altar -> {
+                    altar.generateDecorations(getEntityWorld());
                     return altar;
                 });
             }
 
             altar = altar.filter(altar -> {
-                if (!altar.isValid(getWorld())) {
-                    altar.tearDown(null, getWorld());
+                if (!altar.isValid(getEntityWorld())) {
+                    altar.tearDown(null, getEntityWorld());
                     return false;
                 }
 
-                tickAltarCrafting((ServerWorld)getWorld(), altar);
+                tickAltarCrafting((ServerWorld)getEntityWorld(), altar);
 
                 Vec3d origin = altar.origin().toCenterPos();
                 altar.pillars().forEach(pillar -> tickAltarPillar(origin, pillar));
@@ -250,17 +250,17 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
     }
 
     public void setBeamTicks(int ticks) {
-        getWorld().sendEntityStatus(this, ticks > 0 ? ALTAR_BEAMS_START : ALTAR_BEAMS_END);
+        getEntityWorld().sendEntityStatus(this, ticks > 0 ? ALTAR_BEAMS_START : ALTAR_BEAMS_END);
         beamsActive = ticks;
     }
 
     private void tickAltarCrafting(ServerWorld world, Altar altar) {
         if (activeRecipe == null || activeRecipe.isRemoved()) {
-            AltarRecipe.Input entities = new AltarRecipe.Input(getWorld().getEntitiesByClass(ItemEntity.class, Box.of(altar.origin().toCenterPos(), 2, 2, 2), EntityPredicates.VALID_ENTITY));
+            AltarRecipe.Input entities = new AltarRecipe.Input(getEntityWorld().getEntitiesByClass(ItemEntity.class, Box.of(altar.origin().toCenterPos(), 2, 2, 2), EntityPredicates.VALID_ENTITY));
 
             activeRecipe = world.getRecipeManager()
-                    .getFirstMatch(URecipes.ALTAR, entities, getWorld())
-                    .map(recipe -> recipe.value().toMatch(entities, getWorld().getRegistryManager()))
+                    .getFirstMatch(URecipes.ALTAR, entities, getEntityWorld())
+                    .map(recipe -> recipe.value().toMatch(entities, getEntityWorld().getRegistryManager()))
                     .orElse(null);
 
             if (activeRecipe != null) {
@@ -283,9 +283,9 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
             return;
         }
 
-        activeRecipe.craft(getWorld());
+        activeRecipe.craft(getEntityWorld());
         activeRecipe = null;
-        getWorld().createExplosion(this, altar.origin().getX(), altar.origin().getY(), altar.origin().getZ(), 0, ExplosionSourceType.NONE);
+        getEntityWorld().createExplosion(this, altar.origin().getX(), altar.origin().getY(), altar.origin().getZ(), 0, ExplosionSourceType.NONE);
     }
 
     private void tickAltarPillar(Vec3d origin, BlockPos pillar) {
@@ -295,7 +295,7 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
                 random.nextTriangular(0.5, 0.2)
         );
 
-        ((ServerWorld)getWorld()).spawnParticles(
+        ((ServerWorld)getEntityWorld()).spawnParticles(
                 ParticleTypes.SOUL_FIRE_FLAME,
                 center.x - 0.5, center.y + 0.5, center.z - 0.5,
                 0,
@@ -307,22 +307,22 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
 
         Vec3d vel = center.subtract(origin).normalize();
 
-        ((ServerWorld)getWorld()).spawnParticles(
+        ((ServerWorld)getEntityWorld()).spawnParticles(
                 ParticleTypes.SOUL_FIRE_FLAME,
                 center.x - 0.5, center.y + 0.5, center.z - 0.5,
                 0,
                 vel.x, vel.y, vel.z, -0.2);
 
         if (random.nextInt(2000) == 0) {
-            if (getWorld().getBlockState(pillar).isOf(Blocks.CRYING_OBSIDIAN)) {
+            if (getEntityWorld().getBlockState(pillar).isOf(Blocks.CRYING_OBSIDIAN)) {
                 pillar = pillar.down();
             }
-            getWorld().setBlockState(pillar, Blocks.CRYING_OBSIDIAN.getDefaultState());
+            getEntityWorld().setBlockState(pillar, Blocks.CRYING_OBSIDIAN.getDefaultState());
         }
     }
 
     private boolean shouldBeSleeping() {
-        return MeteorlogicalUtil.getSkyAngle(getWorld()) > 1 && activeTicks <= 0;
+        return MeteorlogicalUtil.getSkyAngle(getEntityWorld()) > 1 && activeTicks <= 0;
     }
 
     @Override
@@ -331,9 +331,9 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
 
         BlockSoundGroup sound = BlockSoundGroup.WOOD;
 
-        getWorld().playSoundClient(getX(), getY(), getZ(), sound.getBreakSound(), SoundCategory.BLOCKS, sound.getVolume(), sound.getPitch(), true);
+        getEntityWorld().playSoundClient(getX(), getY(), getZ(), sound.getBreakSound(), SoundCategory.BLOCKS, sound.getVolume(), sound.getPitch(), true);
 
-        if (world.getGameRules().getBoolean(GameRules.DO_TILE_DROPS)) {
+        if (world.getGameRules().getValue(GameRules.DO_TILE_DROPS)) {
             dropStack(world, getPickBlockStack(), 1);
         }
         return false;
@@ -342,7 +342,7 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
-        altar.ifPresent(altar -> altar.tearDown(this, getWorld()));
+        altar.ifPresent(altar -> altar.tearDown(this, getEntityWorld()));
     }
 
     @Override
@@ -364,7 +364,7 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
 
                 @Override
                 public ScreenHandler createMenu(int syncId, PlayerInventory inv, PlayerEntity player) {
-                    return new SpellbookScreenHandler(syncId, inv, ScreenHandlerContext.create(getWorld(), getBlockPos()), state, getUuid());
+                    return new SpellbookScreenHandler(syncId, inv, ScreenHandlerContext.create(getEntityWorld(), getBlockPos()), state, getUuid());
                 }
 
                 @Override
@@ -390,35 +390,35 @@ public class SpellbookEntity extends MobEntity implements MagicImmune {
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound compound) {
-        super.readCustomDataFromNbt(compound);
-        prevDaytime = compound.getBoolean("prevDaytime", false);
-        activeTicks = compound.getInt("activeTicks", 0);
-        setAltered(compound.getBoolean("altered", false));
-        setForcedState(compound.getBoolean("locked").map(TriState::of).orElse(TriState.DEFAULT));
-        setSpellbookState(compound.get("spellbookState", SpellbookState.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE)).orElse(new SpellbookState()));
-        altar = compound.get("altar", Altar.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE));
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        prevDaytime = input.getBoolean("prevDaytime", false);
+        activeTicks = input.getInt("activeTicks", 0);
+        setAltered(input.getBoolean("altered", false));
+        setForcedState(input.read("locked", TriState.CODEC).orElse(TriState.DEFAULT));
+        setSpellbookState(input.read("spellbookState", SpellbookState.CODEC).orElse(new SpellbookState()));
+        altar = input.read("altar", Altar.CODEC);
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound compound) {
-        super.writeCustomDataToNbt(compound);
-        compound.putInt("activeTicks", activeTicks);
-        compound.putBoolean("prevDaytime", prevDaytime);
-        compound.putBoolean("altered", isAltered());
-        compound.put("spellbookState", SpellbookState.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE), state);
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
+        output.putInt("activeTicks", activeTicks);
+        output.putBoolean("prevDaytime", prevDaytime);
+        output.putBoolean("altered", isAltered());
+        output.put("spellbookState", SpellbookState.CODEC, state);
         getForcedState().map(t -> {
-            compound.putBoolean("locked", t);
+            output.putBoolean("locked", t);
             return null;
         });
-        compound.putNullable("altar", Altar.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE), altar.orElse(null));
+        output.putNullable("altar", Altar.CODEC, altar.orElse(null));
     }
 
     @Override
     public void handleStatus(byte status) {
         switch (status) {
             case ALTAR_BEAMS_START:
-                altar = Altar.locateAltar(getWorld(), getBlockPos());
+                altar = Altar.locateAltar(getEntityWorld(), getBlockPos());
                 hasBeams = altar.isPresent();
                 break;
             case ALTAR_BEAMS_END:

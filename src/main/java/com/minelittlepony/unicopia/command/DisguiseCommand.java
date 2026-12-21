@@ -1,7 +1,5 @@
 package com.minelittlepony.unicopia.command;
 
-import java.util.function.Function;
-
 import com.minelittlepony.unicopia.EquinePredicates;
 import com.minelittlepony.unicopia.InteractionManager;
 import com.minelittlepony.unicopia.ability.Abilities;
@@ -23,6 +21,7 @@ import net.minecraft.command.argument.*;
 import net.minecraft.command.suggestion.SuggestionProviders;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LoadedEntityProcessor;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
@@ -32,13 +31,13 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.rule.GameRules;
 
 public class DisguiseCommand {
     private static final SimpleCommandExceptionType FAILED_EXCEPTION = new SimpleCommandExceptionType(Text.translatable("commands.disguise.notfound"));
 
     public static LiteralArgumentBuilder<ServerCommandSource> create(CommandRegistryAccess registries) {
-        return CommandManager.literal("disguise").requires(s -> s.hasPermissionLevel(2))
+        return CommandManager.literal("disguise").requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
             .executes(context -> reveal(context.getSource(), context.getSource().getPlayer()))
             .then(
                 CommandManager.argument("target", EntityArgumentType.players())
@@ -51,7 +50,7 @@ public class DisguiseCommand {
 
     private static ArgumentBuilder<ServerCommandSource, ?> buildEntityDisguise(Arg<ServerPlayerEntity> targetOp, CommandRegistryAccess registries) {
         return CommandManager.argument("entity", RegistryEntryReferenceArgumentType.registryEntry(registries, RegistryKeys.ENTITY_TYPE))
-                    .suggests(SuggestionProviders.SUMMONABLE_ENTITIES)
+                    .suggests(SuggestionProviders.cast(SuggestionProviders.SUMMONABLE_ENTITIES))
                     .executes(context -> disguise(
                         context.getSource(),
                         targetOp.apply(context),
@@ -96,7 +95,7 @@ public class DisguiseCommand {
         if (source.getEntity() == player) {
             source.sendFeedback(() -> Text.translatable("commands.disguise.success.self", entity.getName()), true);
         } else {
-            if (player.getServer().getGameRules().getBoolean(GameRules.SEND_COMMAND_FEEDBACK)) {
+            if (source.getWorld().getGameRules().getValue(GameRules.SEND_COMMAND_FEEDBACK)) {
                 player.sendMessage(Text.translatable("commands.disguise.success", entity.getName()), false);
             }
 
@@ -109,7 +108,7 @@ public class DisguiseCommand {
     static Entity loadEntity(ServerCommandSource source, RegistryEntry.Reference<EntityType<?>> entityType, NbtCompound nbt) {
         nbt = nbt.copy();
         nbt.putString("id", entityType.registryKey().getValue().toString());
-        return EntityType.loadEntityWithPassengers(nbt, source.getWorld(), SpawnReason.MOB_SUMMONED, Function.identity());
+        return EntityType.loadEntityWithPassengers(nbt, source.getWorld(), SpawnReason.MOB_SUMMONED, LoadedEntityProcessor.NOOP);
     }
 
     static Entity loadPlayer(ServerCommandSource source, String username) {
@@ -123,7 +122,7 @@ public class DisguiseCommand {
         if (source.getEntity() == player) {
             source.sendFeedback(() -> Text.translatable("commands.disguise.removed.self"), true);
         } else {
-            if (player.getServer().getGameRules().getBoolean(GameRules.SEND_COMMAND_FEEDBACK)) {
+            if (source.getWorld().getGameRules().getValue(GameRules.SEND_COMMAND_FEEDBACK)) {
                 player.sendMessage(Text.translatable("commands.disguise.removed"), false);
             }
 

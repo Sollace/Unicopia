@@ -19,7 +19,7 @@ import com.minelittlepony.unicopia.util.Untyped;
 
 import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
 import net.fabricmc.fabric.impl.datagen.ForcedTagEntry;
-import net.fabricmc.fabric.impl.resource.loader.ModResourcePackUtil;
+import net.fabricmc.fabric.impl.resource.pack.ModPackResourcesUtil;
 import net.minecraft.data.tag.TagProvider.TagLookup;
 import net.minecraft.item.Item;
 import net.minecraft.registry.MutableRegistry;
@@ -79,7 +79,7 @@ public class DatagenItemTagsRegistry {
             MutableRegistry<Item> registry = Untyped.cast(Registries.ITEM);
 
             var registryKey = registry.getKey();
-            var packManager = ModResourcePackUtil.createClientManager();
+            var packManager = ModPackResourcesUtil.createClientManager();
             packManager.scanPacks();
             packManager.getIds().forEach(profile -> {
                 if (!Unicopia.DEFAULT_NAMESPACE.contentEquals(profile)) {

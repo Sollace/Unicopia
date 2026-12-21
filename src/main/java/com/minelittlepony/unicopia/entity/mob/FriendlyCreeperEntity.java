@@ -2,7 +2,6 @@ package com.minelittlepony.unicopia.entity.mob;
 
 import java.util.Collection;
 import java.util.EnumSet;
-import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
 
 import com.minelittlepony.unicopia.entity.Creature;
@@ -15,6 +14,7 @@ import net.minecraft.entity.AreaEffectCloudEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityStatuses;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LazyEntityReference;
 import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
@@ -44,7 +44,6 @@ import net.minecraft.entity.data.DataTracker.Builder;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.mob.AbstractSkeletonEntity;
 import net.minecraft.entity.mob.Angerable;
-import net.minecraft.entity.mob.CreeperEntity;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.passive.CatEntity;
 import net.minecraft.entity.passive.GoatEntity;
@@ -55,12 +54,14 @@ import net.minecraft.entity.passive.WolfEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.loot.LootTables;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -77,19 +78,20 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
     private static final TrackedData<Integer> FUSE_SPEED = DataTracker.registerData(FriendlyCreeperEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Boolean> CHARGED = DataTracker.registerData(FriendlyCreeperEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Boolean> IGNITED = DataTracker.registerData(FriendlyCreeperEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-    private static final TrackedData<Integer> ANGER_TIME = DataTracker.registerData(FriendlyCreeperEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Long> ANGER_TIME = DataTracker.registerData(FriendlyCreeperEntity.class, TrackedDataHandlerRegistry.LONG);
     private static final UniformIntProvider ANGER_TIME_RANGE = TimeHelper.betweenSeconds(20, 39);
 
     private int lastFuseTime;
     private int currentFuseTime;
     private short fuseTime = 30;
     private byte explosionRadius = 3;
-    private int headsDropped;
+    private boolean headsDropped;
+
     private short hugTime;
     private short lastHugTime;
 
     @Nullable
-    private UUID angerTarget;
+    private LazyEntityReference<LivingEntity> angerTarget;
 
     protected FriendlyCreeperEntity(EntityType<? extends FriendlyCreeperEntity> type, World world) {
         super(type, world);
@@ -104,7 +106,7 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
         builder.add(FUSE_SPEED, -1);
         builder.add(CHARGED, false);
         builder.add(IGNITED, false);
-        builder.add(ANGER_TIME, 0);
+        builder.add(ANGER_TIME, 0L);
     }
 
     @Override
@@ -151,25 +153,25 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
-        if (dataTracker.get(CHARGED).booleanValue()) {
-            nbt.putBoolean("powered", true);
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
+        if (dataTracker.get(CHARGED)) {
+            output.putBoolean("powered", true);
         }
-        nbt.putShort("Fuse", fuseTime);
-        nbt.putShort("Hugged", hugTime);
-        nbt.putByte("ExplosionRadius", explosionRadius);
-        nbt.putBoolean("ignited", isIgnited());
+        output.putShort("Fuse", fuseTime);
+        output.putShort("Hugged", hugTime);
+        output.putByte("ExplosionRadius", explosionRadius);
+        output.putBoolean("ignited", isIgnited());
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
-        dataTracker.set(CHARGED, nbt.getBoolean("powered", false));
-        fuseTime = nbt.getShort("Fuse", fuseTime);
-        hugTime = nbt.getShort("Hugged", hugTime);
-        explosionRadius = nbt.getByte("ExplosionRadius", explosionRadius);
-        if (nbt.getBoolean("ignited", false)) {
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        dataTracker.set(CHARGED, input.getBoolean("powered", false));
+        fuseTime = (short)input.getShort("Fuse", (short)30);
+        hugTime = (short)input.getShort("Hugged", hugTime);
+        explosionRadius = input.getByte("ExplosionRadius", (byte)3);
+        if (input.getBoolean("ignited", false)) {
             ignite();
         }
     }
@@ -199,9 +201,9 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
             if (!isTamed() && !Guest.of(this).hasHost()) {
                 if (isConverting()) {
                     if (++hugTime >= 100) {
-                        if (!getWorld().isClient) {
-                            setOwner(getCreature().getCarrierId().map(getWorld()::getPlayerByUuid).orElse(null));
-                            getWorld().sendEntityStatus(this, EntityStatuses.ADD_POSITIVE_PLAYER_REACTION_PARTICLES);
+                        if (!getEntityWorld().isClient()) {
+                            setOwner(getCreature().getCarrierId().map(getEntityWorld()::getPlayerByUuid).orElse(null));
+                            getEntityWorld().sendEntityStatus(this, EntityStatuses.ADD_POSITIVE_PLAYER_REACTION_PARTICLES);
                         }
                     }
 
@@ -210,10 +212,10 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
                     }
                 } else {
                     hugTime = 0;
-                    if (!getWorld().isClient) {
+                    if (!getEntityWorld().isClient()) {
                         convertTo(EntityType.CREEPER, EntityConversionContext.create(this, true, true), entity -> {
                             discard();
-                            getWorld().spawnEntity(entity);
+                            getEntityWorld().spawnEntity(entity);
                         });
                     }
                 }
@@ -232,13 +234,13 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
     public void tickMovement() {
         super.tickMovement();
 
-        if (!getWorld().isClient) {
-            tickAngerLogic((ServerWorld)getWorld(), true);
+        if (getEntityWorld() instanceof ServerWorld sw) {
+            tickAngerLogic(sw, true);
         }
     }
 
     private void spawnHeart() {
-        getWorld().addParticleClient(ParticleTypes.HEART, random.nextTriangular(getX(), 0.5), getY() + getHeight(), random.nextTriangular(getZ(), 0.5), 0, 0, 0);
+        getEntityWorld().addParticleClient(ParticleTypes.HEART, random.nextTriangular(getX(), 0.5), getY() + getHeight(), random.nextTriangular(getZ(), 0.5), 0, 0, 0);
     }
 
     private Creature getCreature() {
@@ -268,12 +270,15 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
     }
 
     @Override
-    protected void dropEquipment(ServerWorld world, DamageSource source, boolean causedByPlayer) {
-        super.dropEquipment(world, source, causedByPlayer);
-        if (source.getAttacker() instanceof CreeperEntity c && c.shouldDropHead()) {
-            c.onHeadDropped();
-            dropItem(world, Items.CREEPER_HEAD);
+    public boolean onKilledOther(ServerWorld world, LivingEntity other, DamageSource damageSource) {
+        if (this.shouldDropLoot(world) && this.isCharged() && !headsDropped) {
+            other.generateLoot(world, damageSource, false, LootTables.ROOT_CHARGED_CREEPER, stack -> {
+                other.dropStack(world, stack);
+                headsDropped = true;
+            });
         }
+
+        return super.onKilledOther(world, other, damageSource);
     }
 
     @Override
@@ -322,14 +327,14 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
 
         if (stack.isIn(ItemTags.CREEPER_IGNITERS)) {
             SoundEvent soundEvent = stack.isOf(Items.FIRE_CHARGE) ? SoundEvents.ITEM_FIRECHARGE_USE : SoundEvents.ITEM_FLINTANDSTEEL_USE;
-            getWorld().playSound(player, getX(), getY(), getZ(), soundEvent, getSoundCategory(), 1, random.nextFloat() * 0.4f + 0.8f);
+            getEntityWorld().playSound(player, getX(), getY(), getZ(), soundEvent, getSoundCategory(), 1, random.nextFloat() * 0.4f + 0.8f);
 
-            if (!getWorld().isClient) {
+            if (!getEntityWorld().isClient()) {
                 ignite();
                 if (!stack.isDamageable()) {
                     stack.decrement(1);
                 } else {
-                    stack.damage(1, player, getSlotForHand(hand));
+                    stack.damage(1, player, hand);
                 }
             }
 
@@ -337,16 +342,16 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
         }
 
         if (stack.isOf(Items.GUNPOWDER) && getHealth() < getMaxHealth()) {
-            getWorld().playSound(player, getX(), getY(), getZ(), SoundEvents.ENTITY_CAT_EAT, getSoundCategory(), 1, random.nextFloat() * 0.4f + 0.8f);
+            getEntityWorld().playSound(player, getX(), getY(), getZ(), SoundEvents.ENTITY_CAT_EAT, getSoundCategory(), 1, random.nextFloat() * 0.4f + 0.8f);
 
             currentFuseTime = fuseTime - 1;
-            if (!getWorld().isClient) {
+            if (!getEntityWorld().isClient()) {
                 heal(3);
-                getWorld().sendEntityStatus(this, EntityStatuses.ADD_POSITIVE_PLAYER_REACTION_PARTICLES);
+                getEntityWorld().sendEntityStatus(this, EntityStatuses.ADD_POSITIVE_PLAYER_REACTION_PARTICLES);
                 if (!stack.isDamageable()) {
                     stack.decrement(1);
                 } else {
-                    stack.damage(1, player, getSlotForHand(hand));
+                    stack.damage(1, player, hand);
                 }
             }
 
@@ -357,9 +362,9 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
     }
 
     private void explode() {
-        if (!getWorld().isClient) {
+        if (!getEntityWorld().isClient()) {
             dead = true;
-            getWorld().createExplosion(this, getX(), getY(), getZ(), getExplosionRadius(), World.ExplosionSourceType.MOB);
+            getEntityWorld().createExplosion(this, getX(), getY(), getZ(), getExplosionRadius(), World.ExplosionSourceType.MOB);
             discard();
             spawnEffectsCloud();
         }
@@ -377,14 +382,14 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
     private void spawnEffectsCloud() {
         Collection<StatusEffectInstance> effects = getStatusEffects();
         if (!effects.isEmpty()) {
-            AreaEffectCloudEntity cloud = new AreaEffectCloudEntity(getWorld(), getX(), getY(), getZ());
+            AreaEffectCloudEntity cloud = new AreaEffectCloudEntity(getEntityWorld(), getX(), getY(), getZ());
             cloud.setRadius(2.5f);
             cloud.setRadiusOnUse(-0.5f);
             cloud.setWaitTime(10);
             cloud.setDuration(cloud.getDuration() / 2);
             cloud.setRadiusGrowth(-cloud.getRadius() / cloud.getDuration());
             effects.forEach(effect -> cloud.addEffect(new StatusEffectInstance(effect)));
-            getWorld().spawnEntity(cloud);
+            getEntityWorld().spawnEntity(cloud);
         }
     }
 
@@ -395,14 +400,6 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
     public void ignite() {
         dataTracker.set(IGNITED, true);
         FleeExplosionGoal.notifySurroundings(this, getExplosionRadius());
-    }
-
-    public boolean shouldDropHead() {
-        return isCharged() && headsDropped < 1;
-    }
-
-    public void onHeadDropped() {
-        headsDropped++;
     }
 
     @Override
@@ -416,30 +413,31 @@ public class FriendlyCreeperEntity extends TameableEntity implements Angerable {
         return child;
     }
 
+
     @Override
-    public int getAngerTime() {
+    public long getAngerEndTime() {
         return dataTracker.get(ANGER_TIME);
     }
 
     @Override
-    public void setAngerTime(int time) {
-        dataTracker.set(ANGER_TIME, time);
+    public void setAngerEndTime(long angerEndTime) {
+        dataTracker.set(ANGER_TIME, angerEndTime);
     }
 
-    @Nullable
     @Override
-    public UUID getAngryAt() {
+    public void setAngryAt(@Nullable LazyEntityReference<LivingEntity> angryAt) {
+        angerTarget = angryAt;
+    }
+
+
+    @Override
+    public @Nullable LazyEntityReference<LivingEntity> getAngryAt() {
         return angerTarget;
     }
 
     @Override
-    public void setAngryAt(UUID target) {
-        angerTarget = target;
-    }
-
-    @Override
     public void chooseRandomAngerTime() {
-        setAngerTime(ANGER_TIME_RANGE.get(random));
+        setAngerEndTime(ANGER_TIME_RANGE.get(random));
     }
 
     class IgniteGoal extends Goal {

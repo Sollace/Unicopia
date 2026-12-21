@@ -28,7 +28,7 @@ public final class ClearLoveSicknessAffliction implements Affliction {
         @Nullable
         FoodComponent food = stack.get(DataComponentTypes.FOOD);
         player.heal(food == null ? 1 : food.nutrition());
-        if (player.getWorld().isClient) {
+        if (player.getEntityWorld().isClient()) {
             return;
         }
         player.removeStatusEffect(StatusEffects.NAUSEA);

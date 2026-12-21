@@ -172,27 +172,28 @@ public class UEnchantmentProvider extends DataGenRegistryProvider<Enchantment> {
         registry.register(key, builder.build(key.getValue()));
     }
 
+    @SuppressWarnings("unchecked")
     @Override
     protected void configureTags(TagProvider tagProvider, WrapperLookup lookup) {
-        tagProvider.getOrCreateTagBuilder(EnchantmentTags.IN_ENCHANTING_TABLE).add(
+        tagProvider.builder(EnchantmentTags.IN_ENCHANTING_TABLE).add(
                 UEnchantments.GEM_FINDER, UEnchantments.PADDED, UEnchantments.FEATHER_TOUCH,
                 UEnchantments.HEAVY, UEnchantments.HERDS, UEnchantments.CLINGY, UEnchantments.HEART_BOUND,
                 UEnchantments.CONSUMPTION
         );
-        tagProvider.getOrCreateTagBuilder(EnchantmentTags.TRADEABLE).add(
+        tagProvider.builder(EnchantmentTags.TRADEABLE).add(
                 UEnchantments.GEM_FINDER, UEnchantments.PADDED, UEnchantments.FEATHER_TOUCH,
                 UEnchantments.HEAVY, UEnchantments.HERDS, UEnchantments.REPULSION, UEnchantments.WANT_IT_NEED_IT,
                 UEnchantments.POISONED_JOKE, UEnchantments.STRESSED, UEnchantments.CLINGY, UEnchantments.CONSUMPTION
         );
-        tagProvider.getOrCreateTagBuilder(EnchantmentTags.NON_TREASURE).add(
+        tagProvider.builder(EnchantmentTags.NON_TREASURE).add(
                 UEnchantments.FEATHER_TOUCH, UEnchantments.HEAVY, UEnchantments.POISONED_JOKE
         );
-        tagProvider.getOrCreateTagBuilder(EnchantmentTags.CURSE).add(
+        tagProvider.builder(EnchantmentTags.CURSE).add(
                 UEnchantments.WANT_IT_NEED_IT, UEnchantments.POISONED_JOKE, UEnchantments.STRESSED
         );
-        tagProvider.getOrCreateTagBuilder(UTags.Enchantments.HERDING).add(UEnchantments.HERDS);
-        tagProvider.getOrCreateTagBuilder(UTags.Enchantments.CAN_BREAK_JARS_SAFELY).add(Enchantments.SILK_TOUCH);
-        tagProvider.getOrCreateTagBuilder(UTags.Enchantments.CONVERTS_DROPS_TO_XP).add(UEnchantments.CONSUMPTION);
-        tagProvider.getOrCreateTagBuilder(UTags.Enchantments.PERMITS_CLOUD_INTERACTION).add(UEnchantments.FEATHER_TOUCH);
+        tagProvider.builder(UTags.Enchantments.HERDING).add(UEnchantments.HERDS);
+        tagProvider.builder(UTags.Enchantments.CAN_BREAK_JARS_SAFELY).add(Enchantments.SILK_TOUCH);
+        tagProvider.builder(UTags.Enchantments.CONVERTS_DROPS_TO_XP).add(UEnchantments.CONSUMPTION);
+        tagProvider.builder(UTags.Enchantments.PERMITS_CLOUD_INTERACTION).add(UEnchantments.FEATHER_TOUCH);
     }
 }

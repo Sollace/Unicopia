@@ -36,7 +36,7 @@ public class ChickenBehaviour extends EntityBehaviour<ChickenEntity> {
                             player.asEntity().getInventory().removeStack(slot, 1);
                             entity.playSound(USounds.Vanilla.ENTITY_CHICKEN_EGG,
                                     1,
-                                    (entity.getWorld().random.nextFloat() - entity.getWorld().random.nextFloat()) * 0.2F + 4
+                                    (entity.getEntityWorld().random.nextFloat() - entity.getEntityWorld().random.nextFloat()) * 0.2F + 4
                             );
                             entity.equipStack(EquipmentSlot.OFFHAND, egg);
                         }

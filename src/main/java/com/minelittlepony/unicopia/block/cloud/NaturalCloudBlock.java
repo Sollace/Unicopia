@@ -12,7 +12,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.block.BedBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
@@ -54,7 +53,7 @@ public class NaturalCloudBlock extends PoreousCloudBlock {
         if (stack.isIn(ItemTags.SHOVELS)) {
             BooleanProperty property = CompactedCloudBlock.FACING_PROPERTIES.get(hit.getSide());
             world.setBlockState(pos, compactedBlock.get().getDefaultState().with(property, false));
-            stack.damage(1, player, LivingEntity.getSlotForHand(hand));
+            stack.damage(1, player, hand);
             world.playSound(null, pos, SoundEvents.ITEM_SHOVEL_FLATTEN, SoundCategory.BLOCKS);
             return ActionResult.SUCCESS;
         }

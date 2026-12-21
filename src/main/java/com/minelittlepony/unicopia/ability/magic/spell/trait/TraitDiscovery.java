@@ -79,7 +79,7 @@ public class TraitDiscovery implements NbtSerialisable, Copyable<TraitDiscovery>
         unreadTraits.addAll(newTraits);
         pony.sendUpdateToPlayer();
         if (!newTraits.isEmpty()) {
-            if (!pony.asWorld().isClient) {
+            if (!pony.asWorld().isClient()) {
                 Channel.UNLOCK_TRAITS.sendToPlayer(new MsgUnlockTraits(newTraits), (ServerPlayerEntity)pony.asEntity());
             }
             UCriteria.TRAIT_DISCOVERED.trigger(pony.asEntity());

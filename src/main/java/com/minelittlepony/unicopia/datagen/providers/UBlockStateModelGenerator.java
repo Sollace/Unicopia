@@ -304,12 +304,12 @@ public class UBlockStateModelGenerator extends BlockStateModelGenerator {
     public void registerRotated(Block block, TexturedModel.Factory modelFactory) {
         Identifier modelId = modelFactory.get(block).upload(block, modelCollector);
         blockStateCollector.accept(VariantsBlockModelDefinitionCreator.of(block, createWeightedVariant(modelId))
-                .coordinate(UP_DEFAULT_ROTATION_OPERATIONS));
+                .apply(UP_DEFAULT_ROTATION_OPERATIONS));
     }
 
     public void registerPlunderVine(Block plant, Block bud) {
         blockStateCollector.accept(VariantsBlockModelDefinitionCreator.of(bud, createWeightedVariant(ModelIds.getBlockModelId(bud)))
-                .coordinate(DOWN_DEFAULT_ROTATION_OPERATIONS));
+                .apply(DOWN_DEFAULT_ROTATION_OPERATIONS));
 
         var supplier = MultipartBlockModelDefinitionCreator.create(plant);
         String[] stages = { "", "_2", "_3", "_4", "_4"};
@@ -555,6 +555,6 @@ public class UBlockStateModelGenerator extends BlockStateModelGenerator {
                         .put(BOTTOM, ModelIds.getBlockModelId(core))
                         .put(TOP, ModelIds.getBlockModelId(shell))
                         .put(SIDE, ModelIds.getBlockSubModelId(shell, "_half")), modelCollector))
-        ).coordinate(UP_DEFAULT_ROTATION_OPERATIONS));
+        ).apply(UP_DEFAULT_ROTATION_OPERATIONS));
     }
 }

@@ -48,14 +48,14 @@ public class FleeExplosionGoal extends Goal {
     @Override
     public boolean canStart() {
         if (targetEntity == null || targetEntity.isRemoved()) {
-            targetEntity = mob.getWorld().getOtherEntities(mob, mob.getBoundingBox().expand(5, 3, 5), SOURCE_PREDICATE).stream().sorted(sorting).findFirst().orElse(null);
+            targetEntity = mob.getEntityWorld().getOtherEntities(mob, mob.getBoundingBox().expand(5, 3, 5), SOURCE_PREDICATE).stream().sorted(sorting).findFirst().orElse(null);
         }
 
         if (targetEntity == null) {
             return false;
         }
 
-        Vec3d targetPosition = NoPenaltyTargeting.findFrom(mob, 16, 7, targetEntity.getPos());
+        Vec3d targetPosition = NoPenaltyTargeting.findFrom(mob, 16, 7, targetEntity.getEntityPos());
         if (targetPosition == null
                 || targetEntity.squaredDistanceTo(targetPosition.x, targetPosition.y, targetPosition.z) < targetEntity.squaredDistanceTo(mob)) {
             return false;
@@ -89,7 +89,7 @@ public class FleeExplosionGoal extends Goal {
     }
 
     public static void notifySurroundings(Entity explosionSource, float radius) {
-        explosionSource.getWorld().getOtherEntities(explosionSource, explosionSource.getBoundingBox().expand(radius), e -> {
+        explosionSource.getEntityWorld().getOtherEntities(explosionSource, explosionSource.getBoundingBox().expand(radius), e -> {
            return Living.getOrEmpty(e).filter(l -> l instanceof Creature).isPresent();
         }).forEach(e -> {
             getGoals((Creature)Living.living(e)).forEach(goal -> goal.setFleeTarget(explosionSource));

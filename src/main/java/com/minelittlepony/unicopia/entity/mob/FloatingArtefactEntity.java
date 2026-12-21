@@ -12,9 +12,9 @@ import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.data.DataTracker.Builder;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.MathHelper;
@@ -116,7 +116,7 @@ public class FloatingArtefactEntity extends StationaryObjectEntity {
             setStack(UItems.EMPTY_JAR.getDefaultStack());
         }
 
-        if (getWorld().isClient) {
+        if (getEntityWorld().isClient()) {
             bobAmount++;
         }
 
@@ -144,7 +144,7 @@ public class FloatingArtefactEntity extends StationaryObjectEntity {
             ticksUntilRegen = REGEN_GAP_TICKS;
         }
 
-        if (getWorld().getTime() % 80 == 0) {
+        if (getEntityWorld().getTime() % 80 == 0) {
             State state = getState();
             playSound(USounds.ENTITY_ARTEFACT_AMBIENT, state.getVolume(), state.getPitch());
         }
@@ -159,33 +159,33 @@ public class FloatingArtefactEntity extends StationaryObjectEntity {
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound compound) {
-        super.readCustomDataFromNbt(compound);
-        ItemStack.fromNbt(getRegistryManager(), compound.getCompoundOrEmpty("Item")).ifPresent(this::setStack);
-        setState(State.valueOf(compound.getInt("State", 0)));
-        setRotationSpeed(compound.getFloat("spin", 0), compound.getInt("spinDuration", 0));
-        ticksUntilRegen = compound.getInt("regen", 0);
-        altar = compound.get("altar", Altar.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE));
+    protected void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        input.read("Item", ItemStack.CODEC).ifPresent(this::setStack);
+        setState(State.valueOf(input.getInt("State", 0)));
+        setRotationSpeed(input.getFloat("spin", 0), input.getInt("spinDuration", 0));
+        ticksUntilRegen = input.getInt("regen", 0);
+        altar = input.read("altar", Altar.CODEC);
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound compound) {
-        super.writeCustomDataToNbt(compound);
+    protected void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
         ItemStack stack = getStack();
         if (!stack.isEmpty()) {
-            compound.put("Item", ItemStack.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE), stack);
+            output.put("Item", ItemStack.CODEC, stack);
         }
-        compound.putInt("State", getState().ordinal());
-        compound.putFloat("spin", getRotationSpeed());
-        compound.putInt("spinDuration", boostDuration);
-        compound.putInt("regen", ticksUntilRegen);
-        compound.putNullable("altar", Altar.CODEC, altar.orElse(null));
+        output.putInt("State", getState().ordinal());
+        output.putFloat("spin", getRotationSpeed());
+        output.putInt("spinDuration", boostDuration);
+        output.putInt("regen", ticksUntilRegen);
+        output.putNullable("altar", Altar.CODEC, altar.orElse(null));
     }
 
     @Override
     public boolean damage(ServerWorld world, DamageSource source, float damage) {
 
-        if (getWorld().isClient || isInvulnerable()) {
+        if (getEntityWorld().isClient() || isInvulnerable()) {
             return false;
         }
 
@@ -206,7 +206,7 @@ public class FloatingArtefactEntity extends StationaryObjectEntity {
     protected void onKilled(DamageSource source) {
         ItemStack stack = getStack();
 
-        if (altar.isEmpty() && getWorld() instanceof ServerWorld sw) {
+        if (altar.isEmpty() && getEntityWorld() instanceof ServerWorld sw) {
             if (!(stack.getItem() instanceof Artifact) || ((Artifact)stack.getItem()).onArtifactDestroyed(this) != ActionResult.SUCCESS) {
                 if (!source.isSourceCreativePlayer()) {
                     dropStack(sw, stack);
@@ -223,7 +223,7 @@ public class FloatingArtefactEntity extends StationaryObjectEntity {
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
-        altar.ifPresent(altar -> altar.tearDown(this, getWorld()));
+        altar.ifPresent(altar -> altar.tearDown(this, getEntityWorld()));
     }
 
     public enum State {

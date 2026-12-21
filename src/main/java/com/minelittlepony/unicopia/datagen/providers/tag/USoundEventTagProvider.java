@@ -17,7 +17,7 @@ public class USoundEventTagProvider extends FabricTagProvider<SoundEvent> {
 
     @Override
     protected void configure(WrapperLookup lookup) {
-        getOrCreateTagBuilder(UTags.Sounds.POISON_JOKE_EVENTS).add(
+        getTagBuilder(UTags.Sounds.POISON_JOKE_EVENTS).add(
                 SoundEvents.AMBIENT_CAVE.registryKey(),
                 SoundEvents.MUSIC_MENU.registryKey(),
                 SoundEvents.ITEM_SHIELD_BREAK.registryKey(),

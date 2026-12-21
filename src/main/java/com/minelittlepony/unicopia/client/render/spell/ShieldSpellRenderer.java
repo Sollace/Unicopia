@@ -7,7 +7,6 @@ import com.minelittlepony.unicopia.client.minelittlepony.MineLPDelegate;
 import com.minelittlepony.unicopia.client.render.RenderLayers;
 import com.minelittlepony.unicopia.client.render.entity.state.CasterState;
 import com.minelittlepony.unicopia.client.render.model.SphereModel;
-import com.minelittlepony.unicopia.client.render.spell.SpellRenderer.SpellRenderState;
 import com.minelittlepony.unicopia.util.ColorHelper;
 
 import net.minecraft.client.render.VertexConsumer;

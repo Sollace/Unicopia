@@ -26,7 +26,6 @@ import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.projectile.thrown.ThrownItemEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ItemStackParticleEffect;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
@@ -176,8 +175,8 @@ public class MagicProjectileEntity extends ThrownItemEntity implements WeaklyOwn
     @Override
     public void readCustomData(ReadView input) {
         super.readCustomData(input);
-        homingTarget.fromNBT(input.getCompoundOrEmpty("homingTarget"), getRegistryManager());
-        getMasterReference().fromNBT(input.getCompoundOrEmpty("owner"), getRegistryManager());
+        homingTarget.read(input.getReadView("homingTarget"));
+        getMasterReference().read(input.getReadView("owner"));
         maxAge = input.getInt("maxAge", maxAge);
     }
 
@@ -219,7 +218,7 @@ public class MagicProjectileEntity extends ThrownItemEntity implements WeaklyOwn
         if (entity != null) {
             float damage = getThrowDamage();
 
-            if (damage > 0 && !getEntityWorld().isClient) {
+            if (damage > 0 && !getEntityWorld().isClient()) {
                 entity.damage((ServerWorld)getEntityWorld(), getDamageSources().thrown(this, getOwner()), getThrowDamage());
             }
 

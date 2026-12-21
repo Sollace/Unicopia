@@ -11,7 +11,7 @@ import com.minelittlepony.unicopia.container.inventory.HexagonalCraftingGrid;
 import io.github.mattidragon.tlaapi.api.gui.GuiBuilder;
 import io.github.mattidragon.tlaapi.api.recipe.TlaIngredient;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.gl.RenderPipelines;
 
 public record TraitedTlaIngredient(Optional<TraitEntry> trait, TlaIngredient ingredient) {
 
@@ -35,7 +35,7 @@ public record TraitedTlaIngredient(Optional<TraitEntry> trait, TlaIngredient ing
 
     public void buildGui(TlaIngredient ingredientOverride, HexagonalCraftingGrid.Slot slot, GuiBuilder builder) {
         builder.addCustomWidget(slot.left() - 7, slot.top() - 7, 32, 32, (context, mouseX, mouseY, delta) -> {
-            context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.SLOT, 0, 0, 0, 0, 0, 32, 32, 32, 32);
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.SLOT, 0, 0, 0, 0, 0, 32, 32, 32, 32);
         });
         builder.addSlot(ingredientOverride, slot.left(), slot.top()).disableBackground();
         trait.ifPresent(traitEntry -> {

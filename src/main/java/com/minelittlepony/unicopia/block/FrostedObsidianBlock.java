@@ -2,6 +2,7 @@ package com.minelittlepony.unicopia.block;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.minelittlepony.unicopia.item.PegasusAmuletItem;
 import com.minelittlepony.unicopia.util.Untyped;
 import com.mojang.serialization.MapCodec;
 
@@ -37,7 +38,7 @@ public class FrostedObsidianBlock extends FrostedIceBlock {
 
     @Override
     protected void melt(BlockState state, World world, BlockPos pos) {
-        if (world.getDimension().ultrawarm()) {
+        if (PegasusAmuletItem.isUnderworld(world, pos)) {
             world.removeBlock(pos, false);
             return;
         }

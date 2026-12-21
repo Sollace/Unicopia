@@ -60,8 +60,8 @@ public class CloudStairsBlock extends StairsBlock implements CloudLike {
     }
 
     @Override
-    protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler) {
-        baseBlock.onEntityCollision(state, world, pos, entity, handler);
+    protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler, boolean intersecting) {
+        baseBlock.onEntityCollision(state, world, pos, entity, handler, intersecting);
     }
 
     @Override

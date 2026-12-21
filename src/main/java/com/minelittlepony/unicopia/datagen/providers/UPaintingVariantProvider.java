@@ -52,6 +52,6 @@ public class UPaintingVariantProvider extends DataGenRegistryProvider<PaintingVa
 
     @Override
     protected void configureTags(TagProvider tagProvider, WrapperLookup lookup) {
-        tagProvider.getOrCreateTagBuilder(PaintingVariantTags.PLACEABLE).add(getKeys());
+        tagProvider.builder(PaintingVariantTags.PLACEABLE).add(getKeys());
     }
 }

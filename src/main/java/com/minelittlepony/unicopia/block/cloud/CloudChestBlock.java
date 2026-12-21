@@ -29,6 +29,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.screen.GenericContainerScreenHandler;
 import net.minecraft.screen.NamedScreenHandlerFactory;
 import net.minecraft.screen.ScreenHandler;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
@@ -88,8 +89,8 @@ public class CloudChestBlock extends ChestBlock implements CloudLike {
         }
     };
 
-    public CloudChestBlock(BlockState baseState, Settings settings) {
-        super(() -> UBlockEntities.CLOUD_CHEST, CloudLike.applyCloudProperties(settings));
+    public CloudChestBlock(BlockState baseState, Settings settings) { // TODO: Specific sounds for cloud chests
+        super(() -> UBlockEntities.CLOUD_CHEST, SoundEvents.BLOCK_CHEST_OPEN, SoundEvents.BLOCK_CHEST_CLOSE, CloudLike.applyCloudProperties(settings));
         this.baseState = baseState;
         this.baseBlock = (CloudBlock)baseState.getBlock();
     }
@@ -146,8 +147,8 @@ public class CloudChestBlock extends ChestBlock implements CloudLike {
     }
 
     @Override
-    protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler) {
-        baseState.onEntityCollision(world, pos, entity, handler);
+    protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler, boolean intersecting) {
+        baseState.onEntityCollision(world, pos, entity, handler, intersecting);
     }
 
     @Override

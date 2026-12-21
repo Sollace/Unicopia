@@ -11,7 +11,7 @@ import net.minecraft.text.Text;
 
 class WorldTribeCommand {
     static LiteralArgumentBuilder<ServerCommandSource> create() {
-        return CommandManager.literal("worldtribe").requires(s -> s.hasPermissionLevel(3))
+        return CommandManager.literal("worldtribe").requires(CommandManager.requirePermissionLevel(CommandManager.ADMINS_CHECK))
             .then(CommandManager.literal("get").executes(context -> get(context.getSource())))
             .then(CommandManager.literal("set")
                 .then(CommandManager.argument("race", Race.argument()).suggests(UCommandSuggestion.ALLOWED_RACE_SUGGESTIONS)

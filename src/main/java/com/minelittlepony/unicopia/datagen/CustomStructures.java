@@ -32,6 +32,7 @@ import net.minecraft.world.gen.chunk.placement.SpreadType;
 import net.minecraft.world.gen.heightprovider.ConstantHeightProvider;
 import net.minecraft.world.gen.structure.DimensionPadding;
 import net.minecraft.world.gen.structure.JigsawStructure;
+import net.minecraft.world.gen.structure.JigsawStructure.MaxDistanceFromCenter;
 import net.minecraft.world.gen.structure.Structure;
 
 final class CustomStructures {
@@ -59,7 +60,7 @@ final class CustomStructures {
                 ConstantHeightProvider.ZERO,
                 true,
                 Optional.of(Heightmap.Type.WORLD_SURFACE_WG),
-                80,
+                new MaxDistanceFromCenter(80),
                 List.of(),
                 DimensionPadding.NONE,
                 StructureLiquidSettings.APPLY_WATERLOGGING
@@ -74,7 +75,7 @@ final class CustomStructures {
                 ConstantHeightProvider.create(YOffset.fixed(180)),
                 true,
                 Optional.of(Heightmap.Type.WORLD_SURFACE_WG),
-                80,
+                new MaxDistanceFromCenter(80),
                 List.of(),
                 DimensionPadding.NONE,
                 StructureLiquidSettings.APPLY_WATERLOGGING
@@ -90,7 +91,7 @@ final class CustomStructures {
                 ConstantHeightProvider.create(YOffset.fixed(-6)),
                 false,
                 Optional.of(Heightmap.Type.WORLD_SURFACE_WG),
-                112,
+                new MaxDistanceFromCenter(112),
                 List.of(),
                 DimensionPadding.NONE,
                 StructureLiquidSettings.APPLY_WATERLOGGING
@@ -106,7 +107,7 @@ final class CustomStructures {
                 ConstantHeightProvider.create(YOffset.fixed(180)),
                 true,
                 Optional.of(Heightmap.Type.WORLD_SURFACE_WG),
-                80,
+                new MaxDistanceFromCenter(80),
                 List.of(),
                 DimensionPadding.NONE,
                 StructureLiquidSettings.APPLY_WATERLOGGING
@@ -119,7 +120,7 @@ final class CustomStructures {
                 ConstantHeightProvider.create(YOffset.fixed(180)),
                 true,
                 Optional.of(Heightmap.Type.WORLD_SURFACE_WG),
-                80,
+                new MaxDistanceFromCenter(80),
                 List.of(),
                 DimensionPadding.NONE,
                 StructureLiquidSettings.APPLY_WATERLOGGING

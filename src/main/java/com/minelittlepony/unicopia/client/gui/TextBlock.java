@@ -24,7 +24,7 @@ public class TextBlock extends Label {
     }
 
     @Override
-    public void renderWidget(DrawContext context, int mouseX, int mouseY, float partialTicks) {
+    public void drawIcon(DrawContext context, int mouseX, int mouseY, float tickDelta) {
         int textY = (int)(getY() + MinecraftClient.getInstance().textRenderer.fontHeight/1.5F);
 
         for (OrderedText line : getFont().wrapLines(getStyle().getText(), maxWidth)) {

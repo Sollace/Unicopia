@@ -1,8 +1,6 @@
 package com.minelittlepony.unicopia.client.render.entity.state;
 
 import java.util.List;
-import java.util.stream.Stream;
-
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -35,23 +33,23 @@ import com.minelittlepony.unicopia.item.AmuletItem;
 import com.minelittlepony.unicopia.item.FriendshipBraceletItem;
 import com.minelittlepony.unicopia.item.GlassesItem;
 import com.minelittlepony.unicopia.item.GlowableItem;
+import com.minelittlepony.unicopia.item.PegasusAmuletItem;
 import com.minelittlepony.unicopia.projectile.MagicProjectileEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.Perspective;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
+import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.type.DyedColorComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Colors;
-import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -65,14 +63,10 @@ public class CasterState {
     public boolean ponified;
     public float eatingHeadAngle;
 
-    public List<Text> debugLines;
     public float width;
     public boolean isCamera;
     public boolean isProjectile;
     public boolean isPlacement;
-
-    public boolean showDebugInfo;
-    public boolean hasDebugInfo;
 
     public Vec3d originVector = Vec3d.ZERO;
 
@@ -125,14 +119,11 @@ public class CasterState {
     public void clear() {
         present = false;
         living = false;
-        debugLines = null;
         originVector = Vec3d.ZERO;
         isCamera = false;
         isProjectile = false;
         ponified = false;
         isPlacement = false;
-        showDebugInfo = false;
-        hasDebugInfo = false;
         pegasusAmulet = false;
         isLeftPolearm = false;
         isRightPolearm = false;
@@ -170,7 +161,6 @@ public class CasterState {
 
         present = true;
         living = caster instanceof Living;
-        hasDebugInfo = caster instanceof Pony || caster instanceof CastSpellEntity;
         type = caster.asEntity().getType();
         width = caster.asEntity().getWidth();
         originVector = caster.getOriginVector();
@@ -181,15 +171,10 @@ public class CasterState {
 
         MinecraftClient client = MinecraftClient.getInstance();
 
-        isCamera = caster.asEntity() == client.cameraEntity && client.options.getPerspective() == Perspective.FIRST_PERSON;
+        isCamera = caster.asEntity() == client.getCameraEntity() && client.options.getPerspective() == Perspective.FIRST_PERSON;
         isProjectile = caster.asEntity() instanceof MagicProjectileEntity;
         isPlacement = caster.asEntity() instanceof CastSpellEntity;
-        inHell = caster.asEntity().getWorld().getDimension().ultrawarm();
-
-        showDebugInfo = hasDebugInfo
-                && client.getEntityRenderDispatcher().shouldRenderHitboxes()
-                && !client.hasReducedDebugInfo()
-                && !isCamera;
+        inHell = PegasusAmuletItem.isUnderworld(caster.asEntity());
 
         appearance = caster.getSpellSlot().get(SpellPredicate.IS_DISGUISE)
                 .map(Disguise.class::cast)
@@ -240,27 +225,6 @@ public class CasterState {
             return spellState;
         }).toList();
         activeMagicColor = spells.stream().filter(i -> i.type.type() != SpellType.PLACE_CONTROL_SPELL).map(spell -> spell.type.type().getColor()).findFirst().orElse(0);
-
-        if (client.getEntityRenderDispatcher().shouldRenderHitboxes()
-                && !client.hasReducedDebugInfo()
-                && !(caster.asEntity() == client.cameraEntity && client.options.getPerspective() == Perspective.FIRST_PERSON)) {
-            if (caster instanceof Pony || caster instanceof CastSpellEntity) {
-                debugLines = Stream.concat(
-                        Stream.of(
-                                caster.asEntity().getDisplayName().copy().append(" (" + Registries.ENTITY_TYPE.getId(caster.asEntity().getType()) + ")"),
-                                caster.getMaster() != null ? Text.literal("Master: ").append(caster.getMaster().getDisplayName()) : Text.empty()
-                        ),
-                        caster.getSpellSlot().stream(SpellPredicate.ALL).flatMap(spell ->
-                            Stream.of(
-                                    Text.literal("UUID: " + spell.getUuid()),
-                                    Text.literal("|>Type: ").append(Text.literal(spell.getTypeAndTraits().type().getId().toString()).styled(s -> s.withColor(spell.getTypeAndTraits().type().getColor()))),
-                                    Text.of("|>Traits: " + spell.getTypeAndTraits().traits()),
-                                    Text.literal("|>HasRenderer: ").append(Text.literal((SpellEffectsRenderDispatcher.INSTANCE.getRenderer(spell) != null) + "").formatted(SpellEffectsRenderDispatcher.INSTANCE.getRenderer(spell) != null ? Formatting.GREEN : Formatting.RED))
-                            )
-                        )
-                ).toList();
-            }
-        }
     }
 
     public interface Container {
@@ -356,9 +320,9 @@ public class CasterState {
             this.state = null;
         }
 
-        public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState) {
             if (renderer != null) {
-                renderer.render(state, matrices, vertexConsumers, light);
+                renderer.render(state, matrices, queue, cameraState);
             }
         }
     }

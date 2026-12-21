@@ -1,7 +1,6 @@
 package com.minelittlepony.unicopia.datagen;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import org.slf4j.Logger;
 
 import com.minelittlepony.unicopia.datagen.providers.DietsProvider;
 import com.minelittlepony.unicopia.datagen.providers.SeasonsGrowthRatesProvider;
@@ -30,6 +29,8 @@ import com.minelittlepony.unicopia.datagen.providers.tag.UItemTagProvider;
 import com.minelittlepony.unicopia.datagen.providers.tag.UStatusEffectTagProvider;
 import com.minelittlepony.unicopia.datagen.providers.traits.TraitsProvider;
 import com.minelittlepony.unicopia.entity.damage.UDamageTypes;
+import com.mojang.logging.LogUtils;
+
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.minecraft.entity.damage.DamageType;
@@ -37,7 +38,7 @@ import net.minecraft.registry.RegistryBuilder;
 import net.minecraft.registry.RegistryKeys;
 
 public class Datagen implements DataGeneratorEntrypoint {
-    public static final Logger LOGGER = LogManager.getLogger();
+    public static final Logger LOGGER = LogUtils.getLogger();
 
     private final UPaintingVariantProvider paintingVariants = new UPaintingVariantProvider();
     private final UEnchantmentProvider enchantments = new UEnchantmentProvider();

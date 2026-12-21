@@ -18,7 +18,7 @@ import net.minecraft.util.Formatting;
 class RacelistCommand {
 
     static LiteralArgumentBuilder<ServerCommandSource> create() {
-        return CommandManager.literal("racelist").requires(s -> s.hasPermissionLevel(3))
+        return CommandManager.literal("racelist").requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
             .then(CommandManager.literal("show")
             .executes(context -> {
                 context.getSource().sendFeedback(() -> {

@@ -6,6 +6,8 @@ import org.jetbrains.annotations.Nullable;
 
 import com.minelittlepony.unicopia.util.Tickable;
 
+import net.minecraft.world.World;
+
 public class LandingEventHandler implements Tickable {
 
     private final Living<?> living;
@@ -32,7 +34,7 @@ public class LandingEventHandler implements Tickable {
     }
 
     @Override
-    public void tick() {
+    public void tick(World world) {
         if (living.asEntity().getY() > prevY) {
             discard();
         }

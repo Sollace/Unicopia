@@ -116,7 +116,7 @@ public class ClientInteractionManager extends InteractionManager {
                 });
             } else if (type == SOUND_GEM_FINDING_MAGIC_HUM) {
                 play(source.getUuid(), type, () -> {
-                    return new MagicAuraSoundInstance(source.getSoundCategory(), Living.living(source), source.getWorld().getRandom());
+                    return new MagicAuraSoundInstance(source.getSoundCategory(), Living.living(source), source.getEntityWorld().getRandom());
                 });
             }
         });
@@ -160,7 +160,7 @@ public class ClientInteractionManager extends InteractionManager {
 
     @Override
     public void tickEntity(Entity entity) {
-        if (entity.getWorld() instanceof ClientWorld cw) {
+        if (entity.getEntityWorld() instanceof ClientWorld cw) {
             cw.tickEntity(cw::tickEntity, entity);
         } else {
             super.tickEntity(entity);
@@ -195,7 +195,7 @@ public class ClientInteractionManager extends InteractionManager {
 
     @Override
     public void interactLevitatingItem(LevitatingItemEntity entity, PlayerEntity player) {
-        if (!entity.getWorld().isClient) {
+        if (!entity.getEntityWorld().isClient()) {
             super.interactLevitatingItem(entity, player);
         } else {
             if (player == client.player && entity == UHud.INSTANCE.levitatingItemActions.targetEntity
@@ -220,7 +220,7 @@ public class ClientInteractionManager extends InteractionManager {
 
     @Override
     public void addBlockBreakingParticles(BlockPos pos, Direction direction) {
-        client.particleManager.addBlockBreakingParticles(pos, direction);
+        client.world.spawnBlockBreakingParticle(pos, direction);
     }
 
     @Override

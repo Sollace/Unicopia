@@ -11,7 +11,7 @@ class ItemPhysics extends EntityPhysics<ItemEntity> {
 
     @Override
     protected void onGravitychanged() {
-        if (!entity.getWorld().isClient) {
+        if (!entity.getEntityWorld().isClient()) {
             float gravity = getBaseGravityModifier();
             setBaseGravityModifier(gravity == 0 ? 1 : gravity * 2);
             setBaseGravityModifier(gravity);

@@ -29,7 +29,7 @@ import net.minecraft.util.Identifier;
 public class ConfigCommand {
 
     public static LiteralArgumentBuilder<ServerCommandSource> create(CommandRegistryAccess registries) {
-        return CommandManager.literal("config").requires(s -> s.hasPermissionLevel(2))
+        return CommandManager.literal("config").requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
             .then(createSet("dimensionswithoutatmosphere", createSuggestion(registries, RegistryKeys.DIMENSION_TYPE)))
             .then(createSet("wantitneeditentityexcludelist", createSuggestion(registries, RegistryKeys.ENTITY_TYPE)));
     }

@@ -31,7 +31,7 @@ public interface DynamicLightSource {
                 return;
             }
 
-            World world = entity.getWorld();
+            World world = entity.getEntityWorld();
             if (!lastWorld.refersTo(world)) {
                 remove();
                 lastWorld = new WeakReference<>(world);

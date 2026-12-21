@@ -21,11 +21,13 @@ import com.minelittlepony.unicopia.network.handler.ClientNetworkHandlerImpl;
 import com.minelittlepony.unicopia.server.world.Ether;
 import com.minelittlepony.unicopia.server.world.ZapAppleStageStore;
 import com.minelittlepony.unicopia.util.Lerp;
+import com.minelittlepony.unicopia.util.MeteorlogicalUtil;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.OpenToLanScreen;
@@ -60,7 +62,7 @@ public class UnicopiaClient implements ClientModInitializer {
     public static PlayerCamera getCamera() {
         PlayerEntity player = MinecraftClient.getInstance().player;
 
-        if (player != null && MinecraftClient.getInstance().cameraEntity == player) {
+        if (player != null && MinecraftClient.getInstance().getCameraEntity() == player) {
             return Pony.of(player).getCamera();
         }
 
@@ -82,7 +84,7 @@ public class UnicopiaClient implements ClientModInitializer {
             return pos;
         }
 
-        Vec3d cameraPos = camera.getPos();
+        Vec3d cameraPos = camera.getCameraPos();
         Vec3d relativePos = isPositionRelative ? pos : pos.subtract(cameraPos);
         if (MathHelper.approximatelyEquals(relativePos.length(), 0)) {
             return pos;
@@ -124,7 +126,7 @@ public class UnicopiaClient implements ClientModInitializer {
         if (MinecraftClient.getInstance().world == null) {
             return 0;
         }
-        float skyAngle = MinecraftClient.getInstance().world.getSkyAngle(1);
+        float skyAngle = MeteorlogicalUtil.getRawSunAngle(MinecraftClient.getInstance().world);
 
         return skyAngle - this.skyAngle.getValue();
     }
@@ -145,13 +147,13 @@ public class UnicopiaClient implements ClientModInitializer {
         HandledScreens.register(UScreenHandlers.SHAPING_BENCH, ShapingBenchScreen::new);
 
         Unicopia.getConfig().skinFeatures.onChanged(features -> {
-            Pony pony = Pony.of(MinecraftClient.getInstance().player);
+            Pony pony = getClientPony();
             if (pony != null) {
                 pony.setSkinFeatures(features);
             }
         });
         Unicopia.getConfig().onChangedExternally(config -> {
-            Pony pony = Pony.of(MinecraftClient.getInstance().player);
+            Pony pony = getClientPony();
             if (pony != null) {
                 pony.setSkinFeatures(Unicopia.getConfig().skinFeatures.get());
             }
@@ -162,10 +164,10 @@ public class UnicopiaClient implements ClientModInitializer {
         ScreenInitCallback.EVENT.register(this::onScreenInit);
 
         FabricLoader.getInstance().getModContainer("unicopia").ifPresent(container -> {
-            ResourceManagerHelper.registerBuiltinResourcePack(Unicopia.id("unicopia_programmer_art"), container, PROGRAMMER_ART_NAME, ResourcePackActivationType.NORMAL);
+            ResourceLoader.registerBuiltinPack(Unicopia.id("unicopia_programmer_art"), container, PROGRAMMER_ART_NAME, PackActivationType.NORMAL);
         });
 
-        ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(SpellEffectsRenderDispatcher.INSTANCE);
+        ResourceLoader.get(ResourceType.CLIENT_RESOURCES).registerReloader(SpellEffectsRenderDispatcher.ID, SpellEffectsRenderDispatcher.INSTANCE);
     }
 
     private void onTick(MinecraftClient client) {
@@ -174,7 +176,7 @@ public class UnicopiaClient implements ClientModInitializer {
     }
 
     private void onWorldTick(ClientWorld world) {
-        skyAngle.update(world.getSkyAngle(1), 200);
+        skyAngle.update(MeteorlogicalUtil.getRawSunAngle(world), 200);
         /*BlockPos pos = MinecraftClient.getInstance().getCameraEntity().getBlockPos();
         float tickDelta = MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false);
 

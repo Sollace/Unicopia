@@ -66,7 +66,7 @@ public class BedSheetPatternRecipeBuilder {
         for (int i = 0; i < template.uniqueSymbols().length; i++) {
             builder.input((char)template.uniqueSymbols()[i], wool[i]);
         }
-        builder.input('X', new ExclusiveIngredient(Ingredient.fromTag(items.getOrThrow(UTags.Items.WOOL_BED_SHEETS)), Ingredient.ofItems(output)).toVanilla());
+        builder.input('X', new ExclusiveIngredient(Ingredient.ofTag(items.getOrThrow(UTags.Items.WOOL_BED_SHEETS)), Ingredient.ofItems(output)).toVanilla());
         for (int i = 0; i < template.pattern().length - 1; i++) {
             builder.pattern(template.pattern()[i]);
         }

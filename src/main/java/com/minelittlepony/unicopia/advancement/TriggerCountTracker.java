@@ -34,7 +34,7 @@ public class TriggerCountTracker implements Copyable<TriggerCountTracker> {
     public void removeGranted(ServerPlayerEntity player, PlayerAdvancementTracker tracker) {
         entries.entrySet().removeIf(entry -> {
             @Nullable
-            AdvancementEntry a = player.getServer().getAdvancementLoader().get(entry.getKey());
+            AdvancementEntry a = player.getEntityWorld().getServer().getAdvancementLoader().get(entry.getKey());
             return a == null || tracker.getProgress(a).isDone();
         });
     }

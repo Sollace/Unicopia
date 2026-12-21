@@ -15,7 +15,9 @@ import com.minelittlepony.unicopia.entity.player.Pony;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityDimensions;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.PlayerLikeEntity;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -92,14 +94,14 @@ public interface Disguise extends FlightType.Provider, PlayerDimensions.Provider
         behaviour.copyBaseAttributes(owner, entity);
 
         if (tick && !getAppearance().skipsUpdate()) {
-            ((RotatedView)entity.getWorld()).setMirrorEntityStatuses(entity.getWorld().isClient);
-            if (entity.getWorld().isClient) {
+            ((RotatedView)entity.getEntityWorld()).setMirrorEntityStatuses(entity.getEntityWorld().isClient());
+            if (entity.getEntityWorld().isClient()) {
                 entity.tick();
             } else {
                 entity.tick();
             }
 
-            ((RotatedView)entity.getWorld()).setMirrorEntityStatuses(false);
+            ((RotatedView)entity.getEntityWorld()).setMirrorEntityStatuses(false);
         }
 
         if (!(owner instanceof PlayerEntity) && !((LivingEntityDuck)owner).isJumping()) {
@@ -124,10 +126,15 @@ public interface Disguise extends FlightType.Provider, PlayerDimensions.Provider
         return !isDead() && !source.asEntity().isDead();
     }
 
-    public static abstract class PlayerAccess extends PlayerEntity {
-        public PlayerAccess() { super(null, null, 0, null); }
+    public static abstract class PlayerAccess extends PlayerLikeEntity {
+        public PlayerAccess() { super(null, null); }
         public static TrackedData<Byte> getModelBitFlag() {
-            return PLAYER_MODEL_PARTS;
+
+            return PLAYER_MODE_CUSTOMIZATION_ID;
+        }
+
+        public static EntityDimensions getDefaultDimensionsForPose(EntityPose pose) {
+            return POSE_DIMENSIONS.getOrDefault(pose, STANDING_DIMENSIONS);
         }
     }
 }

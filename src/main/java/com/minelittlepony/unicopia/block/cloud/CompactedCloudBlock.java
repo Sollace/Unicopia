@@ -12,7 +12,6 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ConnectingBlock;
 import net.minecraft.block.ShapeContext;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.tag.ItemTags;
@@ -90,7 +89,7 @@ public class CompactedCloudBlock extends CloudBlock {
             BooleanProperty property = FACING_PROPERTIES.get(hit.getSide());
             if (state.get(property)) {
                 world.setBlockState(pos, state.with(property, false));
-                stack.damage(1, player, LivingEntity.getSlotForHand(hand));
+                stack.damage(1, player, hand);
                 world.playSound(null, pos, SoundEvents.ITEM_SHOVEL_FLATTEN, SoundCategory.BLOCKS);
                 return ActionResult.SUCCESS;
             }

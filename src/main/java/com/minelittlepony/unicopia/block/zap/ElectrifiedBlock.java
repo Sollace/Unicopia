@@ -60,7 +60,7 @@ public interface ElectrifiedBlock {
             shockEntity(serverWorld, center, EntityType.LIGHTNING_BOLT.create(world, SpawnReason.EVENT), entity);
         }
         if (knockBack) {
-            Vec3d offset = center.subtract(entity.getPos());
+            Vec3d offset = center.subtract(entity.getEntityPos());
             entity.takeKnockback(0.8, offset.x, offset.z);
         }
         world.emitGameEvent(GameEvent.LIGHTNING_STRIKE, pos, GameEvent.Emitter.of(state));
@@ -71,7 +71,7 @@ public interface ElectrifiedBlock {
         if (entity instanceof ItemEntity) {
             return;
         }
-        float dist = (float)entity.getPos().distanceTo(center);
+        float dist = (float)entity.getEntityPos().distanceTo(center);
         if (dist < 4) {
             entity.onStruckByLightning(serverWorld, EntityType.LIGHTNING_BOLT.create(serverWorld, SpawnReason.EVENT));
         } else {

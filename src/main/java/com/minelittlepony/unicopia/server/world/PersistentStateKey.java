@@ -3,6 +3,7 @@ package com.minelittlepony.unicopia.server.world;
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 import com.minelittlepony.unicopia.util.Untyped;
@@ -18,7 +19,8 @@ import net.minecraft.world.WorldView;
 
 public record PersistentStateKey<T extends PersistentState> (
         Identifier id,
-        PersistentStateType<T> key
+        PersistentStateType<? super T> key,
+        BiFunction<World, ? super T, T> mapper
     ) {
 
     public PersistentStateKey(Identifier id, Codec<T> codec, Supplier<T> factory) {
@@ -27,15 +29,15 @@ public record PersistentStateKey<T extends PersistentState> (
                 factory,
                 codec,
                 DataFixTypes.LEVEL
-        ));
+        ), (w, t) -> t);
     }
 
     public T get(WorldView world) {
         if (world instanceof ServerWorld sw) {
-            return WorldAccessable.bindWorld(sw, sw.getPersistentStateManager().getOrCreate(key));
+            return mapper().apply(sw, Untyped.cast(WorldAccessable.bindWorld(sw, sw.getPersistentStateManager().getOrCreate(key))));
         }
 
-        return WorldAccessable.bindWorld((World)world, ClientInstance.of((World)world, id, key.constructor()).instance());
+        return mapper().apply((World)world, Untyped.cast(WorldAccessable.bindWorld((World)world, ClientInstance.of((World)world, id, key.constructor()).instance())));
     }
 
     public interface WorldAccessable {

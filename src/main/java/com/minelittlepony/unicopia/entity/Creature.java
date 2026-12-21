@@ -39,6 +39,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.World;
 
 public class Creature extends Living<LivingEntity> implements WeaklyOwned.Mutable<LivingEntity> {
     public static void boostrap() {}
@@ -194,7 +195,7 @@ public class Creature extends Living<LivingEntity> implements WeaklyOwned.Mutabl
         return super.beforeUpdate();
     }
 
-    private void updateConsumption() {
+    private void updateConsumption(World world) {
         if (isClient()) {
             eatTimer = eating.get();
         } else if (eatMuffinGoal != null) {
@@ -295,7 +296,7 @@ public class Creature extends Living<LivingEntity> implements WeaklyOwned.Mutabl
         @Override
         public boolean shouldContinue() {
             LivingEntity target = this.mob.getTarget();
-            return target != null  && targetPredicate.test(castToServerWorld(mob.getWorld()), mob, target) && super.shouldContinue();
+            return target != null  && targetPredicate.test(castToServerWorld(mob.getEntityWorld()), mob, target) && super.shouldContinue();
         }
     }
 }

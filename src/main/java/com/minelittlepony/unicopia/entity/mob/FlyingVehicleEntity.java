@@ -15,10 +15,10 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.Uuids;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -49,7 +49,7 @@ public abstract class FlyingVehicleEntity extends MobEntity implements MultiBoun
                     return i;
                 }
             } else {
-                double distance = passenger.squaredDistanceTo(getSeatPosition(i).add(getPos()));
+                double distance = passenger.squaredDistanceTo(getSeatPosition(i).add(getEntityPos()));
                 if (distance < closestDistance) {
                     closestDistance = distance;
                     closestSeat = i;
@@ -77,7 +77,7 @@ public abstract class FlyingVehicleEntity extends MobEntity implements MultiBoun
     }
 
     @Override
-    public final boolean isCollidable() {
+    public final boolean isCollidable(@Nullable Entity other) {
         return true;
     }
 
@@ -104,7 +104,7 @@ public abstract class FlyingVehicleEntity extends MobEntity implements MultiBoun
 
     @Override
     protected void updatePostDeath() {
-        if (!getWorld().isClient() && !isRemoved()) {
+        if (!getEntityWorld().isClient() && !isRemoved()) {
             remove(Entity.RemovalReason.KILLED);
         }
     }
@@ -128,26 +128,25 @@ public abstract class FlyingVehicleEntity extends MobEntity implements MultiBoun
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound compound) {
-        super.readCustomDataFromNbt(compound);
-        NbtList seats = compound.getListOrEmpty("seats");
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        var seats = input.getOptionalListReadView("seats").map(l -> l.stream().toList());
         for (int i = 0; i < this.seats.length; i++) {
-            this.seats[i] = i < seats.size() ? seats.getCompound(i).flatMap(c -> c.get("id", Uuids.CODEC)).orElse(null) : null;
+            final int index = i;
+            this.seats[i] = seats.isPresent() && i < seats.get().size() ? seats.flatMap(c -> c.get(index).read("id", Uuids.CODEC)).orElse(null) : null;
         }
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound compound) {
-        super.writeCustomDataToNbt(compound);
-        NbtList seats = new NbtList();
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
+        var seats = output.getList("seats");
         for (int i = 0; i < this.seats.length; i++) {
-            NbtCompound seat = new NbtCompound();
+            var seat = seats.add();
             if (this.seats[i] != null) {
                 seat.put("id", Uuids.CODEC, this.seats[i]);
             }
-            seats.add(seat);
         }
-        compound.put("seats", seats);
     }
 
 }

@@ -3,13 +3,13 @@ package com.minelittlepony.unicopia.item;
 import com.minelittlepony.unicopia.USounds;
 import com.minelittlepony.unicopia.entity.IItemEntity;
 import com.minelittlepony.unicopia.entity.ItemImpl;
+import com.minelittlepony.unicopia.particle.ParticleUtils;
 
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.BlockPos;
@@ -39,7 +39,7 @@ public interface AppleItem {
             float bob = MathHelper.sin(((float)item.getAge() + 1) / 10F + entity.uniqueOffset) * 0.1F + 0.1F;
 
             for (int i = 0; i < 3; i++) {
-                entity.getEntityWorld().addParticleClient(ParticleTypes.EFFECT, entity.getX(), entity.getY() + bob, entity.getZ(),
+                entity.getEntityWorld().addParticleClient(ParticleUtils.DEFAULT_EFFECT, entity.getX(), entity.getY() + bob, entity.getZ(),
                         entity.getEntityWorld().random.nextGaussian() - 0.5F,
                         entity.getEntityWorld().random.nextGaussian() - 0.5F,
                         entity.getEntityWorld().random.nextGaussian() - 0.5F);

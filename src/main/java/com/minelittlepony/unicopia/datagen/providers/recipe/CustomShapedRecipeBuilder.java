@@ -52,7 +52,7 @@ public abstract class CustomShapedRecipeBuilder<T extends ShapedRecipe, B extend
     }
 
     public B input(Character c, TagKey<Item> tag) {
-        return input(c, Ingredient.fromTag(items.getOrThrow(tag)));
+        return input(c, Ingredient.ofTag(items.getOrThrow(tag)));
     }
 
     public B input(Character c, ItemConvertible itemProvider) {

@@ -3,8 +3,11 @@ package com.minelittlepony.unicopia.particle;
 import com.minelittlepony.unicopia.util.shape.*;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.particle.EffectParticleEffect;
 import net.minecraft.particle.ParticleEffect;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Colors;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
@@ -12,6 +15,7 @@ import net.minecraft.world.World;
  * Utility for spawning particles.
  */
 public interface ParticleUtils {
+    EffectParticleEffect DEFAULT_EFFECT = EffectParticleEffect.of(ParticleTypes.EFFECT, Colors.WHITE, 1.0F);
 
     static PointGenerator getShapeFor(Entity entity) {
         final double halfDist = Math.abs(entity.getStandingEyeHeight() / 1.5);

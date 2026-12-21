@@ -23,12 +23,18 @@ public class DataTrackerManager {
     private final List<ObjectTracker<?>> objectTrackers = new ObjectArrayList<>();
     private final List<PacketEmitter> packetEmitters = new ObjectArrayList<>();
 
+    private Consumer<DataTracker.Entry<?>> changeListener = e -> {};
+
     private DataTracker primaryTracker;
 
     public DataTrackerManager(EntityConvertable<?> entity) {
         this.entity = entity;
         this.registries = Suppliers.memoize(() -> entity.asWorld().getRegistryManager());
         this.primaryTracker = checkoutTracker();
+    }
+
+    public void onDataEntryChanged(Consumer<DataTracker.Entry<?>> changeListener) {
+        this.changeListener = this.changeListener.andThen(changeListener);
     }
 
     public synchronized void addPacketEmitter(PacketEmitter packetEmitter) {
@@ -102,7 +108,7 @@ public class DataTrackerManager {
         packet.updatedTrackers().ifPresent(update -> {
             DataTracker tracker = trackers.get(update.id());
             if (tracker != null) {
-                tracker.load(update, registries.get());
+                tracker.load(changeListener, update, registries.get());
             }
         });
         packet.updatedObjects().ifPresent(update -> {

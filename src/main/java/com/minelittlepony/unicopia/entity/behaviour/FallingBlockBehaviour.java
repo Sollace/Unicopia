@@ -44,7 +44,7 @@ public class FallingBlockBehaviour extends EntityBehaviour<FallingBlockEntity> {
 
             BlockState state = entity.getBlockState();
             if (state.getBlock() instanceof FallingBlock fb) {
-                fb.onLanding(entity.getWorld(), entity.getBlockPos(), state, state, entity);
+                fb.onLanding(entity.getEntityWorld(), entity.getBlockPos(), state, state, entity);
             }
         }
     }
@@ -77,16 +77,16 @@ public class FallingBlockBehaviour extends EntityBehaviour<FallingBlockEntity> {
         if (state.contains(Properties.BED_PART)) {
             Vec3i offset = BedBlock.getOppositePartDirection(state).getVector();
             BlockState foot = state.with(Properties.BED_PART, BedPart.FOOT);
-            context.attachExtraEntity(Vec3d.of(offset), configure(new FallingBlockEntity(entity.getWorld(), entity.getX() + offset.getX(), entity.getY() + offset.getY(), entity.getZ() + offset.getZ(), foot), block));
+            context.attachExtraEntity(Vec3d.of(offset), configure(new FallingBlockEntity(entity.getEntityWorld(), entity.getX() + offset.getX(), entity.getY() + offset.getY(), entity.getZ() + offset.getZ(), foot), block));
         }
 
         if (state.contains(Properties.DOUBLE_BLOCK_HALF)) {
             BlockState upperState = state.with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER);
-            context.attachExtraEntity(new Vec3d(0, 1, 0), configure(new FallingBlockEntity(entity.getWorld(), entity.getX(), entity.getY() + 1, entity.getZ(), upperState), block));
+            context.attachExtraEntity(new Vec3d(0, 1, 0), configure(new FallingBlockEntity(entity.getEntityWorld(), entity.getX(), entity.getY() + 1, entity.getZ(), upperState), block));
         }
 
         if (state != entity.getBlockState()) {
-            entity = new FallingBlockEntity(entity.getWorld(), entity.getX(), entity.getY(), entity.getZ(), state);
+            entity = new FallingBlockEntity(entity.getEntityWorld(), entity.getX(), entity.getY(), entity.getZ(), state);
         }
         return configure(entity, block);
     }
@@ -96,10 +96,10 @@ public class FallingBlockBehaviour extends EntityBehaviour<FallingBlockEntity> {
 
         BlockState state = entity.getBlockState();
         if (state.contains(Properties.WATERLOGGED)) {
-            boolean logged = entity.getWorld().isWater(entity.getBlockPos());
+            boolean logged = entity.getEntityWorld().isWater(entity.getBlockPos());
 
             if (state.get(Properties.WATERLOGGED) != logged) {
-                entity = new FallingBlockEntity(entity.getWorld(), entity.getX(), entity.getY(), entity.getZ(), state.with(Properties.WATERLOGGED, logged));
+                entity = new FallingBlockEntity(entity.getEntityWorld(), entity.getX(), entity.getY(), entity.getZ(), state.with(Properties.WATERLOGGED, logged));
                 spell.getAppearance().setAppearance(entity);
             }
         }
@@ -113,9 +113,9 @@ public class FallingBlockBehaviour extends EntityBehaviour<FallingBlockEntity> {
                 be.onSyncedBlockEvent(1, isSneakingOnGround(source) ? 1 : 0);
             }
 
-            be.setWorld(entity.getWorld());
+            be.setWorld(entity.getEntityWorld());
             ((MixinBlockEntity)be).setPos(entity.getBlockPos());
-            ceb.tick();
+            ceb.tick(entity.getEntityWorld());
             be.setWorld(null);
         }
 

@@ -32,7 +32,7 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.rule.GameRules;
 import net.minecraft.world.LocalDifficulty;
 import net.minecraft.world.ServerWorldAccess;
 import net.minecraft.world.World;
@@ -69,13 +69,13 @@ public class SpecterEntity extends HostileEntity {
 
     @Override
     public void tick() {
-        Vec3d prevPosition = getPos();
+        Vec3d prevPosition = getEntityPos();
         super.tick();
 
         if (getTarget() != null) {
-            ParticleUtils.spawnParticles(ParticleTypes.EFFECT, this, 6);
+            ParticleUtils.spawnParticles(ParticleUtils.DEFAULT_EFFECT, this, 6);
 
-            if (getWorld() instanceof ServerWorld sw && sw.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)) {
+            if (getEntityWorld() instanceof ServerWorld sw && sw.getGameRules().getValue(GameRules.DO_MOB_GRIEFING)) {
                 if (sw.getBlockState(getBlockPos()).isIn(BlockTags.REPLACEABLE_BY_TREES)) {
                     sw.breakBlock(getBlockPos(), true);
                 }
@@ -83,15 +83,15 @@ public class SpecterEntity extends HostileEntity {
         }
 
         if (!hasVehicle() && isOnGround()) {
-            stepDistance += getPos().subtract(prevPosition).horizontalLength() * 0.6F;
+            stepDistance += getEntityPos().subtract(prevPosition).horizontalLength() * 0.6F;
             if (stepDistance >= nextStepDistance) {
                 nextStepDistance = stepDistance + 1;
                 wasLeft = !wasLeft;
                 float offset = 0.4F;
                 float yaw = getHeadYaw();
                 Vec3d offsetVec = new Vec3d((wasLeft ? offset : -offset), 0, 0).rotateY(yaw);
-                getWorld().addParticleClient(new FootprintParticleEffect(yaw), true, true, getX() + offsetVec.getX(), getY(), getZ() + offsetVec.getZ(), 0, 0, 0);
-                ParticleUtils.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, getSteppingBlockState()), getWorld(), getPos(), 6);
+                getEntityWorld().addParticleClient(new FootprintParticleEffect(yaw), true, true, getX() + offsetVec.getX(), getY(), getZ() + offsetVec.getZ(), 0, 0, 0);
+                ParticleUtils.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, getSteppingBlockState()), getEntityWorld(), getEntityPos(), 6);
                 playSound(getSteppingBlockState().getSoundGroup().getStepSound(), 0.5F, 1);
             }
         }
@@ -99,8 +99,8 @@ public class SpecterEntity extends HostileEntity {
 
     @Override
     public void setAttacker(@Nullable LivingEntity attacker) {
-        if (!getWorld().isClient && attacker != null) {
-            getWorld().getEntitiesByClass(SpecterEntity.class, this.getBoundingBox().expand(5), e -> e != this && e.getTarget() == null).forEach(specter -> {
+        if (!getEntityWorld().isClient() && attacker != null) {
+            getEntityWorld().getEntitiesByClass(SpecterEntity.class, this.getBoundingBox().expand(5), e -> e != this && e.getTarget() == null).forEach(specter -> {
                 specter.notifyPartyAttacker(this, attacker);
             });
         }
@@ -148,8 +148,8 @@ public class SpecterEntity extends HostileEntity {
 
     @Override
     protected void initEquipment(Random random, LocalDifficulty localDifficulty) {
-        if (random.nextFloat() < (getWorld().getDifficulty() == Difficulty.HARD ? 0.05F : 0.01F)) {
-            if (random.nextFloat() < (getWorld().getDifficulty() == Difficulty.HARD ? 0.5F : 0.1F)) {
+        if (random.nextFloat() < (getEntityWorld().getDifficulty() == Difficulty.HARD ? 0.05F : 0.01F)) {
+            if (random.nextFloat() < (getEntityWorld().getDifficulty() == Difficulty.HARD ? 0.5F : 0.1F)) {
                 super.initEquipment(random, localDifficulty);
             }
             equipStack(EquipmentSlot.MAINHAND, (random.nextInt(3) == 0 ? Items.STONE_SWORD : Items.WOODEN_SWORD).getDefaultStack());

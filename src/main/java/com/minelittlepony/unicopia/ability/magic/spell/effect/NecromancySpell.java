@@ -125,8 +125,8 @@ public class NecromancySpell extends AbstractAreaEffectSpell implements Projecti
             if (e.isRemoved()) {
                 return false;
             }
-            if (e.getPos().distanceTo(source.getOriginVector()) > radius * 2) {
-                e.getWorld().sendEntityStatus(e, (byte)60);
+            if (e.getEntityPos().distanceTo(source.getOriginVector()) > radius * 2) {
+                e.getEntityWorld().sendEntityStatus(e, (byte)60);
                 Vec3d pos = source.getOriginVector();
                 e.setPos(pos.x, pos.y, pos.z);
             }
@@ -140,7 +140,7 @@ public class NecromancySpell extends AbstractAreaEffectSpell implements Projecti
         // TODO: weather resistant attribute
         spawnCountdown = 1200 + source.asWorld().random.nextInt(rainy ? 2000 : 1000);
 
-        float additional = source.asWorld().getLocalDifficulty(source.getOrigin()).getLocalDifficulty() + WAVE_SIZE.get(getTraits());
+        float additional = source.asServerWorld().getLocalDifficulty(source.getOrigin()).getLocalDifficulty() + WAVE_SIZE.get(getTraits());
 
         if (summonedEntities.size() > additional) {
             return true;
@@ -175,7 +175,7 @@ public class NecromancySpell extends AbstractAreaEffectSpell implements Projecti
                 if (caster.asWorld() instanceof ServerWorld sw) {
                     EnchantmentHelper.onTargetDamaged(sw, e, e.getDamageSources().indirectMagic(e, master));
                 }
-                e.getWorld().sendEntityStatus(e, EntityStatuses.ADD_DEATH_PARTICLES);
+                e.getEntityWorld().sendEntityStatus(e, EntityStatuses.ADD_DEATH_PARTICLES);
                 e.discard();
             });
         });

@@ -11,9 +11,9 @@ import net.minecraft.block.BedBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.item.ItemStack;
-import net.minecraft.particle.EntityEffectParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.particle.ParticleUtil;
+import net.minecraft.particle.TintedParticleEffect;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Colors;
 import net.minecraft.util.math.BlockPos;
@@ -47,8 +47,7 @@ public class GoldenOakLeavesBlock extends FruitBearingBlock {
 
     @Override
     protected void spawnLeafParticle(World world, BlockPos pos, Random random) {
-        EntityEffectParticleEffect entityEffectParticleEffect = EntityEffectParticleEffect.create(ParticleTypes.TINTED_LEAVES, Colors.YELLOW);
-        ParticleUtil.spawnParticle(world, pos, random, entityEffectParticleEffect);
+        ParticleUtil.spawnParticle(world, pos, random, TintedParticleEffect.create(ParticleTypes.TINTED_LEAVES, Colors.YELLOW));
     }
 
     @Override

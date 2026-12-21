@@ -27,7 +27,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 
 public class KeyBindingsHandler {
-    private static final String KEY_CATEGORY = "unicopia.category.name";
+    private static final KeyBinding.Category KEY_CATEGORY = KeyBinding.Category.create(Unicopia.id("general"));
 
     public static final KeyBindingsHandler INSTANCE = new KeyBindingsHandler();
 
@@ -86,7 +86,7 @@ public class KeyBindingsHandler {
     }
 
     KeyBinding createSticky(int code, String name) {
-        return KeyBindingHelper.registerKeyBinding(new StickyKeyBinding("key.unicopia." + name, code, KEY_CATEGORY, this::isToggleMode));
+        return KeyBindingHelper.registerKeyBinding(new StickyKeyBinding("key.unicopia." + name, code, KEY_CATEGORY, this::isToggleMode, true));
     }
 
     public void tick(MinecraftClient client) {
@@ -137,7 +137,7 @@ public class KeyBindingsHandler {
         page += sigma;
         Unicopia.getConfig().hudPage.set(page);
         Unicopia.getConfig().save();
-        client.getSoundManager().play(PositionedSoundInstance.master(USounds.Vanilla.UI_BUTTON_CLICK, 1.75F + (0.25F * sigma)));
+        client.getSoundManager().play(PositionedSoundInstance.ui(USounds.Vanilla.UI_BUTTON_CLICK, 1.75F + (0.25F * sigma)));
         UHud.INSTANCE.setMessage(Text.translatable("gui.unicopia.page_num", page + 1, max + 1));
     }
 

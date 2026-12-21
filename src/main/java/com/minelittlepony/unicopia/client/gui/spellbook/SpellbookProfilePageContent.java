@@ -13,7 +13,6 @@ import com.sollace.romanizer.api.Romanizer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.ColorHelper;
@@ -82,17 +81,17 @@ public class SpellbookProfilePageContent implements SpellbookChapterList.Content
 
         MagicReserves reserves = pony.getMagicalReserves();
 
-        MatrixStack matrices = context.getMatrices();
-        matrices.push();
-        matrices.translate(screen.getBackgroundWidth() / 2 + SpellbookScreen.TITLE_X - 10, y, 0);
-        matrices.scale(1.3F, 1.3F, 1);
+        var matrices = context.getMatrices();
+        matrices.pushMatrix();
+        matrices.translate(screen.getBackgroundWidth() / 2 + SpellbookScreen.TITLE_X - 10, y);
+        matrices.scale(1.3F, 1.3F);
         context.drawText(font, SpellbookCraftingPageContent.INVENTORY_TITLE, 0, 0, MagicText.getColor(), false);
-        matrices.pop();
+        matrices.popMatrix();
 
         Bounds bounds = screen.getFrameBounds();
 
-        matrices.push();
-        matrices.translate(bounds.left + bounds.width / 4 - 10, bounds.top + bounds.height / 2 + 20, 0);
+        matrices.pushMatrix();
+        matrices.translate(bounds.left + bounds.width / 4 - 10, bounds.top + bounds.height / 2 + 20);
 
         double growth = MathHelper.sin(delta / 9F) * 2;
 
@@ -149,15 +148,15 @@ public class SpellbookProfilePageContent implements SpellbookChapterList.Content
 
         Text levelString = Text.literal(Romanizer.romanize(currentLevel + 1));
 
-        matrices.translate(-font.getWidth(levelString), -35, 0);
-        matrices.scale(2F, 2F, 1);
+        matrices.translate(-font.getWidth(levelString), -35);
+        matrices.scale(2F, 2F);
         context.drawText(font, levelString, 0, 0, SpellbookScreen.TITLE_COLOR, false);
-        matrices.pop();
+        matrices.popMatrix();
 
-        matrices.push();
-        matrices.translate(-screen.getX(), -screen.getY(), 0);
+        matrices.pushMatrix();
+        matrices.translate(-screen.getX(), -screen.getY());
         screen.drawSlots(context, mouseX, mouseY, 0);
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     static void drawBar(DrawContext context, int x, int y, float value, int color) {

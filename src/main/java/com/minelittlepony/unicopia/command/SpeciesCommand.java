@@ -16,7 +16,7 @@ import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.rule.GameRules;
 
 class SpeciesCommand {
     static LiteralArgumentBuilder<ServerCommandSource> create(RegistrationEnvironment environment) {
@@ -24,9 +24,9 @@ class SpeciesCommand {
 
         if (environment.dedicated) {
             if (Unicopia.getConfig().enableCheats.get()) {
-                builder = builder.requires(source -> source.hasPermissionLevel(2));
+                builder = builder.requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK));
             } else {
-                builder = builder.requires(source -> source.hasPermissionLevel(4));
+                builder = builder.requires(CommandManager.requirePermissionLevel(CommandManager.OWNERS_CHECK));
             }
         }
 
@@ -65,7 +65,7 @@ class SpeciesCommand {
             if (player == source.getPlayer()) {
                 source.sendFeedback(() -> Text.translatable("commands.race.success.self", race.getDisplayName()), true);
             } else {
-                if (player.getServer().getGameRules().getBoolean(GameRules.SEND_COMMAND_FEEDBACK)) {
+                if (source.getWorld().getGameRules().getValue(GameRules.SEND_COMMAND_FEEDBACK)) {
                     player.sendMessage(Text.translatable("commands.race.success", race.getDisplayName()), false);
                 }
                 source.sendFeedback(() -> Text.translatable("commands.race.success.other", player.getName(), race.getDisplayName()), true);

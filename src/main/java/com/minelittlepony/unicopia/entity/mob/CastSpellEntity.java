@@ -28,9 +28,9 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.data.DataTracker.Builder;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.text.Text;
 import net.minecraft.util.Uuids;
 import net.minecraft.util.math.MathHelper;
@@ -137,9 +137,9 @@ public class CastSpellEntity extends LightEmittingEntity implements Caster<CastS
 
         super.baseTick();
 
-        if (!isClient()) {
+        if (getEntityWorld() instanceof ServerWorld sw) {
             if (!checkConnection()) {
-                kill((ServerWorld)getWorld());
+                kill(sw);
             }
 
             spells.getSlots().get().ifPresent(spell -> {
@@ -242,39 +242,37 @@ public class CastSpellEntity extends LightEmittingEntity implements Caster<CastS
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound tag) {
-        tag.put("level", Levelled.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE), level);
-        tag.put("corruption", Levelled.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE), corruption);
+    protected void writeCustomData(WriteView output) {
+        output.put("level", Levelled.CODEC, level);
+        output.put("corruption", Levelled.CODEC, corruption);
 
-        tag.putNullable("owningEntity", Uuids.CODEC, controllingEntityUuid);
-        tag.putNullable("owningSpell", Uuids.CODEC, controllingSpellUuid);
+        output.putNullable("owningEntity", Uuids.CODEC, controllingEntityUuid);
+        output.putNullable("owningSpell", Uuids.CODEC, controllingSpellUuid);
 
-        spells.getSlots().toNBT(tag, getRegistryManager());
-        tag.putInt("age", age);
-        tag.putInt("prevAge", prevAge);
-        tag.putBoolean("dead", isDead());
-        tag.put("owner", owner.toNBT(getRegistryManager()));
+        spells.getSlots().write(output);
+        output.putInt("age", age);
+        output.putInt("prevAge", prevAge);
+        output.putBoolean("dead", isDead());
+        owner.write(output.get("owner"));
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound tag) {
-        var level = tag.get("level", Levelled.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE)).orElse(Levelled.ZERO);
+    protected void readCustomData(ReadView input) {
+        var level = input.read("level", Levelled.CODEC).orElse(Levelled.ZERO);
         dataTracker.set(MAX_LEVEL, level.getMax());
         dataTracker.set(LEVEL, level.get());
-        var corruption = tag.get("corruption", Levelled.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE)).orElse(Levelled.ZERO);
+        var corruption = input.read("corruption", Levelled.CODEC).orElse(Levelled.ZERO);
         dataTracker.set(MAX_CORRUPTION, corruption.getMax());
         dataTracker.set(CORRUPTION, corruption.get());
 
-        controllingEntityUuid = tag.get("owningEntity", Uuids.CODEC).orElse(null);
-        controllingSpellUuid = tag.get("owningSpell", Uuids.CODEC).orElse(null);
+        controllingEntityUuid = input.read("owningEntity", Uuids.CODEC).orElse(null);
+        controllingSpellUuid = input.read("owningSpell", Uuids.CODEC).orElse(null);
 
-        spells.getSlots().fromNBT(tag, getRegistryManager());
-        age = tag.getInt("age", 0);
-        prevAge = tag.getInt("prevAge", 0);
-        setDead(tag.getBoolean("dead", false));
+        spells.getSlots().read(input);
+        age = input.getInt("age", 0);
+        prevAge = input.getInt("prevAge", 0);
+        setDead(input.getBoolean("dead", false));
 
-        if (tag.contains("owner")) {
-            owner.fromNBT(tag.getCompoundOrEmpty("owner"), getRegistryManager());
-        }
+        input.getOptionalReadView("owner").ifPresent(owner::read);
     }
 }

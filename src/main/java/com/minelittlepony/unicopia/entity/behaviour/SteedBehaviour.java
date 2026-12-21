@@ -16,6 +16,6 @@ public class SteedBehaviour<T extends AbstractHorseEntity> extends EntityBehavio
             horse.playAngrySound();
         }
 
-        horse.setAngry(angry);
+        horse.setAngry(angry ? 10 : 0);
     }
 }

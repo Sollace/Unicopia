@@ -83,7 +83,7 @@ public class EntityBehaviour<T extends Entity> {
             return Optional.empty();
         }
 
-        double normalHeight = PlayerEntity.STANDING_DIMENSIONS.height();
+        double normalHeight = Disguise.PlayerAccess.getDefaultDimensionsForPose(entity.getPose()).height();
         double entityHeight = entity.getDimensions(entity.getPose()).height();
 
         return Optional.of((float)(entityHeight / normalHeight));
@@ -116,7 +116,7 @@ public class EntityBehaviour<T extends Entity> {
         ((EntityDuck)to).setRemovalReason(from.getRemovalReason());
         to.setOnGround(from.isOnGround());
 
-        if (!from.getWorld().isClient) {
+        if (!from.getEntityWorld().isClient()) {
             // player collision is not known on the server
             boolean clip = to.noClip;
             to.noClip = false;

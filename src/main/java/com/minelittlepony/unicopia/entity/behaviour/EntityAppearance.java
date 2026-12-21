@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -24,6 +25,7 @@ import com.minelittlepony.unicopia.entity.player.Pony;
 import com.minelittlepony.unicopia.network.track.TrackableObject;
 import com.minelittlepony.unicopia.projectile.ProjectileUtil;
 import com.minelittlepony.unicopia.util.serialization.NbtSerialisable;
+import com.minelittlepony.unicopia.util.serialization.Persistable;
 import com.mojang.authlib.GameProfile;
 
 import net.minecraft.block.ShapeContext;
@@ -52,6 +54,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
+import net.minecraft.storage.ReadView;
 import net.minecraft.util.Uuids;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
@@ -152,16 +155,15 @@ public class EntityAppearance implements NbtSerialisable, PlayerDimensions.Provi
 
     private synchronized void createPlayer(NbtCompound nbt, GameProfile profile, Caster<?> source) {
         remove();
-
-        entity = InteractionManager.getInstance().createPlayer(source.asEntity(), profile);
-        entity.setCustomName(source.asEntity().getName());
-        entity.readNbt(nbt.getCompoundOrEmpty("playerNbt"));
-        nbt.getByte("playerVisibleParts").ifPresent(visibilityByte -> {
-            entity.getDataTracker().set(Disguise.PlayerAccess.getModelBitFlag(), visibilityByte);
+        entity = Persistable.readFromNbt(source.asEntity(), nbt.getCompoundOrEmpty("playerNbt"), view -> {
+            var entity = InteractionManager.getInstance().createPlayer(source.asEntity(), profile);
+            entity.readData(view);
+            entity.setCustomName(source.asEntity().getName());
+            entity.getDataTracker().set(Disguise.PlayerAccess.getModelBitFlag(), view.getByte("playerVisibleParts", (byte)0));
+            entity.setUuid(UUID.randomUUID());
+            entity.extinguish();
+            return entity;
         });
-        entity.setUuid(UUID.randomUUID());
-        entity.extinguish();
-
         onEntityLoaded(source);
     }
 
@@ -174,25 +176,26 @@ public class EntityAppearance implements NbtSerialisable, PlayerDimensions.Provi
 
             if ("player".equals(entityId)) {
                 String name = nbt.getString("playerName").orElse(null);
-                createPlayer(nbt, new GameProfile(
-                    nbt.get("playerId", Uuids.CODEC).orElse(UUID.randomUUID()),
-                    name
-                ), source);
-
-                SkullBlockEntity.fetchProfileByName(name).thenAccept(profile -> {
-                    profile.ifPresent(p -> createPlayer(nbt, p, source));
-                });
+                createPlayer(nbt, source.asWorld().getServer().getApiServices().profileResolver().getProfileByName(name).orElseGet(() -> {
+                    return new GameProfile(
+                        nbt.get("playerId", Uuids.CODEC).orElse(UUID.randomUUID()),
+                        name
+                    );
+                }), source);
             } else {
                 if (source.isClient()) {
-                    entity = EntityType.fromNbt(nbt).map(type -> type.create(source.asWorld(), SpawnReason.CONVERSION)).orElse(null);
-                    if (entity != null) {
-                        try {
-                            entity.readNbt(nbt);
-                        } catch (Exception ignored) {
-                            // Mojang pls
+                    entity = Persistable.readFromNbt(source.asEntity(), nbt, view -> {
+                        var entity = EntityType.fromData(view).map(type -> type.create(source.asWorld(), SpawnReason.CONVERSION)).orElse(null);
+                        if (entity != null) {
+                            try {
+                                entity.readData(view);
+                            } catch (Exception ignored) {
+                                // Mojang pls
+                            }
+                            return EntityBehaviour.forEntity(entity).onCreate(entity, this, true);
                         }
-                        entity = EntityBehaviour.forEntity(entity).onCreate(entity, this, true);
-                    }
+                        return entity;
+                    });
                 } else {
                     entity = EntityType.loadEntityWithPassengers(nbt, source.asWorld(), SpawnReason.CONVERSION, e -> {
                         return EntityBehaviour.forEntity(e).onCreate(e, this, true);
@@ -326,7 +329,7 @@ public class EntityAppearance implements NbtSerialisable, PlayerDimensions.Provi
 
     private void loadEntityFromNbt(String newId, @Nullable NbtCompound newNbt) {
         String newPlayerName = newNbt == null ? null : newNbt.getString("playerName").orElse(null);
-        String oldPlayerName = entity instanceof PlayerEntity player ? player.getGameProfile().getName() : null;
+        String oldPlayerName = entity instanceof PlayerEntity player ? player.getGameProfile().name() : null;
 
         if (!Objects.equals(newId, entityId) || !Objects.equals(newPlayerName, oldPlayerName)) {
             entityNbt = null;
@@ -338,12 +341,7 @@ public class EntityAppearance implements NbtSerialisable, PlayerDimensions.Provi
 
         if (entityNbt != null) {
             if (entity != null) {
-                try {
-                    entity.readNbt(entityNbt);
-                } catch (Exception ignored) {
-                    // Mojang pls
-                }
-
+                Persistable.readFromNbt(entity, entityNbt, entity::readData);
                 attachments.clear();
                 // onCreate re-populates the attachments
                 entity = EntityBehaviour.forEntity(entity).onCreate(entity, this, false);
@@ -358,30 +356,30 @@ public class EntityAppearance implements NbtSerialisable, PlayerDimensions.Provi
     }
 
     private static NbtCompound encodeEntityToNBT(Entity entity) {
-        NbtCompound entityNbt = new NbtCompound();
-
         if (entity instanceof PlayerEntity player) {
-            GameProfile profile = player.getGameProfile();
+            return Persistable.writeToNbt(player, view -> {
+                GameProfile profile = player.getGameProfile();
+                view.putString("id", "player");
+                view.putNullable("playerId", Uuids.CODEC, profile.id());
+                view.putString("playerName", profile.name());
+                view.putByte("playerVisibleParts", player.getDataTracker().get(Disguise.PlayerAccess.getModelBitFlag()));
+                view.remove("unicopia_caster");
 
-            entityNbt.putString("id", "player");
-            entityNbt.putNullable("playerId", Uuids.CODEC, profile.getId());
-            entityNbt.putString("playerName", profile.getName());
-            entityNbt.putByte("playerVisibleParts", player.getDataTracker().get(Disguise.PlayerAccess.getModelBitFlag()));
-
-            return NbtSerialisable.subTag("playerNbt", entityNbt, playerNbt -> {
-                player.writeNbt(playerNbt);
-                playerNbt.remove("unicopia_caster");
+                view = view.get("playerNbt");
+                player.writeData(view);
                 Pony pony = Pony.of(player);
                 if (pony != null) {
-                    NbtSerialisable.subTag("unicopia_caster", playerNbt, comp -> pony.toSyncronisedNbt(comp, pony.asEntity().getRegistryManager()));
+                    var caster = new NbtCompound();
+                    pony.toSyncronisedNbt(caster, pony.asEntity().getRegistryManager());
+                    view.put("unicopia_caster", NbtCompound.CODEC, caster);
                 }
             });
         }
 
-        entity.saveSelfNbt(entityNbt);
-        entityNbt.remove("unicopia_caster");
-
-        return entityNbt;
+        return Persistable.writeToNbt(entity, view -> {
+            entity.writeData(view);
+            view.remove("unicopia_caster");
+        });
     }
 
     @Override

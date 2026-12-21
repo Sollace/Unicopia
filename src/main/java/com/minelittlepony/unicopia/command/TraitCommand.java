@@ -13,11 +13,11 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.text.*;
 import net.minecraft.util.Hand;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.rule.GameRules;
 
 class TraitCommand {
     static LiteralArgumentBuilder<ServerCommandSource> create() {
-        return CommandManager.literal("trait").requires(s -> s.hasPermissionLevel(2))
+        return CommandManager.literal("trait").requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
             .then(CommandManager.literal("add")
                     .then(CommandManager.argument("trait", Trait.argument())
                     .then(CommandManager.argument("value", FloatArgumentType.floatArg()).executes(source -> add(
@@ -79,7 +79,7 @@ class TraitCommand {
         float gravity = iplayer.getPhysics().getGravityModifier();
 
         if (source.getPlayer() == player) {
-            if (player.getServer().getGameRules().getBoolean(GameRules.SEND_COMMAND_FEEDBACK)) {
+            if (source.getWorld().getGameRules().getValue(GameRules.SEND_COMMAND_FEEDBACK)) {
                 player.sendMessage(Text.translatable(translationKey, gravity), false);
             }
         } else {

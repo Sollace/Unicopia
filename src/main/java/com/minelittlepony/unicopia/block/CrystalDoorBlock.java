@@ -26,13 +26,13 @@ import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.Properties;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Uuids;
@@ -181,13 +181,13 @@ public class CrystalDoorBlock extends DoorBlock implements BlockEntityProvider {
         }
 
         @Override
-        public void readNbt(NbtCompound nbt, WrapperLookup lookup) {
-            signator = nbt.get("signator", Uuids.CODEC);
+        public void readData(ReadView input) {
+            signator = input.read("signator", Uuids.CODEC);
         }
 
         @Override
-        protected void writeNbt(NbtCompound nbt, WrapperLookup lookup) {
-            nbt.put("signator", CodecUtils.OPTIONAL_UUID, signator);
+        protected void writeData(WriteView output) {
+            output.put("signator", CodecUtils.OPTIONAL_UUID, signator);
         }
     }
 }

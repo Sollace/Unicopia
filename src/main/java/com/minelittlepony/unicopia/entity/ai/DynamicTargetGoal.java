@@ -52,7 +52,7 @@ public class DynamicTargetGoal extends Goal {
                 mob.setTarget(null);
             }
 
-            target = VecHelper.findInRange(mob, mob.getWorld(), mob.getPos(), 26, test)
+            target = VecHelper.findInRange(mob, mob.getEntityWorld(), mob.getEntityPos(), 26, test)
                 .stream()
                 .sorted(Comparator.comparing(e -> mob.distanceTo(e)))
                 .findFirst();
@@ -76,6 +76,6 @@ public class DynamicTargetGoal extends Goal {
     @Override
     public boolean shouldContinue() {
         LivingEntity target = mob.getTarget();
-        return target != null && TargetPredicate.DEFAULT.test(castToServerWorld(mob.getWorld()), mob, target);
+        return target != null && TargetPredicate.DEFAULT.test(castToServerWorld(mob.getEntityWorld()), mob, target);
     }
 }

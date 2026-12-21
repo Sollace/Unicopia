@@ -347,13 +347,9 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
 
         @Override
         public void renderWidget(DrawContext context, int mouseX, int mouseY, float tickDelta) {
-            RenderSystem.setShaderColor(1, 1, 1, alpha);
-
             if (getStyle().hasIcon()) {
-                getStyle().getIcon().render(context, getX(), getY(), mouseX, mouseY, tickDelta);
+                getStyle().getIcon().render(context, getX(), getY(), mouseX, mouseY, tickDelta, alpha);
             }
-
-            RenderSystem.setShaderColor(1, 1, 1, 1);
         }
     }
 

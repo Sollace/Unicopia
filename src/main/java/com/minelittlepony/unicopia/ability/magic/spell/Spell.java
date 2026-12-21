@@ -148,7 +148,7 @@ public interface Spell extends NbtSerialisable, Affine {
                     .map(i -> i.create(compound.get(), lookup))
                     .map(Untyped::cast);
         } catch (Exception e) {
-            Unicopia.LOGGER.fatal("Invalid spell nbt {}", e);
+            Unicopia.LOGGER.error("Invalid spell nbt {}", e);
         }
 
         return Optional.empty();

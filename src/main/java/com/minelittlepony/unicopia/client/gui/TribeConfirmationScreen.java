@@ -1,15 +1,14 @@
 package com.minelittlepony.unicopia.client.gui;
 
-import org.lwjgl.glfw.GLFW;
-
 import com.minelittlepony.common.client.gui.GameGui;
 import com.minelittlepony.common.client.gui.ScrollContainer;
 import com.minelittlepony.common.client.gui.element.Button;
 import com.minelittlepony.common.client.gui.element.Label;
 import com.minelittlepony.unicopia.Race;
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 import net.minecraft.util.*;
 
@@ -29,7 +28,7 @@ public class TribeConfirmationScreen extends GameGui implements HidesHud {
     @Override
     protected void init() {
         if (parent != null) {
-            parent.init(client, width, height);
+            parent.init(width, height);
         }
         final int columnHeight = 167;
         final int columnWidth = 310;
@@ -104,13 +103,13 @@ public class TribeConfirmationScreen extends GameGui implements HidesHud {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.getMatrices().push();
-        context.getMatrices().translate(0, 0, -2);
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(0, 0/*, -2*/);
         if (parent != null) {
-            context.getMatrices().push();
-            context.getMatrices().translate(0, 0, -100);
+            context.getMatrices().pushMatrix();
+            //context.getMatrices().translate(0, 0, -100);
             parent.render(context, -1, -1, delta);
-            context.getMatrices().pop();
+            context.getMatrices().popMatrix();
         }
         renderInGameBackground(context);
 
@@ -124,17 +123,17 @@ public class TribeConfirmationScreen extends GameGui implements HidesHud {
         top += 40;
         final int zOffset = 0;
 
-        context.drawTexture(RenderLayer::getGuiTextured, TribeSelectionScreen.TEXTURE, left + zOffset, top, 0, 70, 123, columnHeight, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
-        context.drawTexture(RenderLayer::getGuiTextured, TribeSelectionScreen.TEXTURE, left + segmentWidth + zOffset, top, 20, 70, 123, columnHeight, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
-        context.drawTexture(RenderLayer::getGuiTextured, TribeSelectionScreen.TEXTURE, width - left - segmentWidth + zOffset + 1, top, 10, 70, 123, columnHeight, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, TribeSelectionScreen.TEXTURE, left + zOffset, top, 0, 70, 123, columnHeight, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, TribeSelectionScreen.TEXTURE, left + segmentWidth + zOffset, top, 20, 70, 123, columnHeight, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, TribeSelectionScreen.TEXTURE, width - left - segmentWidth + zOffset + 1, top, 10, 70, 123, columnHeight, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
         top -= 31;
         left = width / 2;
-        context.drawTexture(RenderLayer::getGuiTextured, TribeSelectionScreen.TEXTURE, left - 55, top, 140, 70, 21, 50, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
-        context.drawTexture(RenderLayer::getGuiTextured, TribeSelectionScreen.TEXTURE, left + 35, top, 148, 70, 21, 50, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, TribeSelectionScreen.TEXTURE, left - 55, top, 140, 70, 21, 50, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, TribeSelectionScreen.TEXTURE, left + 35, top, 148, 70, 21, 50, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
         textBody.render(context, mouseX, mouseY, delta);
-        context.getMatrices().pop();
-        context.drawTexture(RenderLayer::getGuiTextured, TribeSelectionScreen.TEXTURE, left - 35, top - 5, 10, 70, 69, 50, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
-        context.drawTexture(RenderLayer::getGuiTextured, TribeSelectionScreen.TEXTURE, left - 35, top - 15, 10, 70, 69, 50, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
+        context.getMatrices().popMatrix();
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, TribeSelectionScreen.TEXTURE, left - 35, top - 5, 10, 70, 69, 50, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, TribeSelectionScreen.TEXTURE, left - 35, top - 15, 10, 70, 69, 50, TribeSelectionScreen.TEXTURE_SIZE, TribeSelectionScreen.TEXTURE_SIZE);
     }
 
     @Override
@@ -143,15 +142,15 @@ public class TribeConfirmationScreen extends GameGui implements HidesHud {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+    public boolean keyPressed(KeyInput input) {
+        if (input.isEscape()) {
             callback.accept(false);
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_ENTER) {
+        if (input.isEnter()) {
             callback.accept(true);
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(input);
     }
 }

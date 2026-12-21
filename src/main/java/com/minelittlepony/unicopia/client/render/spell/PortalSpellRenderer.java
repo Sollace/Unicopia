@@ -10,13 +10,12 @@ import com.minelittlepony.unicopia.ability.magic.Caster;
 import com.minelittlepony.unicopia.ability.magic.spell.effect.PortalSpell;
 import com.minelittlepony.unicopia.client.render.entity.state.CasterState;
 import com.minelittlepony.unicopia.client.render.model.SphereModel;
-import com.minelittlepony.unicopia.client.render.spell.SpellRenderer.SpellRenderState;
 import com.minelittlepony.unicopia.entity.EntityReference;
 import com.minelittlepony.unicopia.entity.EntityReference.EntityValues;
 import com.minelittlepony.unicopia.entity.mob.CastSpellEntity;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
@@ -50,8 +49,8 @@ public class PortalSpellRenderer extends SpellRenderer<PortalSpell, PortalSpellR
         state.yawChange = spell.getYawDifference();
         state.strength = 1 + MathHelper.sin(caster.asEntity().age + tickDelta) * 0.1F;
 
-        if (client.cameraEntity instanceof CastSpellEntity) {
-            double distance = caster.asEntity().distanceTo(client.cameraEntity);
+        if (client.getCameraEntity() instanceof CastSpellEntity) {
+            double distance = caster.asEntity().distanceTo(client.getCameraEntity());
             state.shouldRenderContents =
                     distance <= 50 // don't bother rendering if too far away
                     && distance >= 2; // don't render ourselves
@@ -62,7 +61,7 @@ public class PortalSpellRenderer extends SpellRenderer<PortalSpell, PortalSpellR
     public void render(MatrixStack matrices, VertexConsumerProvider vertices, State spell, int light) {
         super.render(matrices, vertices, spell, light);
 
-        VertexConsumer buff = vertices.getBuffer(RenderLayer.getEndGateway());
+        VertexConsumer buff = vertices.getBuffer(RenderLayers.endGateway());
 
         matrices.push();
         matrices.translate(0, 0.02, 0);
@@ -91,7 +90,7 @@ public class PortalSpellRenderer extends SpellRenderer<PortalSpell, PortalSpellR
             matrices.translate(0, -0.01, 0);
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-spell.yaw));
             matrices.scale(grown, 1, grown);
-            boolean inRange = MinecraftClient.getInstance().player.getPos().distanceTo(target.pos()) < MinecraftClient.getInstance().gameRenderer.getViewDistanceBlocks();
+            boolean inRange = MinecraftClient.getInstance().player.getEntityPos().distanceTo(target.pos()) < MinecraftClient.getInstance().gameRenderer.getViewDistanceBlocks();
 
             PortalFrameBuffer buffer = PortalFrameBuffer.unpool(target.uuid());
             if (buffer != null) {

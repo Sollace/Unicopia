@@ -33,9 +33,10 @@ import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
@@ -59,9 +60,8 @@ public class FairyEntity extends PathAwareEntity implements DynamicLightSource, 
     @Override
     protected EntityNavigation createNavigation(World world) {
         BirdNavigation birdNavigation = new BirdNavigation(this, world);
-        birdNavigation.setCanPathThroughDoors(true);
+        birdNavigation.setCanOpenDoors(true);
         birdNavigation.setCanSwim(true);
-        birdNavigation.setCanPathThroughDoors(true);
         return birdNavigation;
     }
 
@@ -103,7 +103,7 @@ public class FairyEntity extends PathAwareEntity implements DynamicLightSource, 
 
     @Override
     public World asWorld() {
-        return getWorld();
+        return getEntityWorld();
     }
 
     @Override
@@ -139,8 +139,8 @@ public class FairyEntity extends PathAwareEntity implements DynamicLightSource, 
         super.tick();
         emitter.tick();
 
-        if (getWorld().random.nextInt(20) == 3) {
-            getWorld().addParticleClient(new MagicParticleEffect(0xFFFFFF), getParticleX(1), getY(), getParticleZ(1), 0, 0, 0);
+        if (getEntityWorld().random.nextInt(20) == 3) {
+            getEntityWorld().addParticleClient(new MagicParticleEffect(0xFFFFFF), getParticleX(1), getY(), getParticleZ(1), 0, 0, 0);
         }
 
         if (age % 60 == 0) {
@@ -161,12 +161,12 @@ public class FairyEntity extends PathAwareEntity implements DynamicLightSource, 
         } else {
             float f = 0.91f;
             if (isOnGround()) {
-                f = getWorld().getBlockState(getBlockPos().down()).getBlock().getSlipperiness() * 0.91f;
+                f = getEntityWorld().getBlockState(getBlockPos().down()).getBlock().getSlipperiness() * 0.91f;
             }
             float g = 0.16277137f / (f * f * f);
             f = 0.91f;
             if (isOnGround()) {
-                f = getWorld().getBlockState(getBlockPos().down()).getBlock().getSlipperiness() * 0.91f;
+                f = getEntityWorld().getBlockState(getBlockPos().down()).getBlock().getSlipperiness() * 0.91f;
             }
             updateVelocity(isOnGround() ? 0.1f * g : 0.02f, movementInput);
             move(MovementType.SELF, getVelocity());
@@ -200,13 +200,13 @@ public class FairyEntity extends PathAwareEntity implements DynamicLightSource, 
 
     @Override
     public boolean handleAttack(Entity attacker) {
-        if (getWorld() instanceof ServerWorld serverWorld) {
-            LightningEntity lightning = EntityType.LIGHTNING_BOLT.create(getWorld(), SpawnReason.MOB_SUMMONED);
+        if (getEntityWorld() instanceof ServerWorld serverWorld) {
+            LightningEntity lightning = EntityType.LIGHTNING_BOLT.create(getEntityWorld(), SpawnReason.MOB_SUMMONED);
             lightning.refreshPositionAfterTeleport(getX(), getY(), getZ());
             attacker.onStruckByLightning(serverWorld, lightning);
         }
         emitGameEvent(GameEvent.LIGHTNING_STRIKE);
-        ParticleUtils.spawnParticle(getWorld(), LightningBoltParticleEffect.DEFAULT, getPos(), Vec3d.ZERO);
+        ParticleUtils.spawnParticle(getEntityWorld(), LightningBoltParticleEffect.DEFAULT, getEntityPos(), Vec3d.ZERO);
 
         return false;
     }
@@ -218,17 +218,17 @@ public class FairyEntity extends PathAwareEntity implements DynamicLightSource, 
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound tag) {
-        super.writeCustomDataToNbt(tag);
-        tag.put("owner", owner.toNBT(getRegistryManager()));
-        stayingPos.ifPresent(pos -> tag.put("stayingPos", BlockPos.CODEC, pos));
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
+        owner.write(output.get("owner"));
+        output.putNullable("stayingPos", BlockPos.CODEC, stayingPos.orElse(null));
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound tag) {
-        super.readCustomDataFromNbt(tag);
-        owner.fromNBT(tag.getCompoundOrEmpty("owner"), getRegistryManager());
-        stayingPos = tag.get("stayingPos", BlockPos.CODEC);
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        owner.read(input.getReadView("owner"));
+        stayingPos = input.read("stayingPos", BlockPos.CODEC);
     }
 
     class FollowEntityGoal extends Goal {
@@ -251,13 +251,13 @@ public class FairyEntity extends PathAwareEntity implements DynamicLightSource, 
 
         @Override
         public boolean canStart() {
-            target = assignment.get(getWorld());
+            target = assignment.get(getEntityWorld());
 
             if (target == null) {
                 target = getMaster();
             }
             if (target == null) {
-                target = getWorld().getClosestPlayer(FairyEntity.this, maxDistance);
+                target = getEntityWorld().getClosestPlayer(FairyEntity.this, maxDistance);
             }
             return target != null;
         }
@@ -290,19 +290,19 @@ public class FairyEntity extends PathAwareEntity implements DynamicLightSource, 
             getLookControl().lookAt(target, 10, getMaxLookPitchChange());
 
             Path currentPath = getNavigation().getCurrentPath();
-            if (currentPath != null && target.getEyeY() < getY() - 0.5 && getWorld().getBlockState(getBlockPos().down(3)).isAir()) {
+            if (currentPath != null && target.getEyeY() < getY() - 0.5 && getEntityWorld().getBlockState(getBlockPos().down(3)).isAir()) {
                 addVelocity(0, -speed, 0);
             }
 
-            double distance = getPos().squaredDistanceTo(target.getPos());
+            double distance = getEntityPos().squaredDistanceTo(target.getEntityPos());
 
             double speed = this.speed;
 
             if (distance > 100) {
                 setPosition(
-                    target.getX() + getWorld().random.nextFloat() / 2F - 0.5F,
+                    target.getX() + getEntityWorld().random.nextFloat() / 2F - 0.5F,
                     target.getEyeY(),
-                    target.getZ() + getWorld().random.nextFloat() / 2F - 0.5F
+                    target.getZ() + getEntityWorld().random.nextFloat() / 2F - 0.5F
                 );
                 setVelocity(target.getVelocity());
                 return;
@@ -324,7 +324,7 @@ public class FairyEntity extends PathAwareEntity implements DynamicLightSource, 
 
             if (distance <= minDistance * minDistance) {
 
-                BlockPos pos = FuzzyPositions.localFuzz(getWorld().random, 5, 5);
+                BlockPos pos = FuzzyPositions.localFuzz(getEntityWorld().random, 5, 5);
                 if (pos != null) {
                     getNavigation().startMovingTo(pos.getX(), pos.getY(), pos.getZ(), speed);
                 } else {

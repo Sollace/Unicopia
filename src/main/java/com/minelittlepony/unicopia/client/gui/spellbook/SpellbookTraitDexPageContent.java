@@ -21,6 +21,7 @@ import com.minelittlepony.unicopia.container.SpellbookState;
 import com.minelittlepony.unicopia.entity.player.Pony;
 import com.minelittlepony.unicopia.item.group.ItemGroupRegistry;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -156,31 +157,31 @@ public class SpellbookTraitDexPageContent implements SpellbookChapterList.Conten
 
         @Override
         public void drawOverlays(DrawContext context, int mouseX, int mouseY, float tickDelta) {
-            MatrixStack matrices = context.getMatrices();
-            matrices.push();
-            matrices.translate(margin.left, margin.top, 0);
-            matrices.translate(-2, -2, 200);
+            var matrices = context.getMatrices();
+            matrices.pushMatrix();
+            matrices.translate(margin.left, margin.top);
+            //matrices.translate(-2, -2, 200);
             int tileSize = 25;
 
             final int bottom = height - tileSize + 4;
             final int right = width - tileSize + 9;
 
-            context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.TEXTURE, 0, 0, 405, 62, tileSize, tileSize, 512, 256);
-            context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.TEXTURE, 0, bottom, 405, 72, tileSize, tileSize, 512, 256);
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.TEXTURE, 0, 0, 405, 62, tileSize, tileSize, 512, 256);
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.TEXTURE, 0, bottom, 405, 72, tileSize, tileSize, 512, 256);
 
             for (int i = tileSize; i < right; i += tileSize) {
-                context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.TEXTURE, i, 0, 415, 62, tileSize, tileSize, 512, 256);
-                context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.TEXTURE, i, bottom, 415, 72, tileSize, tileSize, 512, 256);
+                context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.TEXTURE, i, 0, 415, 62, tileSize, tileSize, 512, 256);
+                context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.TEXTURE, i, bottom, 415, 72, tileSize, tileSize, 512, 256);
             }
 
             for (int i = tileSize; i < bottom; i += tileSize) {
-                context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.TEXTURE, 0, i, 405, 67, tileSize, tileSize, 512, 256);
-                context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.TEXTURE, right, i, 425, 67, tileSize, tileSize, 512, 256);
+                context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.TEXTURE, 0, i, 405, 67, tileSize, tileSize, 512, 256);
+                context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.TEXTURE, right, i, 425, 67, tileSize, tileSize, 512, 256);
             }
 
-            context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.TEXTURE, right, 0, 425, 62, tileSize, tileSize, 512, 256);
-            context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.TEXTURE, right, bottom, 425, 72, tileSize, tileSize, 512, 256);
-            matrices.pop();
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.TEXTURE, right, 0, 425, 62, tileSize, tileSize, 512, 256);
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.TEXTURE, right, bottom, 425, 72, tileSize, tileSize, 512, 256);
+            matrices.popMatrix();
 
             if (this == rightPage) {
                 leftPage.drawDelayed(context, mouseX, mouseY, 0);
@@ -256,14 +257,14 @@ public class SpellbookTraitDexPageContent implements SpellbookChapterList.Conten
             boolean known = discoveries.isKnown(trait);
             setStyle(known ? revealedStyle : hiddenStyle);
 
-            context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.TEXTURE, getX() - 2, getY() - 8, 204, 219, 22, 32, 512, 256);
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.TEXTURE, getX() - 2, getY() - 8, 204, 219, 22, 32, 512, 256);
 
             if (!known) {
-                context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.TEXTURE, getX() - 2, getY() - 1, 74, 223, 18, 18, 512, 256);
+                context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.TEXTURE, getX() - 2, getY() - 1, 74, 223, 18, 18, 512, 256);
             }
 
             if (discoveries.isUnread(trait)) {
-                context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.TEXTURE, getX() - 8, getY() - 8, 225, 219, 35, 32, 512, 256);
+                context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.TEXTURE, getX() - 8, getY() - 8, 225, 219, 35, 32, 512, 256);
             }
 
             super.renderWidget(context, mouseX, mouseY, tickDelta);

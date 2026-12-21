@@ -88,13 +88,15 @@ public class CloudDoorBlock extends DoorBlock implements CloudLike {
     }
 
     @Override
-    protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler) {
-        baseState.onEntityCollision(world, pos, entity, handler);
+    protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler, boolean intersecting) {
+        baseState.onEntityCollision(world, pos, entity, handler, intersecting);
 
-        EquineContext context = EquineContext.of(entity);
+        if (intersecting) {
+            EquineContext context = EquineContext.of(entity);
 
-        if (!baseBlock.canInteract(baseState, world, pos, context)) {
-            entity.setVelocity(entity.getVelocity().multiply(0.5F, 1, 0.5F));
+            if (!baseBlock.canInteract(baseState, world, pos, context)) {
+                entity.setVelocity(entity.getVelocity().multiply(0.5F, 1, 0.5F));
+            }
         }
     }
 

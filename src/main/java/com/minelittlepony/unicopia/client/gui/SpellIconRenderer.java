@@ -6,7 +6,6 @@ import com.minelittlepony.unicopia.ability.magic.spell.effect.CustomisedSpellTyp
 import com.minelittlepony.unicopia.entity.player.Pony;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
 
 public interface SpellIconRenderer {
     static void renderSpell(DrawContext context, CustomisedSpellType<?> spell, double x, double y) {
@@ -23,12 +22,12 @@ public interface SpellIconRenderer {
         Pony pony = Pony.of(client.player);
 
         if (pony.getSpellSlot().contains(spell.and(SpellPredicate.IS_VISIBLE))) {
-            MatrixStack modelStack = context.getMatrices();
+            var modelStack = context.getMatrices();
 
             float ringScale = (0.7F + scale);
 
-            modelStack.push();
-            modelStack.translate(x + 8 * scale, y + 8 * scale, 0);
+            modelStack.pushMatrix();
+            modelStack.translate((float)(x + 8 * scale), (float)(y + 8 * scale));
 
             int color = spell.type().getColor() | 0x000000FF;
             double radius = (1.5F + Math.sin(client.player.age / 9D) / 4) * ringScale;
@@ -41,14 +40,14 @@ public interface SpellIconRenderer {
 
             long count = pony.getSpellSlot().stream(spell).count();
             if (count > 1) {
-                modelStack.push();
-                modelStack.translate(1, 1, 900);
-                modelStack.scale(0.8F, 0.8F, 0.8F);
+                modelStack.pushMatrix();
+                modelStack.translate(1, 1/*, 900*/);
+                modelStack.scale(0.8F, 0.8F);
                 context.drawText(client.textRenderer, count > 64 ? "64+" : String.valueOf(count), 0, 0, 0xFFFFFFFF, true);
-                modelStack.pop();
+                modelStack.popMatrix();
             }
 
-            modelStack.pop();
+            modelStack.popMatrix();
         }
 
         DrawableUtil.renderItemIcon(context, spell.getDefaultStack(), x, y, scale);

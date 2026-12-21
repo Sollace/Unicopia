@@ -20,6 +20,8 @@ import com.minelittlepony.unicopia.item.AmuletItem;
 import com.minelittlepony.unicopia.item.UItems;
 import com.minelittlepony.unicopia.projectile.MagicProjectileEntity;
 import com.minelittlepony.unicopia.projectile.ProjectileDelegate;
+import com.minelittlepony.unicopia.util.serialization.Persistable;
+
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -257,7 +259,7 @@ public class MindSwapSpell extends MimicSpell implements ProjectileDelegate.Enti
     }
 
     private static ServerPlayerEntity clonePlayer(ServerPlayerEntity player) {
-        ServerPlayerEntity clone = new FakePlayer(player.getServerWorld(), player.getGameProfile()) {
+        final ServerPlayerEntity clone = new FakePlayer(player.getEntityWorld(), player.getGameProfile()) {
             @Override
             public void tick() {
                 discard();
@@ -268,11 +270,13 @@ public class MindSwapSpell extends MimicSpell implements ProjectileDelegate.Enti
                 super.setUuid(UUID.randomUUID());
             }
         };
-
-        NbtCompound compound = player.writeNbt(new NbtCompound());
-        compound.remove("Dimension");
-        compound.getCompoundOrEmpty("unicopia_caster").remove("spells");
-        clone.readNbt(compound);
-        return clone;
+        return Persistable.readFromNbt(clone, Persistable.writeToNbt(player, writeView -> {
+            player.writeData(writeView);
+            writeView.remove("Dimension");
+            writeView.get("unicopia_caster").remove("spells");
+        }), view -> {
+            clone.readData(view);
+            return clone;
+        });
     }
 }

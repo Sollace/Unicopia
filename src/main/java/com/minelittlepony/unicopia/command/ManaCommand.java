@@ -20,7 +20,7 @@ import net.minecraft.util.StringIdentifiable;
 
 public class ManaCommand {
     static LiteralArgumentBuilder<ServerCommandSource> create() {
-        return CommandManager.literal("mana").requires(s -> s.hasPermissionLevel(2))
+        return CommandManager.literal("mana").requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
             .then(CommandManager.argument("type", ManaType.argument()).executes(source -> {
                 var type = source.getArgument("type", ManaType.class);
                 var pony = Pony.of(source.getSource().getPlayer());

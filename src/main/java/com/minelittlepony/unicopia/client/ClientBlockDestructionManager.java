@@ -35,10 +35,10 @@ public class ClientBlockDestructionManager {
 
             if (!destructions.isEmpty()) {
                 destructions.forEach((pos, value) -> {
-                    combined.computeIfAbsent(pos.longValue(), p -> Sets.newTreeSet()).add(value.info);
+                    combined.computeIfAbsent(pos, p -> Sets.newTreeSet()).add(value.info);
                 });
                 vanilla.forEach((pos, value) -> {
-                    combined.computeIfAbsent(pos.longValue(), p -> Sets.newTreeSet()).addAll(value);
+                    combined.computeIfAbsent(pos, p -> Sets.newTreeSet()).addAll(value);
                 });
             }
         }

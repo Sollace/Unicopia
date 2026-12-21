@@ -106,7 +106,7 @@ public class UFarmersDelightRecipeGenerator extends RecipeGenerator implements C
                 .result(UItems.HAY_FRIES, 9)
                 .offerTo(exporter);
 
-        CuttingBoardRecipeJsonBuilder.create(UItems.APPLE_PIE_SLICE, Ingredient.fromTag(items.getOrThrow(UConventionalTags.Items.TOOL_KNIVES)))
+        CuttingBoardRecipeJsonBuilder.create(UItems.APPLE_PIE_SLICE, Ingredient.ofTag(items.getOrThrow(UConventionalTags.Items.TOOL_KNIVES)))
             .input(UBlocks.APPLE_PIE).criterion(hasItem(UBlocks.APPLE_PIE), conditionsFromItem(UBlocks.APPLE_PIE))
             .sound(USounds.BLOCK_PIE_SLICE)
             .result(UItems.APPLE_PIE_SLICE, 4)

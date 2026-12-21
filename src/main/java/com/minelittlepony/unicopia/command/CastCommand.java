@@ -28,7 +28,7 @@ import net.minecraft.util.math.Vec3d;
 
 public class CastCommand {
     public static LiteralArgumentBuilder<ServerCommandSource> create(CommandRegistryAccess registries) {
-        return CommandManager.literal("cast").requires(s -> s.hasPermissionLevel(2))
+        return CommandManager.literal("cast").requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
             .then(
                 buildBranches(
                     CommandManager.argument("spell", RegistryKeyArgumentType.registryKey(SpellType.REGISTRY_KEY)),

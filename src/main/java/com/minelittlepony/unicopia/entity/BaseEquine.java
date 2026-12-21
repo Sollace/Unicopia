@@ -16,6 +16,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
+import net.minecraft.world.World;
 
 public class BaseEquine<T extends Entity> implements Equine<T>, Guest {
     protected final T entity;
@@ -69,9 +70,9 @@ public class BaseEquine<T extends Entity> implements Equine<T>, Guest {
     }
 
     @Override
-    public void tick() {
-        tickers.forEach(Tickable::tick);
-        transportation.tick();
+    public void tick(World world) {
+        tickers.forEach(t -> t.tick(world));
+        transportation.tick(world);
     }
 
     @Override

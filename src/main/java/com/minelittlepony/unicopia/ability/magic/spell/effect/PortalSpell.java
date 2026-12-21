@@ -165,7 +165,7 @@ public class PortalSpell extends AbstractSpell implements PlacementControlSpell.
     private void tickActive(Caster<?> source, Ether.MutableEntry<?> destination) {
         destination.entity.getTarget().ifPresent(target -> {
             Quaternionf rotationChange = getOrientationChange();
-            var matrix = getPositionMatrix(source, source.asEntity().getPos(), rotationChange, new Matrix4f());
+            var matrix = getPositionMatrix(source, source.asEntity().getEntityPos(), rotationChange, new Matrix4f());
 
             float yawDifference = getYawDifference();
 
@@ -177,14 +177,14 @@ public class PortalSpell extends AbstractSpell implements PlacementControlSpell.
                         return;
                     }
 
-                    var dest4f = matrix.transform(new Vector4f(entity.getPos().toVector3f(), 1));
+                    var dest4f = matrix.transform(new Vector4f(entity.getEntityPos().toVector3f(), 1));
                     Vec3d dest = new Vec3d(dest4f.x, dest4f.y - 0.5, dest4f.z).add(new Vec3d(0, 0, -0.7F).rotateY(-getTargetYaw() * MathHelper.RADIANS_PER_DEGREE));
 
                     for (int i = 0; i < 2; i++) {
                         BlockPos destBlock = BlockPos.ofFloored(dest);
-                        BlockState state = entity.getWorld().getBlockState(destBlock);
-                        if (entity.getWorld().isTopSolid(destBlock, entity)) {
-                            double maxY = state.getCollisionShape(entity.getWorld(), destBlock).getMax(Axis.Y);
+                        BlockState state = entity.getEntityWorld().getBlockState(destBlock);
+                        if (entity.getEntityWorld().isTopSolid(destBlock, entity)) {
+                            double maxY = state.getCollisionShape(entity.getEntityWorld(), destBlock).getMax(Axis.Y);
                             dest = new Vec3d(dest.x, destBlock.getY() + maxY, dest.z);
                         }
                     }
@@ -195,13 +195,13 @@ public class PortalSpell extends AbstractSpell implements PlacementControlSpell.
 
                     entity.setVelocity(entity.getVelocity().rotateY(yawDifference * MathHelper.RADIANS_PER_DEGREE));
 
-                    entity.getWorld().playSoundFromEntity(null, entity, USounds.ENTITY_PLAYER_UNICORN_TELEPORT, entity.getSoundCategory(), 1, 1);
-                    entity.teleport((ServerWorld)entity.getWorld(), dest.x, dest.y, dest.z, PositionFlag.VALUES, yaw, entity.getPitch(), false);
-                    entity.getWorld().playSoundFromEntity(null, entity, USounds.ENTITY_PLAYER_UNICORN_TELEPORT, entity.getSoundCategory(), 1, 1);
+                    entity.getEntityWorld().playSoundFromEntity(null, entity, USounds.ENTITY_PLAYER_UNICORN_TELEPORT, entity.getSoundCategory(), 1, 1);
+                    entity.teleport((ServerWorld)entity.getEntityWorld(), dest.x, dest.y, dest.z, PositionFlag.VALUES, yaw, entity.getPitch(), false);
+                    entity.getEntityWorld().playSoundFromEntity(null, entity, USounds.ENTITY_PLAYER_UNICORN_TELEPORT, entity.getSoundCategory(), 1, 1);
 
                     Living.updateVelocity(entity);
 
-                    if (!source.subtractEnergyCost(Math.sqrt(entity.getPos().subtract(dest).length()))) {
+                    if (!source.subtractEnergyCost(Math.sqrt(entity.getEntityPos().subtract(dest).length()))) {
                         setDead();
                     }
                 }
@@ -244,7 +244,7 @@ public class PortalSpell extends AbstractSpell implements PlacementControlSpell.
         Entity caster = source.asEntity();
         Vec3d targetPos = caster.getRotationVector().multiply(3).add(caster.getEyePos());
         parent.setOrientation(source, -90 - source.asEntity().getPitch(), -source.asEntity().getYaw());
-        parent.setPosition(new Vec3d(targetPos.x, caster.getPos().y, targetPos.z));
+        parent.setPosition(new Vec3d(targetPos.x, caster.getEntityPos().y, targetPos.z));
         if (source instanceof Pony pony) {
             Channel.SERVER_REQUEST_PLAYER_LOOK.sendToPlayer(new MsgCasterLookRequest(parent.getUuid()), (ServerPlayerEntity)pony.asEntity());
         }

@@ -72,7 +72,7 @@ public class UnicopiaTrinket implements Accessory {
 
     @Override
     public void tick(ItemStack stack, SlotReference slot) {
-        if (slot.entity().getWorld() instanceof ServerWorld sw) {
+        if (slot.entity().getEntityWorld() instanceof ServerWorld sw) {
             item.inventoryTick(stack, sw, slot.entity(), null);
         }
     }

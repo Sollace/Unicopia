@@ -38,6 +38,7 @@ import com.minelittlepony.unicopia.item.UItems;
 import com.minelittlepony.unicopia.item.enchantment.EnchantmentUtil;
 import com.minelittlepony.unicopia.item.enchantment.UEnchantments;
 import com.minelittlepony.unicopia.util.*;
+import com.minelittlepony.unicopia.util.serialization.Persistable;
 import com.minelittlepony.unicopia.network.*;
 import com.minelittlepony.unicopia.network.track.DataTracker;
 import com.minelittlepony.unicopia.network.track.TrackableDataType;
@@ -79,6 +80,7 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.*;
 import net.minecraft.world.GameMode;
+import net.minecraft.world.World;
 import net.minecraft.world.attribute.BedRule;
 import net.minecraft.world.rule.GameRules;
 
@@ -463,8 +465,8 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
 
         magicExhaustion = ManaConsumptionUtil.burnFood(entity, magicExhaustion);
 
-        powers.tick();
-        acrobatics.tick();
+        powers.tick(asWorld());
+        acrobatics.tick(asWorld());
 
         SeaponyGraceStatusEffect.update(entity);
 
@@ -575,7 +577,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
         return super.chooseClimbingPos();
     }
 
-    private void updateAnimations() {
+    private void updateAnimations(World world) {
 
         if (acrobatics.distanceClimbed > 0
                 && ((animation.isOf(Animation.CLIMB) && entity.isSneaking()) || animation.isOf(Animation.HANG))
@@ -599,7 +601,7 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
         }
     }
 
-    private void updateBatPonyAbilities() {
+    private void updateBatPonyAbilities(World world) {
         if (ticksSunImmunity > 0) {
             ticksSunImmunity--;
         }
@@ -638,13 +640,13 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
         }
     }
 
-    private void updateCorruptionDecay() {
+    private void updateCorruptionDecay(World world) {
 
     }
 
     @Override
-    public void tick() {
-        super.tick();
+    public void tick(World world) {
+        super.tick(world);
 
         Race currentRace = getPersistentSpecies();
         if (!currentRace.isUnset()) {
@@ -945,13 +947,13 @@ public class Pony extends Living<PlayerEntity> implements Copyable<Pony>, Update
     @Override
     public void toNBT(NbtCompound compound, WrapperLookup lookup) {
         compound.put("advancementTriggerCounts", TriggerCountTracker.CODEC, lookup.getOps(NbtOps.INSTANCE), advancementProgress);
-        compound.put("levitatingItems", levitatingItems.toNBT(lookup));
+        compound.put("levitatingItems", Persistable.writeToNbt(asEntity(), levitatingItems::write));
         super.toNBT(compound, lookup);
     }
 
     @Override
     public void fromNBT(NbtCompound compound, WrapperLookup lookup) {
-        levitatingItems.fromNBT(compound.getCompoundOrEmpty("levitatingItems"), lookup);
+        Persistable.readFromNbt(asEntity(), compound.getCompoundOrEmpty("levitatingItems"), levitatingItems::read);
         advancementProgress = compound.get("advancementTriggerCounts", TriggerCountTracker.CODEC, lookup.getOps(NbtOps.INSTANCE)).orElseGet(() -> new TriggerCountTracker(Map.of()));
         super.fromNBT(compound, lookup);
     }

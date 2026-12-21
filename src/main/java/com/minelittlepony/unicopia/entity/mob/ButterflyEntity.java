@@ -28,12 +28,12 @@ import net.minecraft.entity.data.DataTracker.Builder;
 import net.minecraft.entity.mob.AmbientEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.predicate.entity.EntityPredicates;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.server.world.ServerWorld;
@@ -54,13 +54,15 @@ public class ButterflyEntity extends AmbientEntity {
     private static final int FLOWER_DETECTION_RANGE = 10;
     private static final int FLOWER_UPDATE_INTERVAL = 100;
 
+    private static final Codec<Map<BlockPos, Long>> VISITED_CODEC = Codec.unboundedMap(Codec.LONG.xmap(BlockPos::fromLong, BlockPos::asLong), Codec.LONG);
+
     private static final TrackedData<Boolean> RESTING = DataTracker.registerData(ButterflyEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Integer> VARIANT = DataTracker.registerData(ButterflyEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
     private Optional<BlockPos> hoveringPosition = Optional.empty();
     private Optional<BlockPos> flowerPosition = Optional.empty();
 
-    private final Map<BlockPos, Long> visited = new HashMap<>();
+    private Map<BlockPos, Long> visited = new HashMap<>();
 
     private int ticksResting;
     private int breedingCooldown;
@@ -187,7 +189,7 @@ public class ButterflyEntity extends AmbientEntity {
             breedingCooldown--;
         }
 
-        BlockPos below = BlockPos.ofFloored(getPos().add(0, -0.5, 0));
+        BlockPos below = BlockPos.ofFloored(getEntityPos().add(0, -0.5, 0));
 
         visited.entrySet().removeIf(e -> e.getValue() < age - 500);
 
@@ -198,17 +200,17 @@ public class ButterflyEntity extends AmbientEntity {
 
             }
 
-            if (getWorld().getBlockState(below).isAir()
-                || !getWorld().getOtherEntities(this, getBoundingBox().expand(3), this::isAggressor).isEmpty()
-                || (ticksResting++ > MAX_REST_TICKS || getWorld().random.nextInt(500) == 0)
-                || getWorld().hasRain(below)) {
+            if (getEntityWorld().getBlockState(below).isAir()
+                || !getEntityWorld().getOtherEntities(this, getBoundingBox().expand(3), this::isAggressor).isEmpty()
+                || (ticksResting++ > MAX_REST_TICKS || getEntityWorld().random.nextInt(500) == 0)
+                || getEntityWorld().hasRain(below)) {
                 setResting(false);
                 return;
             }
 
-            if (!getWorld().isClient
+            if (!getEntityWorld().isClient()
                     && age % BREEDING_INTERVAL == 0
-                    && getWorld().random.nextInt(200) == 0
+                    && getEntityWorld().random.nextInt(200) == 0
                     && canBreed()) {
                 breed();
             }
@@ -227,7 +229,7 @@ public class ButterflyEntity extends AmbientEntity {
             } else {
 
                 updateFlowerPosition().map(flower -> {
-                    if (flower.isWithinDistance(getPos(), 1)) {
+                    if (flower.isWithinDistance(getEntityPos(), 1)) {
                         setResting(true);
                         visited.put(flower, (long)age);
                         if (breedingCooldown <= 0) {
@@ -238,7 +240,7 @@ public class ButterflyEntity extends AmbientEntity {
                     return flower;
                 }).or(this::findNextHoverPosition).ifPresent(this::moveTowards);
 
-                if (random.nextInt(100) == 0 && getWorld().getBlockState(below).isOpaque()) {
+                if (random.nextInt(100) == 0 && getEntityWorld().getBlockState(below).isOpaque()) {
                     setResting(true);
                 }
             }
@@ -246,7 +248,7 @@ public class ButterflyEntity extends AmbientEntity {
     }
 
     private boolean canBreed() {
-        return age > BREEDING_INTERVAL && breedingCooldown <= 0 && isResting() && getWorld().getOtherEntities(this, getBoundingBox().expand(2), i -> {
+        return age > BREEDING_INTERVAL && breedingCooldown <= 0 && isResting() && getEntityWorld().getOtherEntities(this, getBoundingBox().expand(2), i -> {
             return i instanceof ButterflyEntity && i.getType() == getType() && ((ButterflyEntity)i).isResting();
         }).size() == 1;
     }
@@ -254,9 +256,9 @@ public class ButterflyEntity extends AmbientEntity {
     private boolean breed() {
         breedingCooldown = MAX_BREEDING_COOLDOWN;
 
-        ButterflyEntity copy = (ButterflyEntity)getType().create(getWorld(), SpawnReason.BREEDING);
+        ButterflyEntity copy = (ButterflyEntity)getType().create(getEntityWorld(), SpawnReason.BREEDING);
         copy.copyPositionAndRotation(this);
-        getWorld().spawnEntity(copy);
+        getEntityWorld().spawnEntity(copy);
         setResting(false);
         return true;
     }
@@ -265,7 +267,7 @@ public class ButterflyEntity extends AmbientEntity {
         // invalidate the hovering position
         BlockPos pos = getBlockPos();
 
-        return hoveringPosition = hoveringPosition.filter(p -> getWorld().isAir(p)
+        return hoveringPosition = hoveringPosition.filter(p -> getEntityWorld().isAir(p)
                 && p.getY() >= 1
                 && random.nextInt(30) != 0
                 && p.getSquaredDistance(pos) >= 4).or(() -> {
@@ -283,9 +285,9 @@ public class ButterflyEntity extends AmbientEntity {
             return flowerPosition;
         }
 
-        flowerPosition = flowerPosition.filter(p -> getWorld().getBlockState(p).isIn(BlockTags.FLOWERS)).or(() -> {
+        flowerPosition = flowerPosition.filter(p -> getEntityWorld().getBlockState(p).isIn(BlockTags.FLOWERS)).or(() -> {
             return BlockPos.streamOutwards(getBlockPos(), FLOWER_DETECTION_RANGE, FLOWER_DETECTION_RANGE, FLOWER_DETECTION_RANGE)
-                    .filter(p -> !visited.containsKey(p) && getWorld().getBlockState(p).isIn(BlockTags.FLOWERS))
+                    .filter(p -> !visited.containsKey(p) && getEntityWorld().getBlockState(p).isIn(BlockTags.FLOWERS))
                     .findFirst()
                     .map(p -> {
                 visited.put(p, (long)age - 900);
@@ -297,7 +299,7 @@ public class ButterflyEntity extends AmbientEntity {
     }
 
     private void moveTowards(BlockPos pos) {
-        Vec3d motion = Vec3d.ofCenter(pos, 0.1).subtract(getPos());
+        Vec3d motion = Vec3d.ofCenter(pos, 0.1).subtract(getEntityPos());
         Vec3d vel = getVelocity();
 
         addVelocity(
@@ -338,33 +340,23 @@ public class ButterflyEntity extends AmbientEntity {
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
-        nbt.putInt("ticksResting", ticksResting);
-        nbt.putInt("breedingCooldown", breedingCooldown);
-        nbt.putNullable("hoveringPosition", BlockPos.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE), hoveringPosition.orElse(null));
-        nbt.putNullable("flowerPosition", BlockPos.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE), flowerPosition.orElse(null));
-        NbtCompound visited = new NbtCompound();
-        this.visited.forEach((pos, time) -> {
-            visited.putLong(String.valueOf(pos.asLong()), time);
-        });
-        nbt.put("visited", visited);
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
+        output.putInt("ticksResting", ticksResting);
+        output.putInt("breedingCooldown", breedingCooldown);
+        output.putNullable("hoveringPosition", BlockPos.CODEC, hoveringPosition.orElse(null));
+        output.putNullable("flowerPosition", BlockPos.CODEC, flowerPosition.orElse(null));
+        output.put("visited", VISITED_CODEC, visited);
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
-        ticksResting = nbt.getInt("ticksResting", 0);
-        breedingCooldown = nbt.getInt("breedingCooldown", 0);
-        hoveringPosition = nbt.get("hoveringPosition", BlockPos.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE));
-        flowerPosition = nbt.get("flowerPosition", BlockPos.CODEC, getRegistryManager().getOps(NbtOps.INSTANCE));
-        NbtCompound visited = nbt.getCompoundOrEmpty("visited");
-        this.visited.clear();
-        visited.getKeys().forEach(key -> {
-            try {
-                this.visited.put(BlockPos.fromLong(Long.valueOf(key)), visited.getLong(key, 0));
-            } catch (NumberFormatException ignore) {}
-        });
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        ticksResting = input.getInt("ticksResting", 0);
+        breedingCooldown = input.getInt("breedingCooldown", 0);
+        hoveringPosition = input.read("hoveringPosition", BlockPos.CODEC);
+        flowerPosition = input.read("flowerPosition", BlockPos.CODEC);
+        visited = input.read("visited", VISITED_CODEC).orElseGet(HashMap::new);
     }
 
     public enum Variant implements StringIdentifiable {

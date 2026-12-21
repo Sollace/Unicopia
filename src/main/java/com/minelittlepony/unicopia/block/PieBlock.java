@@ -81,7 +81,7 @@ public class PieBlock extends Block implements Waterloggable {
     @Override
     protected ActionResult onUseWithItem(ItemStack itemStack, BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
 
-        if (world.isClient) {
+        if (world.isClient()) {
 
             if (itemStack.isIn(UTags.Items.CAN_CUT_PIE)) {
                 return ActionResult.SUCCESS;
@@ -99,7 +99,7 @@ public class PieBlock extends Block implements Waterloggable {
         if (itemStack.isIn(UTags.Items.CAN_CUT_PIE)) {
             SoundEmitter.playSoundAt(player, USounds.BLOCK_PIE_SLICE, SoundCategory.NEUTRAL, 1, 1);
             removeSlice(world, pos, state, player);
-            itemStack.damage(1, player, LivingEntity.getSlotForHand(hand));
+            itemStack.damage(1, player, hand);
             SoundEmitter.playSoundAt(player, USounds.BLOCK_PIE_SLICE_POP, SoundCategory.NEUTRAL, 0.5F, world.getRandom().nextFloat() * 0.1F + 0.9F);
             Block.dropStack(world, pos, sliceItem.asItem().getDefaultStack());
             return ActionResult.SUCCESS;
@@ -216,7 +216,7 @@ public class PieBlock extends Block implements Waterloggable {
     }
 
     @Override
-    protected int getComparatorOutput(BlockState state, World world, BlockPos pos) {
+    protected int getComparatorOutput(BlockState state, World world, BlockPos pos, Direction direction) {
         return (5 - state.get(BITES)) * 2;
     }
 

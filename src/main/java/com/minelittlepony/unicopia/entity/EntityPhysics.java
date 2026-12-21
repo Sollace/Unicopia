@@ -18,6 +18,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 
 public class EntityPhysics<T extends Entity> implements Physics, Copyable<EntityPhysics<T>>, Tickable {
     protected final T entity;
@@ -37,9 +38,9 @@ public class EntityPhysics<T extends Entity> implements Physics, Copyable<Entity
     }
 
     @Override
-    public void tick() {
-        if (entity.getWorld() instanceof ServerWorld sw && isGravityNegative()) {
-            if (entity.getY() > entity.getWorld().getHeight() + 64) {
+    public void tick(World world) {
+        if (world instanceof ServerWorld sw && isGravityNegative()) {
+            if (entity.getY() > sw.getHeight() + 64) {
                 if (entity instanceof LivingEntity) {
                     entity.damage(sw, entity.getDamageSources().outOfWorld(), 4F);
                 } else {
@@ -69,7 +70,7 @@ public class EntityPhysics<T extends Entity> implements Physics, Copyable<Entity
     protected void onGravitychanged() {
         entity.calculateDimensions();
 
-        if (!entity.getWorld().isClient && entity instanceof MobEntity) {
+        if (!entity.getEntityWorld().isClient() && entity instanceof MobEntity) {
             ((MobEntity)entity).getNavigation().stop();
             ((MobEntity)entity).setTarget(null);
         }

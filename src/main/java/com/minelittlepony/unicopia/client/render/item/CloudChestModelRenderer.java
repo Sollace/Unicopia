@@ -1,6 +1,7 @@
 package com.minelittlepony.unicopia.client.render.item;
 
 import com.minelittlepony.unicopia.Unicopia;
+import com.minelittlepony.unicopia.client.render.RenderLayers;
 import com.minelittlepony.unicopia.client.render.entity.CloudChestBlockEntityRenderer;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -30,7 +31,7 @@ public class CloudChestModelRenderer implements SimpleSpecialModelRenderer {
 
     @Override
     public void render(ItemDisplayContext displayContext, MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay, boolean glint) {
-        VertexConsumer vertexConsumer = vertices.getBuffer(RenderLayer.getEntityTranslucent(texture));
+        VertexConsumer vertexConsumer = vertices.getBuffer(RenderLayers.entityTranslucent(texture));
         model.setAngles(openness);
         model.render(matrices, vertexConsumer, light, overlay);
     }

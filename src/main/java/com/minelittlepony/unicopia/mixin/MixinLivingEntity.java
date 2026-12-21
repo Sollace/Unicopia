@@ -131,7 +131,7 @@ abstract class MixinLivingEntity extends Entity implements LivingEntityDuck {
 
     @Inject(method = "tick()V", at = @At("RETURN"))
     private void afterTick(CallbackInfo info) {
-        get().tick();
+        get().tick(getEntityWorld());
     }
 
     @Dynamic("Compiler-generated class-init() method")

@@ -13,6 +13,7 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.random.Random;
+import net.minecraft.world.World;
 
 public class CorruptionHandler implements Tickable {
 
@@ -27,7 +28,7 @@ public class CorruptionHandler implements Tickable {
     }
 
     @Override
-    public void tick() {
+    public void tick(World world) {
         if (pony.isClient() || pony.asEntity().age % 5 != 0) {
             return;
         }

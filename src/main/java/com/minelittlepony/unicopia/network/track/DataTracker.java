@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-
+import java.util.function.Consumer;
 import com.minelittlepony.unicopia.util.Untyped;
 
 import io.netty.buffer.Unpooled;
@@ -112,7 +112,7 @@ public class DataTracker {
         return updates;
     }
 
-    public synchronized void load(MsgTrackedValues.TrackerEntries values, DynamicRegistryManager lookup) {
+    public synchronized void load(Consumer<Entry<?>> loadCallback, MsgTrackedValues.TrackerEntries values, DynamicRegistryManager lookup) {
         if (values.wipe()) {
             codecs.clear();
             codecs.addAll(values.values());
@@ -121,6 +121,7 @@ public class DataTracker {
                 if (value.id >= 0 && value.id < codecs.size()) {
                     if (codecs.get(value.id).value.type == value.value.type) {
                         codecs.set(value.id, value);
+                        loadCallback.accept(new Entry<>(this, value.id));
                     }
                 }
             }

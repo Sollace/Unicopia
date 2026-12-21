@@ -188,7 +188,11 @@ public class VanillaTraitsGenerator extends TraitsGenerator {
                 .item(Items.QUARTZ_STAIRS)
                 .item(Items.PETRIFIED_OAK_SLAB)
                 .item(Items.LARGE_AMETHYST_BUD)
-                .item(Items.CHAIN)
+                .item(Items.IRON_CHAIN)
+                .apply(b -> {
+                    Items.COPPER_CHAINS.forEach(b::item);
+                    return b;
+                })
                 .item(Items.PRISMARINE_STAIRS)
                 .item(Items.DAMAGED_ANVIL)
                 .item(Items.QUARTZ_BRICKS)

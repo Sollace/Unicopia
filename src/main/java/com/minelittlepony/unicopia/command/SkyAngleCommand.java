@@ -11,7 +11,7 @@ import net.minecraft.text.Text;
 
 class SkyAngleCommand {
     static LiteralArgumentBuilder<ServerCommandSource> create() {
-        return CommandManager.literal("skyangle").requires(s -> s.hasPermissionLevel(2))
+        return CommandManager.literal("skyangle").requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
                     .executes(context -> get(context.getSource()))
             .then(CommandManager.literal("set")
                     .executes(context -> set(context.getSource(), 0))

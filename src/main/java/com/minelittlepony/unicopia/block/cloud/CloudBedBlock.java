@@ -85,8 +85,8 @@ public class CloudBedBlock extends FancyBedBlock implements CloudLike {
     }
 
     @Override
-    protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler) {
-        baseState.onEntityCollision(world, pos, entity, handler);
+    protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler, boolean intersecting) {
+        baseState.onEntityCollision(world, pos, entity, handler, intersecting);
     }
 
     @Override

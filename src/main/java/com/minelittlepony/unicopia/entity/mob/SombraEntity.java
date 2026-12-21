@@ -29,6 +29,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ExperienceOrbEntity;
+import net.minecraft.entity.Flutterer;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MovementType;
@@ -61,12 +62,10 @@ import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.data.DataTracker.Builder;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.mob.FlyingEntity;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.passive.IronGolemEntity;
 import net.minecraft.entity.passive.MerchantEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.predicate.entity.EntityPredicates;
@@ -75,13 +74,15 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.rule.GameRules;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldEvents;
 import net.minecraft.world.Heightmap.Type;
@@ -212,7 +213,7 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
 
             @Override
             protected Vec3d getPos() {
-                return entity.getPos();
+                return entity.getEntityPos();
             }
 
             @Override
@@ -221,9 +222,8 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
                 return findPathTo(ImmutableSet.of(target), 8, false, distance);
             }
         };
-        nav.setCanPathThroughDoors(true);
+        nav.setCanOpenDoors(true);
         nav.setCanSwim(true);
-        nav.setCanPathThroughDoors(true);
         nav.canJumpToNext(PathNodeType.UNPASSABLE_RAIL);
         return nav;
     }
@@ -266,7 +266,7 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
         Optional<BlockPos> homePos = getHomePos();
 
         if (homePos.isEmpty()) {
-            setHomePos(getWorld().getTopPosition(Type.MOTION_BLOCKING_NO_LEAVES, getBlockPos()));
+            setHomePos(getEntityWorld().getTopPosition(Type.MOTION_BLOCKING_NO_LEAVES, getBlockPos()));
             homePos = getHomePos();
         }
 
@@ -303,7 +303,7 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
 
             float velocityChange = (float)MathHelper.clamp((target.getY() - getY()) * 0.05F, -0.3F, 0.3F);
 
-            if (target instanceof WitherEntity || target instanceof FlyingEntity) {
+            if (target instanceof WitherEntity || target instanceof Flutterer || target.isFlyingVehicle()) {
                 target.addVelocity(0, -velocityChange * 20, 0);
             } else {
                 addVelocity(0, velocityChange, 0);
@@ -328,12 +328,10 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
             playSound(USounds.ENTITY_SOMBRA_AMBIENT, 1, 1);
         }
 
-        if (getWorld().isClient) {
-            generateBodyParticles();
-        } else {
-            if (((ServerWorld)getWorld()).getGameRules().get(GameRules.DO_MOB_GRIEFING).get()) {
+        if (getEntityWorld() instanceof ServerWorld sw) {
+            if (sw.getGameRules().getValue(GameRules.DO_MOB_GRIEFING)) {
                 for (BlockPos p : BlockPos.iterateOutwards(getBlockPos(), 2, 1, 2)) {
-                    if (getWorld().getBlockState(p).getLuminance() > 13) {
+                    if (sw.getBlockState(p).getLuminance() > 13) {
                         destroyLightSource(p);
                     }
                 }
@@ -344,13 +342,15 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
 
             if (random.nextInt(healthPercentage < 90 && difference < 0.25F ? 19 : 120) == 0) {
                 for (BlockPos p : BlockPos.iterateRandomly(random, 5, getBlockPos(), 20)) {
-                    CrystalShardsEntity.infestBlock((ServerWorld)getWorld(), p);
+                    CrystalShardsEntity.infestBlock(sw, p);
                 }
             }
 
             if (getTarget() == null && getNavigation().isIdle()) {
                 getNavigation().startMovingTo(homePos.get().getX(), homePos.get().getY() + 5, homePos.get().getZ(), 2);
             }
+        } else {
+            generateBodyParticles();
         }
 
         if (getTarget() != null && getTarget().isRemoved()) {
@@ -358,15 +358,15 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
         }
 
         if (getHealth() < getMaxHealth()) {
-            for (Entity shard : getWorld().getEntitiesByClass(CrystalShardsEntity.class, getBoundingBox().expand(50), EntityPredicates.VALID_ENTITY)) {
+            for (Entity shard : getEntityWorld().getEntitiesByClass(CrystalShardsEntity.class, getBoundingBox().expand(50), EntityPredicates.VALID_ENTITY)) {
 
                 if (age % 150 == 0) {
                     heal(2);
 
-                    ParticleUtils.spawnParticle(getWorld(),
+                    ParticleUtils.spawnParticle(getEntityWorld(),
                             new FollowingParticleEffect(UParticles.HEALTH_DRAIN, this, 0.2F)
                             .withChild(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE),
-                            shard.getPos(),
+                            shard.getEntityPos(),
                             Vec3d.ZERO
                     );
                 }
@@ -393,9 +393,9 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
     }
 
     private void laugh() {
-        if (!getWorld().isClient) {
+        if (!getEntityWorld().isClient()) {
             playSound(USounds.ENTITY_SOMBRA_LAUGH, 1, 1);
-            getWorld().sendEntityStatus(this, BITE);
+            getEntityWorld().sendEntityStatus(this, BITE);
         }
     }
 
@@ -416,20 +416,20 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
         }
 
         if (getTarget() == null && target.distanceTo(this) < getAreaRadius() / 2F) {
-            if (teleportTo(target.getPos())) {
-                setPosition(getPos().add(0, 4, 0));
+            if (teleportTo(target.getEntityPos())) {
+                setPosition(getEntityPos().add(0, 4, 0));
             }
         }
     }
 
     protected void destroyLightSource(BlockPos pos) {
-        getWorld().breakBlock(pos, true);
+        getEntityWorld().breakBlock(pos, true);
         playSound(USounds.ENTITY_SOMBRA_SNICKER, 1, 1);
     }
 
     protected void generateBodyParticles() {
         for (int i = 0; i < 3; i++) {
-            getWorld().addParticleClient(ParticleTypes.LARGE_SMOKE,
+            getEntityWorld().addParticleClient(ParticleTypes.LARGE_SMOKE,
                     random.nextTriangular(getX(), 3),
                     random.nextTriangular(getY(), 3),
                     random.nextTriangular(getZ(), 3),
@@ -441,17 +441,17 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
     }
 
     private void generateArenaEffects(BlockPos home) {
-        if (getWorld().isClient()) {
+        if (getEntityWorld().isClient()) {
             Stream.concat(
                     new Sphere(false, getAreaRadius()).translate(home).randomPoints(random).filter(this::isSurfaceBlock).limit(80),
                     new Sphere(true, getAreaRadius()).translate(home).randomPoints(random).filter(this::isSurfaceBlock).limit(30))
                 .forEach(pos -> {
                     ParticleEffect type = random.nextInt(3) < 1 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SOUL_FIRE_FLAME;
-                    ParticleUtils.spawnParticle(getWorld(), type, pos, Vec3d.ZERO);
-                    ParticleUtils.spawnParticle(getWorld(), type, pos, pos.subtract(getPos()).add(0, 0.1, 0).multiply(-0.013));
+                    ParticleUtils.spawnParticle(getEntityWorld(), type, pos, Vec3d.ZERO);
+                    ParticleUtils.spawnParticle(getEntityWorld(), type, pos, pos.subtract(getEntityPos()).add(0, 0.1, 0).multiply(-0.013));
                 });
         } else {
-            VecHelper.findInRange(this, getWorld(), home.toCenterPos(), getAreaRadius() - 0.2F, EFFECT_TARGET_PREDICATE).forEach(e -> {
+            VecHelper.findInRange(this, getEntityWorld(), home.toCenterPos(), getAreaRadius() - 0.2F, EFFECT_TARGET_PREDICATE).forEach(e -> {
                 applyAreaEffects((PlayerEntity)e);
             });
         }
@@ -459,7 +459,7 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
 
     private boolean isSurfaceBlock(Vec3d pos) {
         BlockPos bPos = BlockPos.ofFloored(pos);
-        return getWorld().isAir(bPos) && !getWorld().isAir(bPos.down());
+        return getEntityWorld().isAir(bPos) && !getEntityWorld().isAir(bPos.down());
     }
 
     @Override
@@ -483,7 +483,7 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
     public boolean damage(ServerWorld world, DamageSource source, float amount) {
         if (source.getAttacker() instanceof PlayerEntity player) {
             if (AmuletSelectors.ALICORN_AMULET.test(player)) {
-                if (!getWorld().isClient) {
+                if (!getEntityWorld().isClient()) {
                     playSound(USounds.ENTITY_SOMBRA_SNICKER, 1, 1);
                     player.sendMessage(Text.translatable("entity.unicopia.sombra.taunt"), false);
                 }
@@ -496,7 +496,7 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
         }
         boolean damaged = super.damage(world, source, amount);
 
-        if (!getWorld().isClient) {
+        if (!getEntityWorld().isClient()) {
             if (source.getAttacker() instanceof LivingEntity attacker) {
                 teleportRandomly(6);
 
@@ -517,17 +517,17 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
     @Override
     public void onDeath(DamageSource damageSource) {
         if (!dead) {
-            stormCloud.ifPresent(getWorld(), cloud -> {
+            stormCloud.ifPresent(getEntityWorld(), cloud -> {
                 cloud.setStormTicks(0);
                 cloud.setDissipating(true);
             });
             stormCloud.set(null);
             getHomePos().ifPresent(home -> {
-                VecHelper.findInRange(this, getWorld(), home.toCenterPos(), getAreaRadius() - 0.2F, e -> e instanceof CrystalShardsEntity).forEach(e -> {
+                VecHelper.findInRange(this, getEntityWorld(), home.toCenterPos(), getAreaRadius() - 0.2F, e -> e instanceof CrystalShardsEntity).forEach(e -> {
                     ((CrystalShardsEntity)e).setDecaying(true);
                 });
 
-                VecHelper.findInRange(this, getWorld(), home.toCenterPos(), getAreaRadius() - 0.2F, EFFECT_TARGET_PREDICATE).forEach(player -> {
+                VecHelper.findInRange(this, getEntityWorld(), home.toCenterPos(), getAreaRadius() - 0.2F, EFFECT_TARGET_PREDICATE).forEach(player -> {
                     Pony.of((PlayerEntity)player).getCorruption().set(0);
                     UCriteria.DEFEAT_SOMBRA.trigger(player);
                 });
@@ -549,7 +549,7 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
     @Override
     protected void updatePostDeath() {
         if (++deathTime >= 180 && deathTime <= 200) {
-            getWorld().addParticleClient(ParticleTypes.EXPLOSION_EMITTER,
+            getEntityWorld().addParticleClient(ParticleTypes.EXPLOSION_EMITTER,
                     random.nextTriangular(getX(), 4F),
                     random.nextTriangular(getY() + 2, 2F),
                     random.nextTriangular(getZ(), 4F), 0, 0, 0);
@@ -557,21 +557,21 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
 
         move(MovementType.SELF, new Vec3d(0, 0.3F, 0));
 
-        if (getWorld() instanceof ServerWorld sw) {
-            final boolean dropLoot = sw.getGameRules().getBoolean(GameRules.DO_MOB_LOOT);
+        if (getEntityWorld() instanceof ServerWorld sw) {
+            final boolean dropLoot = sw.getGameRules().getValue(GameRules.DO_MOB_LOOT);
             final int experience = 500;
 
             if (deathTime > 150 && deathTime % 5 == 0 && dropLoot) {
-                ExperienceOrbEntity.spawn(sw, getPos(), MathHelper.floor(experience * 0.08f));
+                ExperienceOrbEntity.spawn(sw, getEntityPos(), MathHelper.floor(experience * 0.08f));
             }
 
             if (deathTime == 1 && !isSilent()) {
-                getWorld().syncGlobalEvent(WorldEvents.ENDER_DRAGON_DIES, this.getBlockPos(), 0);
+                getEntityWorld().syncGlobalEvent(WorldEvents.ENDER_DRAGON_DIES, this.getBlockPos(), 0);
             }
 
             if (deathTime == 200) {
                 if (dropLoot) {
-                    ExperienceOrbEntity.spawn(sw, getPos(), MathHelper.floor(experience * 0.2f));
+                    ExperienceOrbEntity.spawn(sw, getEntityPos(), MathHelper.floor(experience * 0.2f));
                 }
                 remove(RemovalReason.KILLED);
                 emitGameEvent(GameEvent.ENTITY_DIE);
@@ -594,13 +594,20 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
         if (target != null && !target.isRemoved() && target == getTarget()) {
             return true;
         }
-        return super.canTarget(target) && getHomePos().filter(home -> target.getPos().isInRange(home.toCenterPos(), getAreaRadius())).isPresent();
+        return super.canTarget(target) && getHomePos().filter(home -> target.getEntityPos().isInRange(home.toCenterPos(), getAreaRadius())).isPresent();
     }
 
     @Override
-    public boolean isInWalkTargetRange(BlockPos pos) {
+    public boolean isInPositionTargetRange(BlockPos pos) {
         BlockPos center = getHomePos().orElse(getBlockPos());
         double distance = pos.getSquaredDistanceFromCenter(center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5);
+        return distance < MathHelper.square(getAreaRadius());
+    }
+
+    @Override
+    public boolean isInPositionTargetRange(Vec3d pos) {
+        BlockPos center = getHomePos().orElse(getBlockPos());
+        double distance = pos.squaredDistanceTo(center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5);
         return distance < MathHelper.square(getAreaRadius());
     }
 
@@ -620,17 +627,17 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
     }
 
     protected boolean teleportRandomly(int maxDistance) {
-        if (getWorld().isClient() || !isAlive()) {
+        if (getEntityWorld().isClient() || !isAlive()) {
             return false;
         }
-        return teleportTo(getPos().add(VecHelper.triangular(random, 0, maxDistance)));
+        return teleportTo(getEntityPos().add(VecHelper.triangular(random, 0, maxDistance)));
     }
 
     @Override
     public boolean teleportTo(Vec3d destination) {
-        Vec3d oldPos = getPos();
+        Vec3d oldPos = getEntityPos();
         if (canTeleportTo(destination) && teleport(destination.x, destination.y, destination.z, true)) {
-            getWorld().emitGameEvent(GameEvent.TELEPORT, oldPos, GameEvent.Emitter.of(this));
+            getEntityWorld().emitGameEvent(GameEvent.TELEPORT, oldPos, GameEvent.Emitter.of(this));
             return true;
         }
         return false;
@@ -639,10 +646,10 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
     @SuppressWarnings("deprecation")
     private boolean canTeleportTo(Vec3d destination) {
         BlockPos.Mutable mutable = new BlockPos.Mutable(destination.x, destination.y, destination.z);
-        while (mutable.getY() > getWorld().getBottomY() && !getWorld().getBlockState(mutable).blocksMovement()) {
+        while (mutable.getY() > getEntityWorld().getBottomY() && !getEntityWorld().getBlockState(mutable).blocksMovement()) {
             mutable.move(Direction.DOWN);
         }
-        BlockState destinationState = getWorld().getBlockState(mutable);
+        BlockState destinationState = getEntityWorld().getBlockState(mutable);
         return destinationState.blocksMovement() && !destinationState.getFluidState().isIn(FluidTags.WATER);
     }
 
@@ -671,22 +678,22 @@ public class SombraEntity extends HostileEntity implements ArenaCombatant, Parti
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
-        nbt.putNullable("homePos", BlockPos.CODEC, getHomePos().orElse(null));
-        nbt.put("cloud", stormCloud.toNBT(getRegistryManager()));
-        nbt.putFloat("size", getScaleFactor());
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
+        output.putNullable("homePos", BlockPos.CODEC, getHomePos().orElse(null));
+        stormCloud.write(output.get("cloud"));
+        output.putFloat("size", getScaleFactor());
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
-        nbt.get("homePos", BlockPos.CODEC).ifPresent(this::setHomePos);
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        input.read("homePos", BlockPos.CODEC).ifPresent(this::setHomePos);
         if (hasCustomName()) {
             bossBar.setName(getDisplayName());
         }
-        setScaleFactor(nbt.getFloat("size", 1));
-        stormCloud.fromNBT(nbt.getCompoundOrEmpty("cloud"), getRegistryManager());
+        setScaleFactor(input.getFloat("size", 1));
+        stormCloud.read(input.getReadView("cloud"));
     }
 
     private static class SombraBossBar extends ServerBossBar {

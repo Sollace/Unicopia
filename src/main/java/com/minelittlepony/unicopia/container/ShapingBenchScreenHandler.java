@@ -29,13 +29,13 @@ public class ShapingBenchScreenHandler extends StonecutterScreenHandler {
     public ShapingBenchScreenHandler(int syncId, PlayerInventory playerInventory, ScreenHandlerContext context) {
         super(syncId, playerInventory, context);
         this.context = context;
-        this.world = playerInventory.player.getWorld();
+        this.world = playerInventory.player.getEntityWorld();
     }
 
     public ShapingBenchScreenHandler(int syncId, PlayerInventory playerInventory) {
         super(syncId, playerInventory);
         this.context = ScreenHandlerContext.EMPTY;
-        this.world = playerInventory.player.getWorld();
+        this.world = playerInventory.player.getEntityWorld();
     }
 
     @Override

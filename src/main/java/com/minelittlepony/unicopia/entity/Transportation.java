@@ -36,6 +36,7 @@ import net.minecraft.util.Uuids;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import net.minecraft.world.dimension.DimensionType;
 
 public class Transportation implements Tickable, NbtSerialisable {
@@ -88,8 +89,8 @@ public class Transportation implements Tickable, NbtSerialisable {
         }
         this.vehicle = vehicle;
         this.vehicleId = vehicle == null ? null : vehicle.getUuid();
-        this.relativePosition = vehicle == null ? null : entity.getPos().subtract(vehicle.getPos());
-        this.vehicleDimension = vehicle == null ? null : vehicle.getWorld().getDimensionEntry().getKey().orElse(null);
+        this.relativePosition = vehicle == null ? null : entity.getEntityPos().subtract(vehicle.getEntityPos());
+        this.vehicleDimension = vehicle == null ? null : vehicle.getEntityWorld().getDimensionEntry().getKey().orElse(null);
 
         groundBox = null;
         if (vehicle != null) {
@@ -105,7 +106,7 @@ public class Transportation implements Tickable, NbtSerialisable {
     }
 
     @Override
-    public void tick() {
+    public void tick(World world) {
         if (hasVehicle() && !vehicle.getUuid().equals(vehicleId)) {
             ticksInVehicle = 0;
         }
@@ -121,13 +122,13 @@ public class Transportation implements Tickable, NbtSerialisable {
         if (!hasVehicle()) {
             return;
         }
-        Vec3d newPos = entity.getPos().add(positionChange);
+        Vec3d newPos = entity.getEntityPos().add(positionChange);
         if (groundBox != null) {
             newPos = new Vec3d(newPos.x, Math.max(newPos.y, groundBox.maxY), newPos.z);
         }
 
         entity.resetPosition();
-        entity.move(MovementType.SELF, newPos.subtract(entity.getPos()));
+        entity.move(MovementType.SELF, newPos.subtract(entity.getEntityPos()));
         if (groundBox != null) {
             Box entityBox = entity.getBoundingBox();
             if (entityBox.minY < groundBox.maxY) {
@@ -135,7 +136,7 @@ public class Transportation implements Tickable, NbtSerialisable {
             }
         }
 
-        lastVehiclePos = vehicle.getPos();
+        lastVehiclePos = vehicle.getEntityPos();
     }
 
     public void onPlayerTick(Runnable tickEntity) {
@@ -143,7 +144,7 @@ public class Transportation implements Tickable, NbtSerialisable {
             tickEntity.run();
             return;
         }
-        var oldPos = vehicle.getPos();
+        var oldPos = vehicle.getEntityPos();
         vehicle.setPosition(0, -100, 0);
         tickEntity.run();
         vehicle.setPosition(oldPos.x, oldPos.y, oldPos.z);
@@ -153,7 +154,7 @@ public class Transportation implements Tickable, NbtSerialisable {
 
     public void onPlayerMoved(PlayerMoveC2SPacket packet) {
         if (vehicle != null && lastVehiclePos != null) {
-            Vec3d vehicleMotion = vehicle.getPos().subtract(lastVehiclePos);
+            Vec3d vehicleMotion = vehicle.getEntityPos().subtract(lastVehiclePos);
             move(vehicleMotion);
         }
         moveToSurface();
@@ -168,7 +169,7 @@ public class Transportation implements Tickable, NbtSerialisable {
             inVehicleTick.push(true);
 
             Vec3d pos = new Vec3d(entity.lastX, entity.lastY, entity.lastZ);
-            var oldPos = vehicle.getPos();
+            var oldPos = vehicle.getEntityPos();
             vehicle.setPosition(0, -100, 0);
             InteractionManager.getInstance().tickEntity(entity);
             vehicle.setPosition(oldPos.x, oldPos.y, oldPos.z);
@@ -200,12 +201,12 @@ public class Transportation implements Tickable, NbtSerialisable {
     }
 
     private void updatePositionOffset() {
-        relativePosition = entity.getPos().subtract(vehicle.getPos());
+        relativePosition = entity.getEntityPos().subtract(vehicle.getEntityPos());
     }
 
     private void restoreRelativePosition() {
         if (relativePosition != null) {
-            entity.setPosition(vehicle.getPos().add(relativePosition));
+            entity.setPosition(vehicle.getEntityPos().add(relativePosition));
         }
     }
 
@@ -246,7 +247,7 @@ public class Transportation implements Tickable, NbtSerialisable {
         double adjustY = 0;
         double adjustZ = 0;
 
-        for (var entry : Ether.get(entity.getWorld()).allMatching(SpellType.SHIELD, boundingBox.stretch(movement), entry -> !entry.entityOrOwnerMatches(entity.getUuid()))) {
+        for (var entry : Ether.get(entity.getEntityWorld()).allMatching(SpellType.SHIELD, boundingBox.stretch(movement), entry -> !entry.entityOrOwnerMatches(entity.getUuid()))) {
             @Nullable ShieldSpell spell = entry.getSpell();
             @Nullable Caster<?> source = entry.getCaster();
             if (spell != null && source != null && spell.getTargetSelecter().test(source, entity)) {
@@ -299,13 +300,13 @@ public class Transportation implements Tickable, NbtSerialisable {
     }
 
     private void restoreVehicle() {
-        if (vehicleDimension != null && !entity.getWorld().getDimensionEntry().matchesKey(vehicleDimension)) {
+        if (vehicleDimension != null && !entity.getEntityWorld().getDimensionEntry().matchesKey(vehicleDimension)) {
             setVehicle(null);
             return;
         }
         if (vehicle == null && vehicleId != null) {
             @Nullable
-            Entity restoredVehicle = entity.getWorld().getEntity(vehicleId);
+            Entity restoredVehicle = entity.getEntityWorld().getEntity(vehicleId);
             if (restoredVehicle instanceof FlyingVehicleEntity v) {
                 restoreRelativePosition();
                 setVehicle(v);

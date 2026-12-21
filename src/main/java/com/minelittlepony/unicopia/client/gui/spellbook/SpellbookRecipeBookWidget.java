@@ -30,12 +30,12 @@ public class SpellbookRecipeBookWidget extends RecipeBookWidget<SpellbookScreenH
     }
 
     @Override
-    protected void setBookButtonTexture() {
-        toggleCraftableButton.setTextures(TEXTURES);
+    protected ButtonTextures getBookButtonTextures() {
+        return TEXTURES;
     }
 
     @Override
-    protected boolean isValid(Slot slot) {
+    protected boolean isCraftingSlot(Slot slot) {
         return slot instanceof IngredientSlot;
     }
 
@@ -53,7 +53,5 @@ public class SpellbookRecipeBookWidget extends RecipeBookWidget<SpellbookScreenH
 
     @Override
     protected void showGhostRecipe(GhostRecipe ghostRecipe, RecipeDisplay display, ContextParameterMap context) {
-        // TODO Auto-generated method stub
-
     }
 }

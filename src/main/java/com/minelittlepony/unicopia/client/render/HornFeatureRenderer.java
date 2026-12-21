@@ -44,11 +44,11 @@ public class HornFeatureRenderer<E extends BipedEntityRenderState> implements Ac
     }
 
     @Override
-    public void render(MatrixStack stack, VertexConsumerProvider renderContext, int lightUv, E entity, float limbDistance, float limbAngle) {
+    public void render(MatrixStack stack, VertexConsumerProvider vertices, int lightUv, E entity, float limbDistance, float limbAngle) {
         if (canRender(entity)) {
             model.setAngles(context.getModel());
             model.setState(false);
-            model.render(stack, ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(TEXTURE), false), lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE);
+            model.render(stack, ItemRenderer.getItemGlintConsumer(vertices, RenderLayers.armorCutoutNoCull(TEXTURE), true, false), lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE);
 
             CasterState state = CasterState.of(entity);
             int color = state.activeAbility.color;
@@ -58,14 +58,14 @@ public class HornFeatureRenderer<E extends BipedEntityRenderState> implements Ac
 
             if (color != 0) {
                 model.setState(true);
-                model.render(stack, ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayers.getMagicColored((0x99 << 24) | color), false), lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE);
+                model.render(stack, ItemRenderer.getItemGlintConsumer(vertices, RenderLayers.getMagicColored((0x99 << 24) | color), true, false), lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE);
             }
         }
     }
 
     public static class HornModel extends Model {
         public HornModel(ModelPart tree) {
-            super(tree.getChild(EntityModelPartNames.HEAD), RenderLayer::getEntityTranslucent);
+            super(tree.getChild(EntityModelPartNames.HEAD), RenderLayers::entityTranslucent);
         }
 
         public static TexturedModelData getData(Dilation dilation) {

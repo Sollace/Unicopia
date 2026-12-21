@@ -9,7 +9,6 @@ import com.minelittlepony.unicopia.entity.player.Pony;
 import com.minelittlepony.unicopia.entity.player.MagicReserves.Bar;
 
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
 
 class ManaRingSlot extends Slot {
@@ -22,10 +21,10 @@ class ManaRingSlot extends Slot {
 
     @Override
     protected void renderContents(DrawContext context, AbilityDispatcher abilities, boolean bSwap, float tickDelta) {
-        MatrixStack matrices = context.getMatrices();
+        var matrices = context.getMatrices();
 
-        matrices.push();
-        matrices.translate(24.125, 24.75, 0);
+        matrices.pushMatrix();
+        matrices.translate(24.125F, 24.75F);
 
         Pony pony = Pony.of(uHud.client.player);
         MagicReserves mana = pony.getMagicalReserves();
@@ -82,7 +81,7 @@ class ManaRingSlot extends Slot {
             }
         }
 
-        matrices.pop();
+        matrices.popMatrix();
         super.renderContents(context, abilities, bSwap, tickDelta);
         if (canUseSuper) {
             renderForegroundLayer(context, size, 0);

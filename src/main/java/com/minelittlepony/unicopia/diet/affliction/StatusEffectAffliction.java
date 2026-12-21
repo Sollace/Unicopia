@@ -42,7 +42,7 @@ public record StatusEffectAffliction(RegistryEntry<StatusEffect> effect, Range s
 
     @Override
     public void afflict(PlayerEntity player, ItemStack stack) {
-        if (player.getWorld().isClient || (chance > 0 && player.getWorld().random.nextInt(chance) > 0)) {
+        if (player.getEntityWorld().isClient() || (chance > 0 && player.getEntityWorld().random.nextInt(chance) > 0)) {
             return;
         }
 

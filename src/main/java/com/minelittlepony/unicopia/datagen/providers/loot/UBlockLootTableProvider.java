@@ -179,7 +179,7 @@ public class UBlockLootTableProvider extends FabricBlockLootTableProvider {
                     .with(ItemEntry.builder(UBlocks.SLIME_PUSTULE)).conditionally(createWithSilkTouchOrShearsCondition()))
         )));
         addDrop(UBlocks.SLIME, block -> LootTable.builder()
-                .pool(LootPool.builder().conditionally(EntityPropertiesLootCondition.create(LootContext.EntityTarget.THIS))
+                .pool(LootPool.builder().conditionally(EntityPropertiesLootCondition.create(LootContext.EntityReference.THIS))
                         .with(AlternativeEntry.builder(
                                 AlternativeEntry.builder(SnowBlock.LAYERS.getValues(), layer -> ItemEntry.builder(Items.SLIME_BALL)
                                     .conditionally(BlockStatePropertyLootCondition.builder(block).properties(StatePredicate.Builder.create().exactMatch(SnowBlock.LAYERS, layer)))

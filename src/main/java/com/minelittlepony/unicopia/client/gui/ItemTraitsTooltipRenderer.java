@@ -8,10 +8,9 @@ import com.minelittlepony.unicopia.ability.magic.spell.trait.*;
 import com.minelittlepony.unicopia.entity.player.Pony;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.tooltip.TooltipComponent;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.*;
 import net.minecraft.util.Identifier;
@@ -125,13 +124,13 @@ public class ItemTraitsTooltipRenderer implements Text, OrderedText, TooltipComp
     public static void renderTraitIcon(Trait trait, float value, DrawContext context, float xx, float yy, boolean reveal) {
         int size = 12;
 
-        MatrixStack matrices = context.getMatrices();
-        matrices.push();
-        matrices.translate(xx, yy, 300F);
-        context.drawTexture(RenderLayer::getGuiTextured, reveal ? trait.getSprite() : UNKNOWN, 2, 1, 0, 0, size, size, size, size);
+        var matrices = context.getMatrices();
+        matrices.pushMatrix();
+        matrices.translate(xx, yy/*, 300F*/);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, reveal ? trait.getSprite() : UNKNOWN, 2, 1, 0, 0, size, size, size, size);
         String count = value > 99 ? "99+" : Math.round(value) == value ? (int)value + "" : ((Math.round(value * 10) / 10F) + "");
         DrawableUtil.drawScaledText(context, count, 9, 3 + size / 2, 0.5F, 16777215);
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     @Override

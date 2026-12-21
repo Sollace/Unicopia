@@ -11,6 +11,7 @@ import com.minelittlepony.unicopia.USounds;
 import com.minelittlepony.unicopia.entity.behaviour.Guest;
 import com.minelittlepony.unicopia.item.UItems;
 import com.minelittlepony.unicopia.particle.ParticleUtils;
+import com.mojang.serialization.Codec;
 
 import net.minecraft.block.SideShapeType;
 import net.minecraft.entity.EntityType;
@@ -22,10 +23,11 @@ import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.data.DataTracker.Builder;
 import net.minecraft.fluid.Fluids;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.predicate.entity.EntityPredicates;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
@@ -150,7 +152,7 @@ public class CrystalShardsEntity extends StationaryObjectEntity {
     @Override
     public void tick() {
         prevAge = getGrowth();
-        if (!getWorld().isClient) {
+        if (!getEntityWorld().isClient()) {
             int growAmount = 1 + Math.abs((int)getUuid().getLeastSignificantBits() % 5);
             setGrowth(prevAge + (isDecaying() ? -growAmount : growAmount));
         }
@@ -176,8 +178,8 @@ public class CrystalShardsEntity extends StationaryObjectEntity {
         }
 
         if (!Guest.of(this).hasHost()) {
-            if (isDead() || isInvalid(getWorld(), getBlockPos(), getAttachmentFace())) {
-                if (getWorld() instanceof ServerWorld sw) {
+            if (isDead() || isInvalid(getEntityWorld(), getBlockPos(), getAttachmentFace())) {
+                if (getEntityWorld() instanceof ServerWorld sw) {
                     kill(sw);
                 }
                 ParticleUtils.spawnParticles(ParticleTypes.CLOUD, this, 10);
@@ -197,7 +199,7 @@ public class CrystalShardsEntity extends StationaryObjectEntity {
 
     @Override
     protected void onHurt() {
-        getWorld().sendEntityStatus(this, SHAKE);
+        getEntityWorld().sendEntityStatus(this, SHAKE);
         ticksShaking = 10;
     }
 
@@ -205,7 +207,7 @@ public class CrystalShardsEntity extends StationaryObjectEntity {
     public void remove(RemovalReason reason) {
         if (reason == RemovalReason.KILLED) {
             playSound(USounds.ENTITY_CRYSTAL_SHARDS_JOSTLE, 1, 1);
-            if (getWorld() instanceof ServerWorld sw) {
+            if (getEntityWorld() instanceof ServerWorld sw) {
                 dropStack(sw, new ItemStack(UItems.CRYSTAL_SHARD, 6));
             }
         }
@@ -224,23 +226,23 @@ public class CrystalShardsEntity extends StationaryObjectEntity {
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
-        nbt.putFloat("yaw", getYaw());
-        nbt.putInt("growth", getGrowth());
-        nbt.putNullable("face", Direction.CODEC, getAttachmentFace());
-        nbt.putBoolean("decaying", isDecaying());
-        nbt.putBoolean("corrupt", isCorrupt());
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
+        output.putFloat("yaw", getYaw());
+        output.putInt("growth", getGrowth());
+        output.putNullable("face", Direction.CODEC, getAttachmentFace());
+        output.putBoolean("decaying", isDecaying());
+        output.putBoolean("corrupt", isCorrupt());
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
-        nbt.getFloat("yaw").ifPresent(this::setYaw);
-        setGrowth(nbt.getInt("growth", 0));
-        setAttachmentFace(nbt.get("face", Direction.CODEC).orElse(null));
-        setDecaying(nbt.getBoolean("decaying", false));
-        setCorrupt(nbt.getBoolean("corrupt", false));
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        input.read("yaw", Codec.FLOAT).ifPresent(this::setYaw);
+        setGrowth(input.getInt("growth", 0));
+        setAttachmentFace(input.read("face", Direction.CODEC).orElse(null));
+        setDecaying(input.getBoolean("decaying", false));
+        setCorrupt(input.getBoolean("corrupt", false));
         prevAge = getGrowth();
     }
 }

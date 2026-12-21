@@ -12,7 +12,6 @@ import com.minelittlepony.unicopia.entity.player.Pony;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -45,13 +44,11 @@ class TextBlock implements PageElement {
     public void draw(DynamicContent.GuiPage page, DrawContext context, int mouseX, int mouseY, IViewRoot container) {
         TextRenderer font = MinecraftClient.getInstance().textRenderer;
         boolean needsMoreXp = page.getLevel() < 0 || Pony.of(MinecraftClient.getInstance().player).getLevel().get() < page.getLevel();
-        MatrixStack matrices = context.getMatrices();
-        matrices.push();
-        wrappedText.forEach(line -> {
-            context.drawText(font, needsMoreXp ? line.text().copy().formatted(Formatting.OBFUSCATED) : line.text().copy(), line.x(), 0, page.getColor(), false);
-            matrices.translate(0, font.fontHeight, 0);
-        });
-        matrices.pop();
+        int y = 0;
+        for (var line : wrappedText) {
+            context.drawText(font, needsMoreXp ? line.text().copy().formatted(Formatting.OBFUSCATED) : line.text().copy(), line.x(), y, page.getColor(), false);
+            y += font.fontHeight;
+        }
     }
 
     @Override

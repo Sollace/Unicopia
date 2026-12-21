@@ -10,11 +10,8 @@ import com.minelittlepony.unicopia.client.render.RenderLayers;
 import com.minelittlepony.unicopia.client.render.entity.state.CasterState;
 import com.minelittlepony.unicopia.client.render.model.PlaneModel;
 import com.minelittlepony.unicopia.client.render.model.SphereModel;
-import com.minelittlepony.unicopia.client.render.spell.SpellRenderer.SpellRenderState;
-
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
@@ -59,7 +56,7 @@ public class DarkVortexSpellRenderer extends SpellRenderer<DarkVortexSpell, Dark
     public void render(MatrixStack matrices, VertexConsumerProvider vertices, State state, int light) {
         Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
 
-        Vec3d ray = camera.getPos().subtract(state.origin);
+        Vec3d ray = camera.getCameraPos().subtract(state.origin);
 
         float absDistance = (float)ray.length();
 
@@ -71,7 +68,7 @@ public class DarkVortexSpellRenderer extends SpellRenderer<DarkVortexSpell, Dark
 
         float visualRadius = Math.min(state.radius * 0.8F, absDistance - 1F);
 
-        SphereModel.SPHERE.render(matrices, vertices.getBuffer(RenderLayer.getSolid()), light, 1, visualRadius, Colors.BLACK);
+        SphereModel.SPHERE.render(matrices, vertices.getBuffer(RenderLayers.solid()), light, 1, visualRadius, Colors.BLACK);
         SphereModel.SPHERE.render(matrices, vertices.getBuffer(RenderLayers.getMagicColored()), light, 1, visualRadius + 0.05F, DISTORTION_ZONE_COLOR);
         SphereModel.SPHERE.render(matrices, vertices.getBuffer(RenderLayers.getMagicColored()), light, 1, visualRadius + 0.1F, DISTORTION_ZONE_COLOR);
         SphereModel.SPHERE.render(matrices, vertices.getBuffer(RenderLayers.getMagicColored()), light, 1, visualRadius + 0.15F, DISTORTION_ZONE_COLOR);
@@ -84,7 +81,7 @@ public class DarkVortexSpellRenderer extends SpellRenderer<DarkVortexSpell, Dark
             cameraDistortion += distance;
         }
 
-        SphereModel.DISK.render(matrices, vertices.getBuffer(RenderLayer.getEndPortal()), light, 1, state.radius * 0.5F, 0);
+        SphereModel.DISK.render(matrices, vertices.getBuffer(RenderLayers.endPortal()), light, 1, state.radius * 0.5F, 0);
 
         if (state.radius > 0.3F && absDistance > state.radius) {
             double g = Math.sqrt(ray.x * ray.x + ray.z * ray.z);
@@ -106,7 +103,7 @@ public class DarkVortexSpellRenderer extends SpellRenderer<DarkVortexSpell, Dark
 
             matrices.multiply(rotation.rotationXYZ(cosProcession * maxProcessionAngle, sinProcession * maxProcessionAngle, age * maxWobbleAngle));
 
-            VertexConsumer buffer = vertices.getBuffer(RenderLayer.getEntityTranslucent(ACCRETION_DISK_TEXTURE));
+            VertexConsumer buffer = vertices.getBuffer(RenderLayers.entityTranslucent(ACCRETION_DISK_TEXTURE));
 
             PlaneModel.INSTANCE.render(matrices, buffer, light, 0, 1, Colors.WHITE);
             float secondaryScale = 0.9F + cosProcession * 0.3F;

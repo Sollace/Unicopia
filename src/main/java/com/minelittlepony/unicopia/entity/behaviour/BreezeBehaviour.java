@@ -86,10 +86,10 @@ public class BreezeBehaviour extends EntityBehaviour<BreezeEntity> {
                 Vec3d rot = player.asEntity().getRotationVec(1);
 
                 for (int i = 0; i < 1; ++i) {
-                    BreezeWindChargeEntity proj = new BreezeWindChargeEntity(entity, entity.getWorld());
+                    BreezeWindChargeEntity proj = new BreezeWindChargeEntity(entity, entity.getEntityWorld());
                     proj.setVelocity(rot.add(entity.getRandom().nextGaussian() * 0.1, 0, entity.getRandom().nextGaussian() * 0.1));
                     proj.setPosition(proj.getX(), entity.getBodyY(0.5D) + 0.5D, proj.getZ());
-                    entity.getWorld().spawnEntity(proj);
+                    entity.getEntityWorld().spawnEntity(proj);
                 }
             }
         } else if (!firing) {

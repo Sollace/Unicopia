@@ -8,8 +8,9 @@ import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
@@ -64,13 +65,13 @@ public abstract class StationaryObjectEntity extends Entity implements UDamageSo
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound compound) {
-        setHealth(compound.getFloat("health", getMaxHealth()));
+    protected void readCustomData(ReadView input) {
+        setHealth(input.getFloat("health", getMaxHealth()));
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound compound) {
-        compound.putFloat("health", getHealth());
+    protected void writeCustomData(WriteView output) {
+        output.putFloat("health", getHealth());
     }
 
     @Override
@@ -80,6 +81,6 @@ public abstract class StationaryObjectEntity extends Entity implements UDamageSo
 
     @Override
     public final World asWorld() {
-        return getWorld();
+        return getEntityWorld();
     }
 }

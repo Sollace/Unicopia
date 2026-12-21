@@ -25,11 +25,12 @@ import net.minecraft.entity.data.DataTracker.Builder;
 import net.minecraft.entity.decoration.AbstractDecorationEntity;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -137,7 +138,7 @@ public class TentacleEntity extends AbstractDecorationEntity {
         if (source.getAttacker() instanceof PlayerEntity player) {
             if (player.getStackInHand(Hand.MAIN_HAND).isIn(ItemTags.AXES)) {
                 kill(world);
-                ParticleUtils.spawnParticles(ParticleTypes.EFFECT, this, 10);
+                ParticleUtils.spawnParticles(ParticleUtils.DEFAULT_EFFECT, this, 10);
             }
             if (getEntityWorld().random.nextInt(5) == 0 && canTarget(player)) {
                 setTarget(player);
@@ -177,14 +178,14 @@ public class TentacleEntity extends AbstractDecorationEntity {
                     } else {
                         if (getEntityWorld() instanceof ServerWorld sw) {
                             target.damage(sw, getDamageSources().create(DamageTypes.MOB_ATTACK, this), 15);
-                            Vec3d diff = target.getPos().subtract(getPos());
+                            Vec3d diff = target.getEntityPos().subtract(getEntityPos());
                             target.takeKnockback(1, diff.x, diff.z);
 
                             ParticleUtils.spawnParticles(ParticleTypes.CLOUD, target, 10);
 
                             for (Entity bystander : getEntityWorld().getOtherEntities(target, target.getBoundingBox().expand(3))) {
                                 if (bystander instanceof LivingEntity l) {
-                                    diff = l.getPos().subtract(getPos());
+                                    diff = l.getEntityPos().subtract(getEntityPos());
                                     l.takeKnockback(1, diff.x, diff.z);
                                     ParticleUtils.spawnParticles(ParticleTypes.CLOUD, target, 10);
                                 }
@@ -198,10 +199,10 @@ public class TentacleEntity extends AbstractDecorationEntity {
         }
 
         ParticleUtils.spawnParticles(ParticleTypes.ASH, this, 4);
-        var sphere = new Sphere(false, 10).translate(getPos());
+        var sphere = new Sphere(false, 10).translate(getEntityPos());
         ParticleUtils.spawnParticles(getEntityWorld(), sphere, ParticleTypes.ASH, 4);
 
-        if (!getEntityWorld().isClient) {
+        if (!getEntityWorld().isClient()) {
             if (growth >= MAX_GROWTH / 2) {
                 if (age % 50 == 0) {
                     updateTarget();
@@ -274,7 +275,7 @@ public class TentacleEntity extends AbstractDecorationEntity {
     private boolean canSee(Entity entity) {
         return entity.getEntityWorld() == getEntityWorld()
                 && distanceTo(entity) <= 128
-                && getEntityWorld().raycast(new RaycastContext(getPos(), entity.getPos(), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this)).getType() == HitResult.Type.MISS;
+                && getEntityWorld().raycast(new RaycastContext(getEntityPos(), entity.getEntityPos(), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this)).getType() == HitResult.Type.MISS;
     }
 
     @Override
@@ -328,16 +329,16 @@ public class TentacleEntity extends AbstractDecorationEntity {
     public void addVelocity(double deltaX, double deltaY, double deltaZ) { }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
-        nbt.putInt("growth", getGrowth());
-        nbt.putInt("motion_offset", getMotionOffset());
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
+        output.putInt("growth", getGrowth());
+        output.putInt("motion_offset", getMotionOffset());
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
-        setGrowth(nbt.getInt("growth", 0));
-        setMotionOffset(nbt.getInt("motion_offset", 0));
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        setGrowth(input.getInt("growth", 0));
+        setMotionOffset(input.getInt("motion_offset", 0));
     }
 }

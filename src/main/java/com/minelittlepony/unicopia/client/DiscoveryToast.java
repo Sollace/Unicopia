@@ -3,14 +3,15 @@ package com.minelittlepony.unicopia.client;
 import com.minelittlepony.unicopia.item.UItems;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.joml.Matrix3x2fStack;
 import org.spongepowered.include.com.google.common.base.Objects;
 
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.toast.Toast;
 import net.minecraft.client.toast.ToastManager;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -43,19 +44,19 @@ public class DiscoveryToast implements Toast {
 
     @Override
     public void draw(DrawContext context, TextRenderer textRenderer, long startTime) {
-        context.drawGuiTexture(RenderLayer::getGuiTextured, TEXTURE, 0, 0, getWidth(), getHeight());
+        context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, TEXTURE, 0, 0, getWidth(), getHeight());
         context.drawText(textRenderer, TITLE, 30, 7, -11534256, false);
         context.drawText(textRenderer, DESCRIPTION, 30, 18, -16777216, false);
 
         Identifier icon = discoveries.get((int)(startTime / Math.max(1L, MAX_AGE / discoveries.size()) % discoveries.size()));
 
-        MatrixStack matrices = context.getMatrices();
-        matrices.push();
-        matrices.scale(0.6F, 0.6F, 1);
+        Matrix3x2fStack matrices = context.getMatrices();
+        matrices.pushMatrix();
+        matrices.scale(0.6F, 0.6F);
         context.drawItem(UItems.SPELLBOOK.getDefaultStack(), 3, 3);
-        matrices.pop();
+        matrices.popMatrix();
 
-        context.drawTexture(RenderLayer::getGuiTextured, icon, 8, 8, 1, 0, 0, 16, 16, 16, 16);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, icon, 8, 8, 1, 0, 0, 16, 16, 16, 16);
     }
 
     public DiscoveryToast addDiscoveries(Identifier icon) {

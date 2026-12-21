@@ -34,7 +34,7 @@ public class VertexLightSource {
     }
 
     private long getBlockPosition(Vector4f vertexPosition) {
-        Vec3d cameraPos = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
+        Vec3d cameraPos = MinecraftClient.getInstance().gameRenderer.getCamera().getCameraPos();
         return BlockPos.asLong(
                 MathHelper.floor(cameraPos.x + vertexPosition.x),
                 MathHelper.floor(cameraPos.y + vertexPosition.y),

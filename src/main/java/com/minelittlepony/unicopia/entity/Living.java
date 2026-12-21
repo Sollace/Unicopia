@@ -79,6 +79,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 
 public abstract class Living<T extends LivingEntity> extends BaseEquine<T> implements Caster<T>, AttributeContainer, Physics.Source {
     private final SpellInventory spells;
@@ -211,16 +212,16 @@ public abstract class Living<T extends LivingEntity> extends BaseEquine<T> imple
     }
 
     @Override
-    public void tick() {
-        super.tick();
+    public void tick(World world) {
+        super.tick(world);
         spells.tick(Situation.BODY);
 
         if (!(entity instanceof PlayerEntity)) {
-            if (!entity.hasVehicle() && getCarrierId().isPresent() && !asWorld().isClient && entity.age % 10 == 0) {
+            if (!entity.hasVehicle() && getCarrierId().isPresent() && !isClient() && entity.age % 10 == 0) {
                 UUID carrierId = getCarrierId().get();
                 Entity carrier = asWorld().getEntity(carrierId);
                 if (carrier != null) {
-                    asEntity().startRiding(carrier, true);
+                    asEntity().startRiding(carrier, true, false);
                     Living.transmitPassengers(carrier);
                 } else {
                     Unicopia.LOGGER.warn("No passenger with id {]", carrierId);
@@ -274,14 +275,14 @@ public abstract class Living<T extends LivingEntity> extends BaseEquine<T> imple
     }
 
     private void updateDragonBreath() {
-        if (!entity.getWorld().isClient && (entity instanceof PlayerEntity || entity.hasCustomName())) {
+        if (!isClient() && (entity instanceof PlayerEntity || entity.hasCustomName())) {
 
             Vec3d targetPos = entity.getRotationVector().multiply(2).add(entity.getEyePos());
 
-            if (entity.getWorld().isAir(BlockPos.ofFloored(targetPos))) {
+            if (asWorld().isAir(BlockPos.ofFloored(targetPos))) {
                 String name = entity.getDisplayName().getString();
 
-                DragonBreathStore.popAll(entity.getServer(), name).forEach(pair -> {
+                DragonBreathStore.popAll(asWorld().getServer(), name).forEach(pair -> {
                     var store = pair.getFirst();
                     pair.getSecond().forEach(stack -> {
                         ItemStack payload = stack.payload();
@@ -295,17 +296,17 @@ public abstract class Living<T extends LivingEntity> extends BaseEquine<T> imple
                             do {
                                 ItemStack instance = payload.split(1);
                                 BlockPos pos = BlockPos.ofFloored(randomPos);
-                                if (!entity.getWorld().isAir(pos)) {
+                                if (!asWorld().isAir(pos)) {
                                     store.put(name, instance);
                                 } else {
 
                                     for (int i = 0; i < 10; i++) {
-                                        ParticleUtils.spawnParticle(entity.getWorld(), ParticleTypes.FLAME, randomPos.add(
+                                        ParticleUtils.spawnParticle(asWorld(), ParticleTypes.FLAME, randomPos.add(
                                                 VecHelper.triangular(entity.getRandom(), 0.1, 0.5)
                                         ), Vec3d.ZERO);
                                     }
 
-                                    ItemPlacementContext context = new ItemPlacementContext(entity.getWorld(), (PlayerEntity)null, Hand.MAIN_HAND, instance,
+                                    ItemPlacementContext context = new ItemPlacementContext(asWorld(), (PlayerEntity)null, Hand.MAIN_HAND, instance,
                                             BlockHitResult.createMissed(Vec3d.ZERO, Direction.UP, pos)
                                     );
 
@@ -314,25 +315,25 @@ public abstract class Living<T extends LivingEntity> extends BaseEquine<T> imple
                                         state = blockItem.getBlock().getDefaultState();
                                     }
 
-                                    entity.getWorld().setBlockState(pos, state);
+                                    asWorld().setBlockState(pos, state);
                                     BlockSoundGroup sound = state.getSoundGroup();
-                                    entity.getWorld().playSound(null, pos, sound.getPlaceSound(), SoundCategory.BLOCKS, (sound.getVolume() + 1) * 0.5F, sound.getPitch() * 0.8F);
+                                    asWorld().playSound(null, pos, sound.getPlaceSound(), SoundCategory.BLOCKS, (sound.getVolume() + 1) * 0.5F, sound.getPitch() * 0.8F);
                                 }
                                 randomPos = targetPos.add(VecHelper.triangular(entity.getRandom(), 0.1, 0.5));
                             } while (!payload.isEmpty());
                         } else {
-                            if (!entity.getWorld().isAir(BlockPos.ofFloored(randomPos))) {
+                            if (!asWorld().isAir(BlockPos.ofFloored(randomPos))) {
                                 store.put(name, stack.payload());
                             } else {
                                 for (int i = 0; i < 10; i++) {
-                                    ParticleUtils.spawnParticle(entity.getWorld(), ParticleTypes.FLAME, randomPos.add(VecHelper.triangular(entity.getRandom(), 0.1, 0.5)), Vec3d.ZERO);
+                                    ParticleUtils.spawnParticle(asWorld(), ParticleTypes.FLAME, randomPos.add(VecHelper.triangular(entity.getRandom(), 0.1, 0.5)), Vec3d.ZERO);
                                 }
 
-                                ItemEntity itemEntity = EntityType.ITEM.create(entity.getWorld(), SpawnReason.EVENT);
+                                ItemEntity itemEntity = EntityType.ITEM.create(asWorld(), SpawnReason.EVENT);
                                 itemEntity.setStack(payload);
                                 itemEntity.setPosition(randomPos);
-                                itemEntity.getWorld().spawnEntity(itemEntity);
-                                entity.getWorld().playSoundFromEntity(null, entity, USounds.ITEM_DRAGON_BREATH_ARRIVE, entity.getSoundCategory(), 1, 1);
+                                itemEntity.getEntityWorld().spawnEntity(itemEntity);
+                                asWorld().playSoundFromEntity(null, entity, USounds.ITEM_DRAGON_BREATH_ARRIVE, entity.getSoundCategory(), 1, 1);
                                 UCriteria.SEND_DRAGON_BREATH.triggerReceived(entity, payload.copy());
                             }
                         }
@@ -540,7 +541,7 @@ public abstract class Living<T extends LivingEntity> extends BaseEquine<T> imple
 
     public static void updateVelocity(@Nullable Entity entity) {
         if (entity != null) {
-            entity.velocityModified = true;
+            entity.velocityDirty = true;
             if (entity instanceof ServerPlayerEntity ply) {
                 ply.networkHandler.sendPacket(new EntityVelocityUpdateS2CPacket(ply));
             }
@@ -548,7 +549,7 @@ public abstract class Living<T extends LivingEntity> extends BaseEquine<T> imple
     }
 
     public static void transmitPassengers(@Nullable Entity entity) {
-        if (entity != null && entity.getWorld() instanceof ServerWorld sw) {
+        if (entity != null && entity.getEntityWorld() instanceof ServerWorld sw) {
             sw.getChunkManager().sendToNearbyPlayers(entity, new EntityPassengersSetS2CPacket(entity));
         }
     }

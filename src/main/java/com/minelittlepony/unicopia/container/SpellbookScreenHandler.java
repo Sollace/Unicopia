@@ -192,7 +192,7 @@ public class SpellbookScreenHandler extends AbstractRecipeScreenHandler {
     public void onContentChanged(Inventory inventory) {
         super.onContentChanged(inventory);
         context.run((world, pos) -> {
-            if (!world.isClient && !gemSlot.getStack().isEmpty()) {
+            if (!world.isClient() && !gemSlot.getStack().isEmpty()) {
                 Comparator<RecipeEntry<SpellbookRecipe>> comparator = Comparator.comparing(e -> e.value().getPriority());
                 SpellbookRecipe.Input input = this.input.createInput();
                 @SuppressWarnings("unchecked")
@@ -404,7 +404,7 @@ public class SpellbookScreenHandler extends AbstractRecipeScreenHandler {
 
             @Override
             public boolean matches(RecipeEntry<SpellbookRecipe> entry) {
-                return entry.value().matches(SpellbookScreenHandler.this.input.createInput(), inventory.player.getWorld());
+                return entry.value().matches(SpellbookScreenHandler.this.input.createInput(), inventory.player.getEntityWorld());
             }
         }, inputSlots.size(), 1, inputSlots, inputSlots, inventory, (RecipeEntry<SpellbookRecipe>)recipe, craftAll, creative);
     }

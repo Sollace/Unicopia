@@ -43,7 +43,7 @@ public record RecipeCategory(Identifier id, CategoryIcon icon, TlaIngredient sta
                     recipeConstructor.accept(category, registry);
                 }
             } catch (Throwable t) {
-                Unicopia.LOGGER.fatal("Error occured whilst registering recipes for category " + category.getId(), t);
+                Unicopia.LOGGER.error("Error occured whilst registering recipes for category " + category.getId(), t);
             }
         });
     }

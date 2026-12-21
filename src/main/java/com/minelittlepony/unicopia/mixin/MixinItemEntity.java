@@ -30,7 +30,7 @@ abstract class MixinItemEntity extends Entity implements IItemEntity {
 
     @Inject(method = "tick()V", at = @At("RETURN"))
     private void afterTick(CallbackInfo info) {
-        get().tick();
+        get().tick(getEntityWorld());
     }
 
     @Accessor("itemAge")

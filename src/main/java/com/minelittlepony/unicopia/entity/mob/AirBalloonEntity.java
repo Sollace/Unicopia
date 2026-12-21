@@ -12,21 +12,21 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.predicate.entity.EntityPredicates;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.StringIdentifiable;
 import net.minecraft.util.math.*;
 import net.minecraft.util.math.random.Random;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.rule.GameRules;
 import net.minecraft.world.World;
 import net.minecraft.world.event.GameEvent;
 
@@ -241,7 +241,7 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
 
         boolean boosting = boostTicks > 0;
 
-        if (!getWorld().isClient()) {
+        if (!getEntityWorld().isClient()) {
             if (hasBurner() && isAscending()) {
                 if (inflation < getMaxInflation()) {
                     inflation++;
@@ -251,7 +251,7 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
                     setInflation(inflation);
                 }
 
-                if (getWorld() instanceof ServerWorld sw) {
+                if (getEntityWorld() instanceof ServerWorld sw) {
                     if (activeFuel <= 0 && !fuelItems.isEmpty()) {
                         activeFuel = sw.getFuelRegistry().getFuelTicks(fuelItems.remove(0));
                     }
@@ -282,13 +282,13 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
             setVelocity(getVelocity().multiply(0.9, 0.4, 0.9).add(0, 0.02, 0));
         }
 
-        Random rng = getWorld().random;
+        Random rng = getEntityWorld().random;
 
-        if (getWorld().isClient()) {
+        if (getEntityWorld().isClient()) {
             if (hasBurner() && isAscending()) {
-                Vec3d burnerPos = getPos().add(0, 3, 0);
+                Vec3d burnerPos = getEntityPos().add(0, 3, 0);
                 for (int i = 0; i < (boosting ? 6 : 1); i++) {
-                    getWorld().addParticleClient(activeFuel <= 0
+                    getEntityWorld().addParticleClient(activeFuel <= 0
                                 ? ParticleTypes.SMOKE
                                 : getStackInHand(Hand.MAIN_HAND).isOf(Items.SOUL_LANTERN)
                                     ? ParticleTypes.SOUL_FIRE_FLAME
@@ -304,7 +304,7 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
             }
         } else if (inflation >= getMaxInflation()) {
             if (hasBurner() && isAscending()) {
-                addVelocity(WeatherConditions.getAirflow(getBlockPos(), getWorld()).multiply(0.2));
+                addVelocity(WeatherConditions.getAirflow(getBlockPos(), getEntityWorld()).multiply(0.2));
                 setVelocity(getVelocity().multiply(0.3, 1, 0.3));
             }
 
@@ -319,12 +319,12 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
 
         if (isAscending() && age % 15 + rng.nextInt(5) == 0) {
             playSound(USounds.ENTITY_HOT_AIR_BALLOON_BURNER_FIRE, 0.2F, 1);
-            getWorld().emitGameEvent(null, GameEvent.FLAP, getBlockPos());
+            getEntityWorld().emitGameEvent(null, GameEvent.FLAP, getBlockPos());
         }
 
         if (isLeashed()) {
-            Vec3d leashPost = getLeashHolder().getPos();
-            Vec3d pos = getPos();
+            Vec3d leashPost = getLeashHolder().getEntityPos();
+            Vec3d pos = getEntityPos();
 
             if (leashPost.distanceTo(pos) >= 5) {
                 Vec3d newVel = leashPost.subtract(pos).multiply(0.01);
@@ -354,19 +354,19 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
         xDelta = 0;//getX() - lastX;
         zDelta = 0;//getZ() - lastZ;
 
-        movePassengers(getPos().subtract(lastPos));
-        lastPos = getPos();
+        movePassengers(getEntityPos().subtract(lastPos));
+        lastPos = getEntityPos();
     }
 
     @Override
-    public void breakLongLeash() {
+    public void snapLongLeash() {
         Entity holder = getLeashHolder();
         float distance = distanceTo(holder);
 
         if (distance > 60.0) {
             detachLeash();
         } else {
-            applyLeashElasticity(holder, distance);
+            applyElasticity(holder, getLeashData());
             limitFallDistance();
         }
     }
@@ -397,16 +397,16 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
 
         if (hasBalloon() && hasBurner()) {
 
-            if (getBurnerBoundingBox(getBoundingBox()).expand(0.7).contains(getPos().add(relativePositionOffset))) {
+            if (getBurnerBoundingBox(getBoundingBox()).expand(0.7).contains(getEntityPos().add(relativePositionOffset))) {
                 if (stack.isOf(Items.FLINT_AND_STEEL)) {
                     setAscending(!isAscending());
                     if (isAscending()) {
                         playSound(USounds.ENTITY_HOT_AIR_BALLOON_BOOST, 1, 1);
                     }
-                    stack.damage(1, player, getSlotForHand(hand));
+                    stack.damage(1, player, hand);
                     playSound(USounds.Vanilla.ITEM_FLINTANDSTEEL_USE, 1, 1);
                     if (!player.isSneaky()) {
-                        getWorld().emitGameEvent(player, GameEvent.ENTITY_INTERACT, getBlockPos());
+                        getEntityWorld().emitGameEvent(player, GameEvent.ENTITY_INTERACT, getBlockPos());
                     }
                     burner.setPulling();
                     return ActionResult.SUCCESS;
@@ -417,7 +417,7 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
                     playSound(USounds.ENTITY_HOT_AIR_BALLOON_BOOST, 1, 1);
                     burner.setPulling();
                     if (!player.isSneaky()) {
-                        getWorld().emitGameEvent(player, GameEvent.ENTITY_INTERACT, getBlockPos());
+                        getEntityWorld().emitGameEvent(player, GameEvent.ENTITY_INTERACT, getBlockPos());
                     }
                     return ActionResult.SUCCESS;
                 }
@@ -427,15 +427,15 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
                 int xPush = (int)Math.signum(relativePositionOffset.x);
                 int zPush = (int)Math.signum(relativePositionOffset.z);
 
-                Vec3d absHitPos = getPos().add(relativePositionOffset);
+                Vec3d absHitPos = getEntityPos().add(relativePositionOffset);
 
                 if (stack.isEmpty() && MultiBox.unbox(getBoundingBox()).expand(0.5, 1, 0.5).offset(2 * xPush, 3, 2 * zPush).contains(absHitPos)) {
-                    if (!getWorld().isClient) {
+                    if (!getEntityWorld().isClient()) {
                         manualVelocity = manualVelocity.add(1.7 * xPush, 0, 1.7 * zPush);
                     }
-                    getWorld().playSound(null, getX() + relativePositionOffset.getX(), getY() + relativePositionOffset.getY(), getZ() + relativePositionOffset.getZ(), USounds.Vanilla.ENTITY_LEASH_KNOT_PLACE, getSoundCategory(), 1, 1);
+                    getEntityWorld().playSound(null, getX() + relativePositionOffset.getX(), getY() + relativePositionOffset.getY(), getZ() + relativePositionOffset.getZ(), USounds.Vanilla.ITEM_LEAD_TIED, getSoundCategory(), 1, 1);
                     if (!player.isSneaky()) {
-                        getWorld().emitGameEvent(player, GameEvent.ENTITY_INTERACT, getBlockPos());
+                        getEntityWorld().emitGameEvent(player, GameEvent.ENTITY_INTERACT, getBlockPos());
                     }
 
                     int sandbagId = MathHelper.clamp(-xPush, 0, 1) + MathHelper.clamp(-zPush, 0, 1) * 2;
@@ -470,9 +470,9 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
             }
             playSound(USounds.ENTITY_HOT_AIR_BALLOON_EQUIP_CANOPY.value(), 1, 1);
             if (!player.isSneaky()) {
-                getWorld().emitGameEvent(player, GameEvent.EQUIP, getBlockPos());
+                getEntityWorld().emitGameEvent(player, GameEvent.EQUIP, getBlockPos());
             }
-            setDesign(AirBalloonEntity.BalloonDesign.of(getWorld(), stack));
+            setDesign(AirBalloonEntity.BalloonDesign.of(getEntityWorld(), stack));
             if (hasBurner() && hasBalloon()) {
                 UCriteria.CONSTRUCT_BALLOON.trigger(player);
             }
@@ -480,14 +480,14 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
         }
 
         if (stack.isIn(ConventionalItemTags.SHEAR_TOOLS) && hasBalloon()) {
-            stack.damage(1, player, getSlotForHand(hand));
-            if (getWorld() instanceof ServerWorld sw) {
+            stack.damage(1, player, hand);
+            if (getEntityWorld() instanceof ServerWorld sw) {
                 dropStack(sw, BalloonDesignComponent.set(UItems.GIANT_BALLOON.getDefaultStack(), new BalloonDesignComponent(getDesign(), true)));
             }
             setDesign(BalloonDesign.NONE);
             playSound(USounds.ENTITY_HOT_AIR_BALLOON_EQUIP_CANOPY.value(), 1, 1);
             if (!player.isSneaky()) {
-                getWorld().emitGameEvent(player, GameEvent.EQUIP, getBlockPos());
+                getEntityWorld().emitGameEvent(player, GameEvent.EQUIP, getBlockPos());
             }
             return ActionResult.SUCCESS;
         }
@@ -499,7 +499,7 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
             }
             playSound(USounds.ENTITY_HOT_AIR_BALLOON_EQUIP_BURNER, 0.2F, 1);
             if (!player.isSneaky()) {
-                getWorld().emitGameEvent(player, GameEvent.EQUIP, getBlockPos());
+                getEntityWorld().emitGameEvent(player, GameEvent.EQUIP, getBlockPos());
             }
             if (hasBurner() && hasBalloon()) {
                 UCriteria.CONSTRUCT_BALLOON.trigger(player);
@@ -507,7 +507,7 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
             return ActionResult.SUCCESS;
         }
 
-        if (hasBurner() && getWorld() instanceof ServerWorld sw) {
+        if (hasBurner() && getEntityWorld() instanceof ServerWorld sw) {
             int fuel = sw.getFuelRegistry().getFuelTicks(stack);
             if (fuel > 0) {
                 if (fuelItems.size() < 64) {
@@ -526,7 +526,7 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
     @Override
     protected void dropInventory(ServerWorld world) {
         dropStack(world, getPickBlockStack());
-        if (world.getGameRules().getBoolean(GameRules.DO_ENTITY_DROPS)) {
+        if (world.getGameRules().getValue(GameRules.ENTITY_DROPS)) {
             ItemStack lantern = getStackInHand(Hand.MAIN_HAND);
             setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
             dropStack(world, lantern);
@@ -598,7 +598,7 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
                 move(MovementType.SELF, getVelocity());
                 setVelocity(getVelocity().multiply(isTouchingWater() ? 0.8 : 0.5));
             } else {
-                float slipperyness = (isOnGround() ? getWorld().getBlockState(getVelocityAffectingPos()).getBlock().getSlipperiness() : 1) * momentum;
+                float slipperyness = (isOnGround() ? getEntityWorld().getBlockState(getVelocityAffectingPos()).getBlock().getSlipperiness() : 1) * momentum;
                 float drag = isOnGround() ? 0.1F * (0.16277137F / (slipperyness * slipperyness * slipperyness)) : speed;
                 updateVelocity(drag, movementInput);
                 move(MovementType.SELF, getVelocity());
@@ -681,7 +681,7 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
 
         float yaw = (180 - getHorizontalFacing().getPositiveHorizontalDegrees()) * MathHelper.RADIANS_PER_DEGREE;
         if (yaw != 0) {
-            Vec3d center = getPos();
+            Vec3d center = getEntityPos();
             for (int i = 0; i < boxes.size(); i++) {
                 Box b = boxes.get(i);
                 Vec3d min = new Vec3d(b.minX, b.minY, b.minZ).subtract(center).rotateY(yaw).add(center);
@@ -728,28 +728,28 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound compound) {
-        super.readCustomDataFromNbt(compound);
-        setBasketType(compound.get("basket", BasketType.CODEC).orElse(BasketType.DEFAULT));
-        setDesign(compound.get("design", BalloonDesign.CODEC).orElse(BalloonDesign.NONE));
-        setAscending(compound.getBoolean("burnerActive", false));
-        setBoostTicks(compound.getInt("boostTicks", 0));
-        prevInflation = compound.getInt("inflationAmount", 0);
+    public void readCustomData(ReadView input) {
+        super.readCustomData(input);
+        setBasketType(input.read("basket", BasketType.CODEC).orElse(BasketType.DEFAULT));
+        setDesign(input.read("design", BalloonDesign.CODEC).orElse(BalloonDesign.NONE));
+        setAscending(input.getBoolean("burnerActive", false));
+        setBoostTicks(input.getInt("boostTicks", 0));
+        prevInflation = input.getInt("inflationAmount", 0);
         setInflation(prevInflation);
-        activeFuel = MathHelper.clamp(compound.getInt("fuel", 0), 0, maxFuel);
-        fuelItems = new ArrayList<>(compound.get("fuelItems", FUEL_CODEC, getRegistryManager().getOps(NbtOps.INSTANCE)).stream().flatMap(List::stream).toList());
+        activeFuel = MathHelper.clamp(input.getInt("fuel", 0), 0, maxFuel);
+        fuelItems = new ArrayList<>(input.read("fuelItems", FUEL_CODEC).stream().flatMap(List::stream).toList());
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound compound) {
-        super.writeCustomDataToNbt(compound);
-        compound.put("design", BalloonDesign.CODEC, getDesign());
-        compound.put("basket", BasketType.CODEC, getBasketType());
-        compound.putBoolean("burnerActive", isAscending());
-        compound.putInt("boostTicks", getBoostTicks());
-        compound.putInt("inflationAmount", getInflation());
-        compound.putInt("fuel", activeFuel);
-        compound.put("fuelItems", FUEL_CODEC, getRegistryManager().getOps(NbtOps.INSTANCE), fuelItems);
+    public void writeCustomData(WriteView output) {
+        super.writeCustomData(output);
+        output.put("design", BalloonDesign.CODEC, getDesign());
+        output.put("basket", BasketType.CODEC, getBasketType());
+        output.putBoolean("burnerActive", isAscending());
+        output.putInt("boostTicks", getBoostTicks());
+        output.putInt("inflationAmount", getInflation());
+        output.putInt("fuel", activeFuel);
+        output.put("fuelItems", FUEL_CODEC, fuelItems);
     }
 
     @Override
@@ -777,8 +777,8 @@ public class AirBalloonEntity extends FlyingVehicleEntity {
         }
 
         public void setPulling() {
-            if (!getWorld().isClient) {
-                getWorld().sendEntityStatus(AirBalloonEntity.this, (byte)(100 + id));
+            if (!getEntityWorld().isClient()) {
+                getEntityWorld().sendEntityStatus(AirBalloonEntity.this, (byte)(100 + id));
             }
             pulling = true;
         }

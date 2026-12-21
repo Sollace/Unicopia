@@ -17,7 +17,6 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.HayBlock;
 import net.minecraft.block.ShapeContext;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
@@ -181,7 +180,7 @@ public class EdibleBlock extends HayBlock {
                 if (!player.isCreative()) {
                     stack.decrement(1);
                 }
-                if (!world.isClient) {
+                if (!world.isClient()) {
                     state = state.with(segment, true);
                     if (SHAPE_CACHE.apply(state) == VoxelShapes.fullCube()) {
                         state = StateUtil.copyState(state, getBaseBlock().getDefaultState());
@@ -210,7 +209,7 @@ public class EdibleBlock extends HayBlock {
             }
         }
 
-        if (!world.isClient) {
+        if (!world.isClient()) {
             state = state.with(corner, false);
             if (SHAPE_CACHE.apply(state) == VoxelShapes.fullCube()) {
                 world.removeBlock(pos, false);
@@ -220,7 +219,7 @@ public class EdibleBlock extends HayBlock {
         }
 
         if (usingHoe) {
-            stack.damage(1, player, LivingEntity.getSlotForHand(hand));
+            stack.damage(1, player, hand);
             dropStack(world, pos, Registries.ITEM.get(material).getDefaultStack());
             player.playSound(USounds.Vanilla.ITEM_HOE_TILL, 1, 1);
         } else {

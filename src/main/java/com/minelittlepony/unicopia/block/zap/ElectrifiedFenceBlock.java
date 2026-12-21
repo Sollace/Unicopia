@@ -44,8 +44,8 @@ public class ElectrifiedFenceBlock extends FenceBlock implements ElectrifiedBloc
     }
 
     @Override
-    public void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler) {
-        if (entity instanceof LivingEntity l && l.hurtTime == 0 && l.canTakeDamage()) {
+    public void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity, EntityCollisionHandler handler, boolean intersecting) {
+        if (entity instanceof LivingEntity l && l.hurtTime == 0 && l.canTakeDamage() && intersecting) {
             triggerLightning(state, world, pos, l, true);
         }
     }

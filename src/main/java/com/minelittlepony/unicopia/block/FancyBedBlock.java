@@ -27,6 +27,8 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.DyeColor;
 import net.minecraft.util.StringIdentifiable;
 import net.minecraft.util.math.BlockPos;
@@ -99,17 +101,17 @@ public class FancyBedBlock extends BedBlock {
         BlockPos otherHalfPos = pos.offset(getDirectionTowardsOtherPart(part, state.get(FACING)));
         BlockState otherHalfState = world.getBlockState(otherHalfPos);
         if (/*!world.isClient &&*/ player.isCreative() && part == BedPart.FOOT && otherHalfState.isOf(this) && otherHalfState.get(PART) == BedPart.HEAD) {
-            if (!world.isClient) {
+            if (!world.isClient()) {
                 world.setBlockState(otherHalfPos, otherHalfState.getFluidState().getBlockState(), Block.NOTIFY_ALL | Block.SKIP_DROPS);
             }
             spawnBreakParticles(world, player, otherHalfPos, otherHalfState);
-            if (state.isIn(BlockTags.GUARDED_BY_PIGLINS) && !world.isClient) {
+            if (state.isIn(BlockTags.GUARDED_BY_PIGLINS) && !world.isClient()) {
                 PiglinBrain.onGuardedBlockInteracted((ServerWorld)world, player, false);
             }
             world.emitGameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Emitter.of(player, state));
         } else {
             spawnBreakParticles(world, player, pos, state);
-            if (state.isIn(BlockTags.GUARDED_BY_PIGLINS) && !world.isClient) {
+            if (state.isIn(BlockTags.GUARDED_BY_PIGLINS) && !world.isClient()) {
                 PiglinBrain.onGuardedBlockInteracted((ServerWorld)world, player, false);
             }
             world.emitGameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Emitter.of(player, state));
@@ -159,13 +161,13 @@ public class FancyBedBlock extends BedBlock {
         }
 
         @Override
-        public void readNbt(NbtCompound nbt, WrapperLookup lookup) {
-            pattern = nbt.get("pattern", SheetPattern.CODEC).orElse(SheetPattern.NONE);
+        public void readData(ReadView input) {
+            pattern = input.read("pattern", SheetPattern.CODEC).orElse(SheetPattern.NONE);
         }
 
         @Override
-        protected void writeNbt(NbtCompound nbt, WrapperLookup lookup) {
-            nbt.put("pattern", SheetPattern.CODEC, pattern);
+        protected void writeData(WriteView output) {
+            output.put("pattern", SheetPattern.CODEC, pattern);
         }
 
         @Override

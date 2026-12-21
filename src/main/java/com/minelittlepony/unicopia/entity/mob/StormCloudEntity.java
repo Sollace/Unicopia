@@ -30,18 +30,19 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.loot.context.LootContextParameters;
 import net.minecraft.loot.context.LootContextTypes;
 import net.minecraft.loot.context.LootWorldContext;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.predicate.entity.EntityPredicates;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.rule.GameRules;
 import net.minecraft.world.Heightmap.Type;
 import net.minecraft.world.World;
 
@@ -152,25 +153,25 @@ public class StormCloudEntity extends Entity implements MagicImmune {
         }
 
         if (isLogicalSideForUpdatingMovement()) {
-            float groundY = PosHelper.findNearestSurface(getWorld(), getBlockPos()).getY();
+            float groundY = PosHelper.findNearestSurface(getEntityWorld(), getBlockPos()).getY();
             float targetY = isStormy() ? STORMY_TARGET_ALTITUDE : CLEAR_TARGET_ALTITUDE;
             float cloudY = (float)getY() - targetY;
 
             addVelocity(0, 0.0003F * (groundY - cloudY), 0);
 
             if (!cursed && !isStormy()) {
-                Vec3d wind = WeatherConditions.get(getWorld()).getWindDirection();
+                Vec3d wind = WeatherConditions.get(getEntityWorld()).getWindDirection();
                 addVelocity(wind.x * 0.001F, 0, wind.z * 0.001F);
             }
 
             Vec3d velocity = getVelocity();
-            setPosition(getPos().add(velocity.multiply(0.7F)));
+            setPosition(getEntityPos().add(velocity.multiply(0.7F)));
             setVelocity(velocity.multiply(0.9F));
 
             float randomYaw = random.nextFloat() * 360;
             Vec3d randomVelocity = Vec3d.fromPolar(0, randomYaw).multiply(0.002);
 
-            for (var cloud : getWorld().getEntitiesByClass(StormCloudEntity.class, getBoundingBox(), EntityPredicates.VALID_ENTITY)) {
+            for (var cloud : getEntityWorld().getEntitiesByClass(StormCloudEntity.class, getBoundingBox(), EntityPredicates.VALID_ENTITY)) {
                 if (cloud != this) {
                     cloud.addVelocity(randomVelocity);
                 }
@@ -181,9 +182,9 @@ public class StormCloudEntity extends Entity implements MagicImmune {
 
         float size = getSize(1);
 
-        if (getWorld().isClient()) {
+        if (getEntityWorld().isClient()) {
             if (isStormy()) {
-                WeatherConditions.get(getWorld()).addStorm(this);
+                WeatherConditions.get(getEntityWorld()).addStorm(this);
 
                 float sizeInBlocks = getSizeInBlocks();
                 int area = (int)MathHelper.square(sizeInBlocks);
@@ -192,7 +193,7 @@ public class StormCloudEntity extends Entity implements MagicImmune {
                     float x = (float)getParticleX(sizeInBlocks);
                     float z = (float)getParticleZ(sizeInBlocks);
 
-                    getWorld().addParticleClient(UParticles.RAIN_DROPS, x, getY(), z, 0, -0.2F, 0);
+                    getEntityWorld().addParticleClient(UParticles.RAIN_DROPS, x, getY(), z, 0, -0.2F, 0);
                 }
             }
         } else {
@@ -211,7 +212,7 @@ public class StormCloudEntity extends Entity implements MagicImmune {
             if (currentSize == targetSize) {
                 if (isDissipating()) {
                     if (size < 2) {
-                        kill((ServerWorld)getWorld());
+                        kill((ServerWorld)getEntityWorld());
                     } else {
                         if (random.nextInt(4) == 0) {
                             split(2);
@@ -248,12 +249,12 @@ public class StormCloudEntity extends Entity implements MagicImmune {
                             pickRandomPoints(13, pos -> spawnLightningStrike(pos, true, false));
 
                             cursed = false;
-                            SombraEntity sombra = new SombraEntity(UEntities.SOMBRA, getWorld(), getBossBar());
-                            sombra.setPosition(getPos());
-                            sombra.setHomePos(getWorld().getTopPosition(Type.MOTION_BLOCKING_NO_LEAVES, getBlockPos()));
+                            SombraEntity sombra = new SombraEntity(UEntities.SOMBRA, getEntityWorld(), getBossBar());
+                            sombra.setPosition(getEntityPos());
+                            sombra.setHomePos(getEntityWorld().getTopPosition(Type.MOTION_BLOCKING_NO_LEAVES, getBlockPos()));
                             sombra.setScaleFactor(8);
                             sombra.stormCloud.set(this);
-                            getWorld().spawnEntity(sombra);
+                            getEntityWorld().spawnEntity(sombra);
 
                             playSound(USounds.ENTITY_SOMBRA_LAUGH, 10, 1);
                         } else {
@@ -275,20 +276,20 @@ public class StormCloudEntity extends Entity implements MagicImmune {
 
     private void pickRandomPoints(int count, Consumer<BlockPos> action) {
         BlockPos.iterateRandomly(random, 3, getBlockPos(), getSizeInBlocks()).forEach(pos -> {
-            action.accept(PosHelper.findNearestSurface(getWorld(), pos));
+            action.accept(PosHelper.findNearestSurface(getEntityWorld(), pos));
         });
     }
 
     private void spawnLightningStrike(BlockPos pos, boolean cosmetic, boolean infect) {
         if (infect) {
-            if (!CrystalShardsEntity.infestBlock((ServerWorld)getWorld(), pos)) {
+            if (!CrystalShardsEntity.infestBlock((ServerWorld)getEntityWorld(), pos)) {
                 return;
             }
         }
-        LightningEntity lightning = EntityType.LIGHTNING_BOLT.create(getWorld(), SpawnReason.EVENT);
+        LightningEntity lightning = EntityType.LIGHTNING_BOLT.create(getEntityWorld(), SpawnReason.EVENT);
         lightning.refreshPositionAfterTeleport(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
         lightning.setCosmetic(cosmetic);
-        getWorld().spawnEntity(lightning);
+        getEntityWorld().spawnEntity(lightning);
 
     }
 
@@ -297,11 +298,11 @@ public class StormCloudEntity extends Entity implements MagicImmune {
         if (!cursed) {
             if (random.nextInt(35) == 0 || (source.isOf(DamageTypes.PLAYER_ATTACK) && EquineContext.of(source.getAttacker()).collidesWithClouds())) {
                 if (getSize(1) < 2) {
-                    if (!world.getGameRules().getBoolean(GameRules.DO_MOB_LOOT)) {
+                    if (!world.getGameRules().getValue(GameRules.DO_MOB_LOOT)) {
                         getType().getLootTableKey().ifPresent(table -> {
                             LootWorldContext.Builder builder = new LootWorldContext.Builder(world)
                                     .add(LootContextParameters.THIS_ENTITY, this)
-                                    .add(LootContextParameters.ORIGIN, this.getPos())
+                                    .add(LootContextParameters.ORIGIN, this.getEntityPos())
                                     .add(LootContextParameters.DAMAGE_SOURCE, source)
                                     .addOptional(LootContextParameters.ATTACKING_ENTITY, source.getAttacker())
                                     .addOptional(LootContextParameters.DIRECT_ATTACKING_ENTITY, source.getSource());
@@ -313,7 +314,7 @@ public class StormCloudEntity extends Entity implements MagicImmune {
                         });
                     }
                     kill(world);
-                    getWorld().sendEntityStatus(this, EntityStatuses.ADD_DEATH_PARTICLES);
+                    getEntityWorld().sendEntityStatus(this, EntityStatuses.ADD_DEATH_PARTICLES);
                 } else {
                     split(2 + random.nextInt(4));
                 }
@@ -336,7 +337,7 @@ public class StormCloudEntity extends Entity implements MagicImmune {
     }
 
     public void split(int splitCount) {
-        Vec3d center = getPos();
+        Vec3d center = getEntityPos();
 
         float totalAngle = (360F / splitCount) + ((float)random.nextGaussian() * 360F);
         float size = getSize(1) / splitCount;
@@ -348,14 +349,14 @@ public class StormCloudEntity extends Entity implements MagicImmune {
         discard();
 
         for (int i = 0; i < splitCount; i++) {
-            StormCloudEntity lump = (StormCloudEntity)getType().create(getWorld(), SpawnReason.BREEDING);
+            StormCloudEntity lump = (StormCloudEntity)getType().create(getEntityWorld(), SpawnReason.BREEDING);
             lump.setSize(size);
             lump.setStormTicks(stormTicks);
             lump.setPosition(center);
             lump.setDissipating(isDissipating());
             lump.setVelocity(Vec3d.fromPolar(0, totalAngle * i).normalize().multiply(1.8F));
 
-            getWorld().spawnEntity(lump);
+            getEntityWorld().spawnEntity(lump);
         }
 
     }
@@ -368,7 +369,7 @@ public class StormCloudEntity extends Entity implements MagicImmune {
                     double d = random.nextGaussian() * 0.02;
                     double e = random.nextGaussian() * 0.02;
                     double f = random.nextGaussian() * 0.02;
-                    getWorld().addParticleClient(ParticleTypes.POOF, getParticleX(1), getRandomBodyY(), getParticleZ(1), d, e, f);
+                    getEntityWorld().addParticleClient(ParticleTypes.POOF, getParticleX(1), getRandomBodyY(), getParticleZ(1), d, e, f);
                 }
                 break;
             default:
@@ -397,25 +398,25 @@ public class StormCloudEntity extends Entity implements MagicImmune {
     }
 
     @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        nbt.putInt("stormTicks", getStormTicks());
-        nbt.putInt("clearTicks", getClearTicks());
-        nbt.putBoolean("dissipating", isDissipating());
-        nbt.putFloat("size", getTargetSize());
-        nbt.putBoolean("cursed", cursed);
-        nbt.putInt("phase", phase);
-        nbt.putInt("nextPhase", nextPhase);
+    public void writeCustomData(WriteView outpu) {
+        outpu.putInt("stormTicks", getStormTicks());
+        outpu.putInt("clearTicks", getClearTicks());
+        outpu.putBoolean("dissipating", isDissipating());
+        outpu.putFloat("size", getTargetSize());
+        outpu.putBoolean("cursed", cursed);
+        outpu.putInt("phase", phase);
+        outpu.putInt("nextPhase", nextPhase);
     }
 
     @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        setStormTicks(nbt.getInt("stormTicks", 0));
-        setClearTicks(nbt.getInt("clearTicks", 0));
-        setDissipating(nbt.getBoolean("dissipating", false));
-        setSize(nbt.getFloat("size", getTargetSize()));
-        cursed = nbt.getBoolean("cursed", false);
-        phase = nbt.getInt("phase", 0);
-        nextPhase = nbt.getInt("nextPhase", 0);
+    public void readCustomData(ReadView input) {
+        setStormTicks(input.getInt("stormTicks", 0));
+        setClearTicks(input.getInt("clearTicks", 0));
+        setDissipating(input.getBoolean("dissipating", false));
+        setSize(input.getFloat("size", getTargetSize()));
+        cursed = input.getBoolean("cursed", false);
+        phase = input.getInt("phase", 0);
+        nextPhase = input.getInt("nextPhase", 0);
     }
 
     @Override

@@ -9,7 +9,7 @@ public class BeeBehaviour extends EntityBehaviour<BeeEntity> {
     @Override
     public BeeEntity onCreate(BeeEntity entity, EntityAppearance context, boolean replaceOld) {
         super.onCreate(entity, context, replaceOld);
-        if (replaceOld && entity.getWorld().isClient) {
+        if (replaceOld && entity.getEntityWorld().isClient()) {
             InteractionManager.getInstance().playLoopingSound(entity, InteractionManager.SOUND_BEE, entity.getId());
         }
         return entity;
@@ -18,9 +18,9 @@ public class BeeBehaviour extends EntityBehaviour<BeeEntity> {
     @Override
     public void update(Living<?> source, BeeEntity entity, Disguise spell) {
         if (source.asEntity().isSneaking()) {
-            entity.setAngerTime(10);
+            entity.setAngerDuration(10);
         } else {
-            entity.setAngerTime(0);
+            entity.setAngerDuration(0);
         }
     }
 }

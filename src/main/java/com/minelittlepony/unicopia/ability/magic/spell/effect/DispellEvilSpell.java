@@ -50,7 +50,7 @@ public class DispellEvilSpell extends AbstractSpell implements ProjectileDelegat
                 l.takeKnockback(1, d, e);
             }
 
-            source.addParticle(LightningBoltParticleEffect.DEFAULT, entity.getPos(), Vec3d.ZERO);
+            source.addParticle(LightningBoltParticleEffect.DEFAULT, entity.getEntityPos(), Vec3d.ZERO);
         });
         source.subtractEnergyCost(100);
 

@@ -168,6 +168,7 @@ public class StructureInteractionTlaRecipe implements TlaRecipe {
         if (schematic.volume() == 0) {
             return;
         }
+
         context.draw(immediate -> {
             MatrixStack matrices = context.getMatrices();
             MinecraftClient client = MinecraftClient.getInstance();

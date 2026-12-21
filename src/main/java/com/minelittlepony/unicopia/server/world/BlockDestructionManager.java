@@ -8,12 +8,12 @@ import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.network.Channel;
 import com.minelittlepony.unicopia.network.MsgBlockDestruction;
 import com.minelittlepony.unicopia.util.Tickable;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.block.BlockState;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
@@ -27,7 +27,10 @@ public class BlockDestructionManager implements Tickable {
     public static final int UNSET_DAMAGE = -1;
     public static final int MAX_DAMAGE = 10;
 
-    private static final PersistentStateKey<WorldOverlay<Destruction>> KEY = WorldOverlay.createAccessor(ID, w -> new WorldOverlay<>(w, Destruction::new, BlockDestructionManager::sendUpdates));
+    private static final PersistentStateKey<WorldOverlay<Destruction>> KEY = WorldOverlay.createAccessor(ID,
+            Destruction.CODEC,
+            WorldOverlay.createFactory(Destruction::new, BlockDestructionManager::sendUpdates)
+    );
 
     private final WorldOverlay<Destruction> chunks;
 
@@ -69,8 +72,8 @@ public class BlockDestructionManager implements Tickable {
     }
 
     @Override
-    public void tick() {
-        chunks.tick();
+    public void tick(World world) {
+        chunks.tick(world);
     }
 
     private static void sendUpdates(Long2ObjectMap<Destruction> destructions, List<ServerPlayerEntity> players) {
@@ -92,9 +95,20 @@ public class BlockDestructionManager implements Tickable {
     }
 
     private static class Destruction implements WorldOverlay.State {
+        public static final Codec<Destruction> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.FLOAT.fieldOf("destruction").forGetter(o -> o.amount),
+                Codec.INT.fieldOf("age").forGetter(o -> o.age)
+        ).apply(i, Destruction::new));
+
         float amount = UNSET_DAMAGE;
         int age = DESTRUCTION_COOLDOWN;
         boolean dirty;
+
+        public Destruction() {}
+        public Destruction(float amount, int age) {
+            this.amount = amount;
+            this.age = age;
+        }
 
         @Override
         public boolean tick() {
@@ -112,19 +126,6 @@ public class BlockDestructionManager implements Tickable {
             this.age = DESTRUCTION_COOLDOWN;
             this.amount = amount >= 0 && amount < MAX_DAMAGE ? amount : UNSET_DAMAGE;
             this.dirty = true;
-        }
-
-        @Override
-        public void toNBT(NbtCompound compound, WrapperLookup lookup) {
-            compound.putFloat("destruction", amount);
-            compound.putInt("age", age);
-        }
-
-        @Override
-        public void fromNBT(NbtCompound compound, WrapperLookup lookup) {
-            amount = compound.getFloat("destruction", UNSET_DAMAGE);
-            age = compound.getInt("age", 0);
-            dirty = true;
         }
     }
 

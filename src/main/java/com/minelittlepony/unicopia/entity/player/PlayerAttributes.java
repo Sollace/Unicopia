@@ -17,6 +17,7 @@ import net.minecraft.entity.attribute.EntityAttributeModifier.Operation;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.util.Identifier;
+import net.minecraft.world.World;
 
 public class PlayerAttributes implements Tickable {
     private final static List<ToggleableAttribute> ATTRIBUTES = List.of(
@@ -95,7 +96,7 @@ public class PlayerAttributes implements Tickable {
     }
 
     @Override
-    public void tick() {
+    public void tick(World world) {
         ATTRIBUTES.forEach(attribute -> attribute.update(pony));
         EffectUtils.applyStatusEffect(pony.asEntity(), UEffects.FORTIFICATION, pony.getCompositeRace().canUseEarth() && pony.asEntity().isSneaking());
     }

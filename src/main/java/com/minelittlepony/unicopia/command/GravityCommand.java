@@ -14,12 +14,12 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.text.Text;
-import net.minecraft.world.GameRules;
+import net.minecraft.world.rule.GameRules;
 
 class GravityCommand {
 
     static LiteralArgumentBuilder<ServerCommandSource> create() {
-        return CommandManager.literal("gravity").requires(s -> s.hasPermissionLevel(2))
+        return CommandManager.literal("gravity").requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
             .then(CommandManager.literal("get")
                             .executes(context -> get(context.getSource(), context.getSource().getPlayer(), true))
                    .then(CommandManager.argument("target", EntityArgumentType.entity())
@@ -52,7 +52,7 @@ class GravityCommand {
                 if (source.getEntity() == player) {
                     source.sendFeedback(() -> Text.translatable("commands.gravity.set.self", gravity), true);
                 } else {
-                    if (source.getWorld().getGameRules().getBoolean(GameRules.SEND_COMMAND_FEEDBACK)) {
+                    if (source.getWorld().getGameRules().getValue(GameRules.SEND_COMMAND_FEEDBACK)) {
                         player.sendMessage(Text.translatable("commands.gravity.set", gravity), false);
                     }
 

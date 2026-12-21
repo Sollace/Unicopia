@@ -20,14 +20,14 @@ public interface TargettingUtil {
     @SuppressWarnings("unchecked")
     static <T extends LivingEntity> Stream<T> getTargets(Class<T> type, TargetPredicate predicate, LivingEntity subject, Box searchArea) {
         if (type == PlayerEntity.class || type == ServerPlayerEntity.class) {
-            return (Stream<T>)((ServerWorld)subject.getWorld()).getPlayers(predicate, subject, searchArea).stream();
+            return (Stream<T>)((ServerWorld)subject.getEntityWorld()).getPlayers(predicate, subject, searchArea).stream();
         }
-        return ((ServerWorld)subject.getWorld()).getTargets(type, predicate, subject, searchArea).stream();
+        return ((ServerWorld)subject.getEntityWorld()).getTargets(type, predicate, subject, searchArea).stream();
     }
 
     static <T extends Entity> Comparator<T> nearestTo(LivingEntity subject) {
         Vec3d fromPos = subject.getEyePos();
-        return Comparator.comparing(e -> fromPos.distanceTo(e.getPos()));
+        return Comparator.comparing(e -> fromPos.distanceTo(e.getEntityPos()));
     }
 
     static Vec3d getProjectedPos(LivingEntity entity) {

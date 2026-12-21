@@ -46,7 +46,6 @@ import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.entity.data.DataTracker.Builder;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
@@ -58,6 +57,8 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Colors;
@@ -110,11 +111,11 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
     }
 
     public LevitatingItemEntity(int slot, PlayerEntity player, ItemStack stack) {
-        this(UEntities.LEVITATING_ITEM, player.getWorld());
+        this(UEntities.LEVITATING_ITEM, player.getEntityWorld());
         setMaster(player);
         setStack(stack);
-        setPosition(player.getPos());
-        setPolarPositionOffset(new Vec3d(-0.5F, 0, 1.5).add(VecHelper.gaussian(getWorld().random).multiply(0.1)));
+        setPosition(player.getEntityPos());
+        setPolarPositionOffset(new Vec3d(-0.5F, 0, 1.5).add(VecHelper.gaussian(getEntityWorld().random).multiply(0.1)));
         setSlot(slot);
     }
 
@@ -150,7 +151,7 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
     }
 
     public void setForcedHoldingPosition(boolean holding) {
-        setHoldingPosition(holding ? getPos() : null);
+        setHoldingPosition(holding ? getEntityPos() : null);
         dataTracker.set(HOLDING_POSITION, holding ? 3 : 2);
     }
 
@@ -215,7 +216,7 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
     public void handleAction(Action action, PlayerEntity player, Optional<Vec3d> direction) {
         switch (action) {
             case GRAB:
-                if (!getWorld().isClient) {
+                if (!getEntityWorld().isClient()) {
                     player.giveItemStack(getStack());
                 }
                 remove(RemovalReason.DISCARDED);
@@ -246,14 +247,14 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
                 getMiningPos().ifPresent(this::stopMining);
                 break;
             case TETHER:
-                setHoldingPosition(getPos());
+                setHoldingPosition(getEntityPos());
                 setForcedHoldingPosition(true);
                 break;
         }
     }
 
     public void setMaster(PlayerEntity player) {
-        dataTracker.set(OWNER_ID, Optional.of(new LazyEntityReference<LivingEntity>(player.getUuid())));
+        dataTracker.set(OWNER_ID, Optional.of(LazyEntityReference.<LivingEntity>of(player)));
         master = player;
     }
 
@@ -267,10 +268,10 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
         }
 
         if (master == null || master.getUuid() != masterId.get()) {
-            if (getWorld() instanceof ServerWorld sw) {
+            if (getEntityWorld() instanceof ServerWorld sw) {
                 master = masterId.map(sw.getServer().getPlayerManager()::getPlayer).orElse(null);
             } else {
-                master = masterId.map(getWorld()::getPlayerByUuid).orElse(null);
+                master = masterId.map(getEntityWorld()::getPlayerByUuid).orElse(null);
             }
         }
 
@@ -302,7 +303,7 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
 
     public double getAttackDamage(PlayerEntity player) {
         AttributeModifiersComponent.Builder damageModifiersComponent = AttributeModifiersComponent.builder();
-        getStack().applyAttributeModifier(AttributeModifierSlot.MAINHAND, (attribute, modifier) -> {
+        getStack().applyAttributeModifiers(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
             if (attribute == EntityAttributes.ATTACK_DAMAGE) {
                 damageModifiersComponent.add(attribute, modifier, AttributeModifierSlot.MAINHAND);
             }
@@ -313,14 +314,15 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
         if (damageModifiers.modifiers().isEmpty()) {
             return 0;
         }
-        return damageModifiers.applyOperations(player.getAttributeValue(EntityAttributes.ATTACK_DAMAGE), EquipmentSlot.MAINHAND);
+        double baseValue = player.getAttributes().hasAttribute(EntityAttributes.ATTACK_DAMAGE) ? player.getAttributeBaseValue(EntityAttributes.ATTACK_DAMAGE) : 0.0;
+        return damageModifiers.applyOperations(EntityAttributes.ATTACK_DAMAGE, baseValue, EquipmentSlot.MAINHAND);
     }
 
     public boolean startMining(PlayerEntity miner, LevitatedItemsInventory.BlockBreakingRecord blockBreakingRecord, Direction direction) {
         if (getMiningPos().isPresent()) {
             return false;
         }
-        if (!getStack().getItem().canMine(getStack(), blockBreakingRecord.state, getWorld(), blockBreakingRecord.pos, miner)) {
+        if (!getStack().getItem().canMine(getStack(), blockBreakingRecord.state, getEntityWorld(), blockBreakingRecord.pos, miner)) {
             return false;
         }
         if (!blockBreakingRecord.state.isToolRequired() || getStack().isSuitableFor(blockBreakingRecord.state)) {
@@ -329,7 +331,7 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
             dataTracker.set(MINING_FACE, direction);
             this.blockBreakingRecord = blockBreakingRecord;
             blockBreakingRecord.claimants.add(this);
-            setHoldingPosition(getPos());
+            setHoldingPosition(getEntityPos());
             return true;
         }
         return false;
@@ -344,7 +346,7 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
             }
             blockBreakingRecord = null;
             setHoldingPosition(null);
-            if (getWorld() instanceof ServerWorld sw) {
+            if (getEntityWorld() instanceof ServerWorld sw) {
                 sw.setBlockBreakingInfo(getId(), pos, -1);
             }
         }
@@ -371,9 +373,9 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
             discard();
         }
 
-        if (master.getWorld() instanceof ServerWorld sw) {
-            if (master.getWorld() != getWorld()) {
-                Vec3d newPos = master.getPos().add(polarPositionOffset);
+        if (master.getEntityWorld() instanceof ServerWorld sw) {
+            if (master.getEntityWorld() != getEntityWorld()) {
+                Vec3d newPos = master.getEntityPos().add(polarPositionOffset);
                 teleport(sw, newPos.x, newPos.y, newPos.z, PositionFlag.VALUES, 0, 0, false);
             }
         }
@@ -381,11 +383,11 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
         super.tick();
         updatePosition(master);
 
-        if (getWorld() instanceof ServerWorld sw && getMiningPos().isPresent() && blockBreakingRecord != null) {
+        if (getEntityWorld() instanceof ServerWorld sw && getMiningPos().isPresent() && blockBreakingRecord != null) {
             tickMining(master, sw, blockBreakingRecord);
         }
 
-        if (getWorld().isClient) {
+        if (getEntityWorld().isClient()) {
             if (getRandom().nextInt(10) == 0) {
                 ParticleUtils.spawnParticles(new MagicParticleEffect(Colors.WHITE), this, 1 + getRandom().nextInt(2));
             }
@@ -393,7 +395,7 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
     }
 
     private void tickMining(PlayerEntity master, ServerWorld sw, LevitatedItemsInventory.BlockBreakingRecord blockBreakingRecord) {
-        BlockState state = getWorld().getBlockState(blockBreakingRecord.pos);
+        BlockState state = getEntityWorld().getBlockState(blockBreakingRecord.pos);
         lookAt(EntityAnchor.EYES, blockBreakingRecord.pos.toCenterPos());
 
         if (state.isAir() || !state.equals(blockBreakingRecord.state) || !master.canModifyAt(sw, blockBreakingRecord.pos) || squaredDistanceTo(blockBreakingRecord.pos.toCenterPos()) > 100) {
@@ -440,7 +442,7 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
                 ownderBodyYawSet = true;
             }
 
-            Vec3d targetPosition = isBeingLookedAt ? getPos().add(0, MathHelper.sin(age / 15F) * 0.02F, 0) : (holdPosition == null ? master.getEyePos().add(getRotationVector(
+            Vec3d targetPosition = isBeingLookedAt ? getEntityPos().add(0, MathHelper.sin(age / 15F) * 0.02F, 0) : (holdPosition == null ? master.getEyePos().add(getRotationVector(
                     (float)polarPositionOffset.x * MathHelper.DEGREES_PER_RADIAN,
                     ownerBodyYaw + (float)polarPositionOffset.z * MathHelper.DEGREES_PER_RADIAN
             )).add(manualPositionOffset) : holdPosition).add(0, MathHelper.sin(age / 15F) * 0.2F + 0.2F, 0);
@@ -457,7 +459,7 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
                 }
             }
 
-            move(MovementType.SELF, targetPosition.subtract(getPos()).multiply(0.3));
+            move(MovementType.SELF, targetPosition.subtract(getEntityPos()).multiply(0.3));
             updateTrackedPosition(getX(), getY(), getZ());
         }
 
@@ -470,10 +472,10 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
             if (hasPassengers()) {
                 Entity passenger = getPassengerList().get(0);
                 Box box = passenger.getBoundingBox();
-                Vec3d adjustedMovement = Entity.adjustMovementForCollisions(passenger, movement, box, getWorld(), getWorld().getEntityCollisions(passenger, box.stretch(movement)));
+                Vec3d adjustedMovement = Entity.adjustMovementForCollisions(passenger, movement, box, getEntityWorld(), getEntityWorld().getEntityCollisions(passenger, box.stretch(movement)));
                 if (!adjustedMovement.equals(movement)) {
                     Vec3d downMove = movement.add(0, master.getY() - getY() - 1, 0);
-                    adjustedMovement = Entity.adjustMovementForCollisions(passenger, downMove, box, getWorld(), getWorld().getEntityCollisions(passenger, box.stretch(downMove)));
+                    adjustedMovement = Entity.adjustMovementForCollisions(passenger, downMove, box, getEntityWorld(), getEntityWorld().getEntityCollisions(passenger, box.stretch(downMove)));
                 }
 
                 movement = adjustedMovement;
@@ -515,7 +517,7 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
             return true;
         }
         playSound(USounds.ENTITY_PLAYER_KICK, 0.6F, (float)random.nextTriangular(0.6, 0.3));
-        getWorld().syncWorldEvent(WorldEvents.BLOCK_WAXED, getBlockPos(), Block.getRawIdFromState(Blocks.SLIME_BLOCK.getDefaultState()));
+        getEntityWorld().syncWorldEvent(WorldEvents.BLOCK_WAXED, getBlockPos(), Block.getRawIdFromState(Blocks.SLIME_BLOCK.getDefaultState()));
         emitGameEvent(GameEvent.ENTITY_ACTION, passenger);
         if (getEntityWorld() instanceof ServerWorld sw) {
             master.asEntity().damage(sw, passenger instanceof PlayerEntity player ? getDamageSources().playerAttack(player) : getDamageSources().mobAttack(living), 0.5F);
@@ -534,7 +536,7 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
             validActions = null;
         }
 
-        if (getWorld().isClient) {
+        if (getEntityWorld().isClient()) {
             if (OWNER_ID.equals(data) || SLOT.equals(data)) {
                 if (master != null) {
                     Pony.of(master).getLevitatingItems().onEntityDespawned(this);
@@ -566,33 +568,33 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
     }
 
     public void dropAsItemEntity() {
-        if (getWorld() instanceof ServerWorld sw) {
-            Vec3d dropPos = getPos();
+        if (getEntityWorld() instanceof ServerWorld sw) {
+            Vec3d dropPos = getEntityPos();
             sw.spawnEntity(new ItemEntity(sw, dropPos.x, dropPos.y, dropPos.z, getStack()));
         }
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
-        ItemStack.fromNbt(getWorld().getRegistryManager(), nbt.getCompoundOrEmpty("stack")).ifPresent(this::setStack);
-        dataTracker.set(OWNER_ID, nbt.get("owner", Uuids.CODEC).map(LazyEntityReference::new));
-        setPolarPositionOffset(nbt.get("polarPositionOffset", CodecUtils.POSITION_VECTOR).orElse(Vec3d.ZERO));
-        setManualPositionOffset(nbt.get("manualPositionOffset", CodecUtils.POSITION_VECTOR).orElse(Vec3d.ZERO));
-        setHoldingPosition(nbt.get("holdPosition", CodecUtils.POSITION_VECTOR).orElse(Vec3d.ZERO));
+    protected void readCustomData(ReadView input) {
+        input.read("stack", ItemStack.CODEC).ifPresent(this::setStack);
+        dataTracker.set(OWNER_ID, input.read("owner", Uuids.CODEC).map(LazyEntityReference::ofUUID));
+        setPolarPositionOffset(input.read("polarPositionOffset", CodecUtils.POSITION_VECTOR).orElse(Vec3d.ZERO));
+        setManualPositionOffset(input.read("manualPositionOffset", CodecUtils.POSITION_VECTOR).orElse(Vec3d.ZERO));
+        setHoldingPosition(input.read("holdPosition", CodecUtils.POSITION_VECTOR).orElse(Vec3d.ZERO));
 
-        setForcedHoldingPosition(holdPosition != null && nbt.getBoolean("movementRestricted", false));
+        setForcedHoldingPosition(holdPosition != null && input.getBoolean("movementRestricted", false));
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
+    protected void writeCustomData(WriteView output) {
         if (!getStack().isEmpty()) {
-            nbt.put("stack", getStack().toNbt(getEntityWorld().getRegistryManager()));
+            output.put("stack", ItemStack.CODEC, getStack());
         }
-        nbt.putNullable("owner", Uuids.CODEC, getMasterId().orElse(null));
-        nbt.put("polarPositionOffset", CodecUtils.POSITION_VECTOR, polarPositionOffset);
-        nbt.put("manualPositionOffset", CodecUtils.POSITION_VECTOR, manualPositionOffset);
-        nbt.putNullable("holdPosition", CodecUtils.POSITION_VECTOR, holdPosition);
-        nbt.putBoolean("movementRestricted", !canChangePositionHoldingFreely());
+        output.putNullable("owner", Uuids.CODEC, getMasterId().orElse(null));
+        output.put("polarPositionOffset", CodecUtils.POSITION_VECTOR, polarPositionOffset);
+        output.put("manualPositionOffset", CodecUtils.POSITION_VECTOR, manualPositionOffset);
+        output.putNullable("holdPosition", CodecUtils.POSITION_VECTOR, holdPosition);
+        output.putBoolean("movementRestricted", !canChangePositionHoldingFreely());
     }
 
     @Override
@@ -662,7 +664,7 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
     @Override
     public void onSpawnPacket(EntitySpawnS2CPacket packet) {
         super.onSpawnPacket(packet);
-        if (getWorld().getEntityById(packet.getEntityData()) instanceof PlayerEntity m) {
+        if (getEntityWorld().getEntityById(packet.getEntityData()) instanceof PlayerEntity m) {
             master = m;
         }
     }

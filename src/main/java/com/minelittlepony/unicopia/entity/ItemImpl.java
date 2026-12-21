@@ -15,10 +15,10 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
+import net.minecraft.world.World;
 
 public class ItemImpl extends BaseEquine<ItemEntity> implements Physics.Source {
     private final ItemPhysics physics;
@@ -34,12 +34,12 @@ public class ItemImpl extends BaseEquine<ItemEntity> implements Physics.Source {
     @Override
     public boolean beforeUpdate() {
 
-        if (!entity.getWorld().isClient) {
+        if (!entity.getEntityWorld().isClient()) {
             if (EnchantmentUtil.getWantItNeedItLevel(entity) > 0) {
-                var random = entity.getWorld().random;
+                var random = entity.getEntityWorld().random;
 
                 if (random.nextInt(15) == 0) {
-                    ParticleUtils.spawnParticles(new FollowingParticleEffect(UParticles.HEALTH_DRAIN, entity.getPos().add(
+                    ParticleUtils.spawnParticles(new FollowingParticleEffect(UParticles.HEALTH_DRAIN, entity.getEntityPos().add(
                             VecHelper.sphere(random).get().add(0, 1, 0)
                     ), 0.2F), entity, 1);
                 }
@@ -53,24 +53,24 @@ public class ItemImpl extends BaseEquine<ItemEntity> implements Physics.Source {
         if (!stack.isEmpty()) {
 
             if (duck.isClingy(stack)) {
-                Random rng = entity.getWorld().random;
+                Random rng = entity.getEntityWorld().random;
 
-                entity.getWorld().addParticleClient(duck.getParticleEffect(i),
+                entity.getEntityWorld().addParticleClient(duck.getParticleEffect(i),
                         entity.getX() + rng.nextFloat() - 0.5,
                         entity.getY() + rng.nextFloat() - 0.5,
                         entity.getZ() + rng.nextFloat() - 0.5,
                         0, 0, 0
                 );
 
-                Vec3d position = entity.getPos();
-                VecHelper.findInRange(entity, entity.getWorld(), entity.getPos(), duck.getFollowDistance(i), e -> e instanceof PlayerEntity)
+                Vec3d position = entity.getEntityPos();
+                VecHelper.findInRange(entity, entity.getEntityWorld(), entity.getEntityPos(), duck.getFollowDistance(i), e -> e instanceof PlayerEntity)
                     .stream()
-                    .sorted((a, b) -> (int)(a.getPos().distanceTo(position) - b.getPos().distanceTo(position)))
+                    .sorted((a, b) -> (int)(a.getEntityPos().distanceTo(position) - b.getEntityPos().distanceTo(position)))
                     .findFirst()
                     .ifPresent(player -> {
-                        double distance = player.getPos().distanceTo(entity.getPos());
+                        double distance = player.getEntityPos().distanceTo(entity.getEntityPos());
 
-                        entity.move(MovementType.SELF,  player.getPos().subtract(entity.getPos()).multiply(distance < 0.3 ? 1 : duck.getFollowSpeed(i)));
+                        entity.move(MovementType.SELF,  player.getEntityPos().subtract(entity.getEntityPos()).multiply(distance < 0.3 ? 1 : duck.getFollowSpeed(i)));
                         if (entity.horizontalCollision) {
                             entity.move(MovementType.SELF, new Vec3d(0, entity.verticalCollision ? -0.3 : 0.3, 0));
                         }
@@ -105,9 +105,9 @@ public class ItemImpl extends BaseEquine<ItemEntity> implements Physics.Source {
     }
 
     @Override
-    public void tick() {
-        physics.tick();
-        super.tick();
+    public void tick(World world) {
+        physics.tick(world);
+        super.tick(world);
     }
 
     @Override
@@ -151,7 +151,7 @@ public class ItemImpl extends BaseEquine<ItemEntity> implements Physics.Source {
 
         default ParticleEffect getParticleEffect(IItemEntity entity) {
             // TODO: was AMBIENT_ENTITY_EFFECT
-            return ParticleTypes.EFFECT;
+            return ParticleUtils.DEFAULT_EFFECT;
         }
 
         default float getFollowDistance(IItemEntity entity) {
