@@ -110,6 +110,8 @@
     "client.MixinModelPart",
     "client.MixinMouse",
     "client.MixinPlayerEntityRenderer",
+    "client.MixinPostEffectPass",
+    "client.MixinPostEffectProcessor",
     "client.MixinTooltipComponent",
     "client.MixinTranslationStorage",
     "client.MixinWeatherRendering",

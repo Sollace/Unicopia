@@ -1,7 +1,13 @@
 package com.minelittlepony.unicopia.client.render.shader;
 
+import org.lwjgl.system.MemoryStack;
+
 import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.entity.player.Pony;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.*;
 import net.minecraft.client.render.DefaultFramebufferSet;
@@ -33,9 +39,32 @@ public class ViewportShader {
                     return;
                 }
 
-                processor.render(client.getFramebuffer(), pool, pass -> {
-                    pass.setUniform("Saturation", 1 - corruption + 0.05F);
-                });
+                float saturation = 1 - corruption + 0.05F;
+
+                ((RenderPassHolder)processor).getPasses().forEach(pass -> writeUniform(pass, "Saturation", saturation));
+
+                processor.render(client.getFramebuffer(), pool);
+            }
+        }
+    }
+
+    private void writeUniform(RenderPassHolder.Pass pass, String uniformName, float value) {
+        var buffer = pass.getUniforms().get(uniformName);
+        if (buffer != null) {
+            long bufferSize = buffer.size();
+            if ((buffer.usage() & GpuBuffer.USAGE_COPY_DST) == 0) {
+                buffer.close();
+
+                // recreate buffer to allow writing to it
+                buffer = RenderSystem.getDevice().createBuffer(() -> pass.getId() + " / " + uniformName, GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, bufferSize);
+                pass.getUniforms().put(uniformName, buffer);
+            }
+
+            // write to the butter
+            try (MemoryStack memoryStack = MemoryStack.stackPush()) {
+                Std140Builder builder = Std140Builder.onStack(memoryStack, (int)bufferSize);
+                builder.putFloat(value);
+                RenderSystem.getDevice().createCommandEncoder().writeToBuffer(buffer.slice(), builder.get());
             }
         }
     }
