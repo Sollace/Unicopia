@@ -38,6 +38,7 @@ import net.minecraft.loot.LootTable;
 import net.minecraft.loot.LootTables;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.predicate.entity.EntityPredicates;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.screen.GenericContainerScreenHandler;
 import net.minecraft.screen.NamedScreenHandlerFactory;
@@ -108,7 +109,9 @@ public class MimicEntity extends PathAwareEntity {
     }
 
     public static boolean shouldConvert(World world, BlockPos pos, PlayerEntity player, RegistryKey<LootTable> lootTable) {
-        if (!shouldGenerateMimic(lootTable)
+        if (player == null
+                || !EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR.test(player)
+                || !shouldGenerateMimic(lootTable)
                 || !world.getBlockState(pos).isIn(UTags.Blocks.MIMIC_CHESTS)
                 || !(world.getBlockEntity(pos) instanceof ChestBlockEntity be)
                 || be.getCachedState().getOrEmpty(ChestBlock.CHEST_TYPE).orElse(ChestType.SINGLE) != ChestType.SINGLE) {
@@ -247,7 +250,27 @@ public class MimicEntity extends PathAwareEntity {
     }
 
     @Override
+    public boolean canTarget(@Nullable LivingEntity target) {
+        return target != null
+                && EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR.test(target)
+                && super.canTarget(target);
+    }
+
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        if (target == null || canTarget(target)) {
+            super.setTarget(target);
+        } else if (target == getTarget()) {
+            super.setTarget(null);
+        }
+    }
+
+    @Override
     public void tick() {
+        if (!getWorld().isClient && getTarget() != null && !canTarget(getTarget())) {
+            setTarget(null);
+        }
+
         super.tick();
 
         if (!getWorld().isClient) {
@@ -335,7 +358,7 @@ public class MimicEntity extends PathAwareEntity {
     @Override
     protected void playHurtSound(DamageSource source) {
         playChompAnimation();
-        if (source.getAttacker()  instanceof LivingEntity l) {
+        if (source.getAttacker() instanceof LivingEntity l && canTarget(l)) {
             setTarget(l);
         }
     }
@@ -455,14 +478,17 @@ public class MimicEntity extends PathAwareEntity {
 
         @Override
         public void onOpen(PlayerEntity player) {
-            observingPlayers.add(player);
-            setMouthOpen(true);
+            if (!player.isSpectator()) {
+                observingPlayers.add(player);
+                setMouthOpen(true);
+            }
         }
 
         @Override
         public void onClose(PlayerEntity player) {
-            observingPlayers.remove(player);
-            setMouthOpen(!observingPlayers.isEmpty());
+            if (observingPlayers.remove(player)) {
+                setMouthOpen(!observingPlayers.isEmpty());
+            }
         }
 
         @Override
@@ -507,9 +533,13 @@ public class MimicEntity extends PathAwareEntity {
         public void setStack(int slot, ItemStack stack) {
             ItemStack oldStack = getStack(slot);
             if (!ItemStack.areEqual(stack, oldStack)) {
-                chestData.setStack(slot, ItemStack.EMPTY);
-                if (chestData.getWorld() instanceof ServerWorld sw) {
-                    dropStack(sw, stack);
+                if (canTarget(player)) {
+                    chestData.setStack(slot, ItemStack.EMPTY);
+                    if (chestData.getWorld() instanceof ServerWorld sw) {
+                        dropStack(sw, stack);
+                    }
+                } else {
+                    chestData.setStack(slot, stack);
                 }
                 markDirty();
             }
@@ -517,11 +547,15 @@ public class MimicEntity extends PathAwareEntity {
 
         @Override
         public void markDirty() {
-            observingPlayers.clear();
-            playChompAnimation();
-            setTarget(player);
-            if (player instanceof ServerPlayerEntity spe) {
-                spe.closeHandledScreen();
+            if (canTarget(player)) {
+                observingPlayers.clear();
+                playChompAnimation();
+                setTarget(player);
+                if (player instanceof ServerPlayerEntity spe) {
+                    spe.closeHandledScreen();
+                }
+            } else {
+                chestData.markDirty();
             }
         }
 

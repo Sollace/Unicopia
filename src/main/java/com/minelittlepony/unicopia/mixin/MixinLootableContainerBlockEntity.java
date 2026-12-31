@@ -18,6 +18,7 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.LootableInventory;
 import net.minecraft.loot.LootTable;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.predicate.entity.EntityPredicates;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.screen.ScreenHandler;
 
@@ -48,7 +49,7 @@ abstract class MixinLootableContainerBlockEntity extends LockableContainerBlockE
 
     @Override
     public void configureMimic(@Nullable PlayerEntity player) {
-        if (player != null && allowMimics && lootTable != null) {
+        if (player != null && allowMimics && lootTable != null && EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR.test(player)) {
             mimicLootTable = lootTable;
         }
     }
@@ -68,24 +69,25 @@ abstract class MixinLootableContainerBlockEntity extends LockableContainerBlockE
     @Nullable
     @Override
     public MimicEntity triggerMimic(@Nullable PlayerEntity player) {
-        generateLoot(player);
-        if (player != null && allowMimics) {
-            if (isMimic == TriState.DEFAULT) {
-                isMimic = TriState.of(MimicEntity.shouldConvert(player.getWorld(), getPos(), player, mimicLootTable));
-            }
-
-            if (isMimic.get()) {
-                var mimic = MimicEntity.spawnFromChest(player.getWorld(), getPos());
-                if (mimic != null) {
-                    mimicLootTable = null;
-                }
-
-                return mimic;
-            }
-
-            mimicLootTable = null;
+        if (player == null || !allowMimics || !EntityPredicates.EXCEPT_CREATIVE_OR_SPECTATOR.test(player)) {
+            return null;
         }
 
+        generateLoot(player);
+        if (isMimic == TriState.DEFAULT) {
+            isMimic = TriState.of(MimicEntity.shouldConvert(player.getWorld(), getPos(), player, mimicLootTable));
+        }
+
+        if (isMimic.get()) {
+            var mimic = MimicEntity.spawnFromChest(player.getWorld(), getPos());
+            if (mimic != null) {
+                mimicLootTable = null;
+            }
+
+            return mimic;
+        }
+
+        mimicLootTable = null;
         return null;
     }
 
