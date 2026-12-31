@@ -1,5 +1,6 @@
 package com.minelittlepony.unicopia;
 
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.registry.RegistryKeys;
@@ -20,7 +21,7 @@ public interface UConventionalTags {
     }
 
     interface Items {
-        TagKey<Item> CONCRETES = item("concretes");
+        TagKey<Item> CONCRETES = ConventionalItemTags.CONCRETES;
         TagKey<Item> CORAL_BLOCKS = item("coral_blocks");
         TagKey<Item> CORAL_FANS = item("coral_fans");
         TagKey<Item> CORALS = item("corals");
@@ -55,6 +56,8 @@ public interface UConventionalTags {
 
         TagKey<Item> CROPS_PEANUTS = item("crops/peanuts");
         TagKey<Item> TOOL_KNIVES = item("tools/knife");
+
+        TagKey<Item> MEADS = item("meads");
 
         private static TagKey<Item> item(String name) {
             return TagKey.of(RegistryKeys.ITEM, Identifier.of("c", name));

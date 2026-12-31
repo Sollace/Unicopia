@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.minelittlepony.unicopia.entity.duck.PlayerEntityDuck;
+import com.minelittlepony.unicopia.entity.duck.EntityDuck;
 import com.minelittlepony.unicopia.entity.player.Pony;
 
 import net.minecraft.entity.player.PlayerEntity;
@@ -14,7 +14,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 @Mixin(PlayerEntity.class)
-abstract class MixinPlayerEntity implements PlayerEntityDuck {
+abstract class MixinPlayerEntity implements EntityDuck {
     @ModifyVariable(method = "adjustMovementForSneaking", at = @At("HEAD"), argsOnly = true)
     private Vec3d flipMovementForSneaking(Vec3d movement) {
         if (this.<Pony>get().getPhysics().isGravityNegative()) {

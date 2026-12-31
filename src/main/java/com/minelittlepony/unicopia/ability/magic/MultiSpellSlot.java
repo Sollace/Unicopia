@@ -154,7 +154,7 @@ class MultiSpellSlot implements SpellSlots, NbtSerialisable {
                 if (spell != null) {
                     DataTracker tracker = spell.getDataTracker();
                     if (tracker != null) {
-                        tracker.load(MsgTrackedValues.TrackerEntries.PACKET_CODEC.decode(buffer), buffer.getRegistryManager());
+                        tracker.load(spell::onTrackedDataUpdate, MsgTrackedValues.TrackerEntries.PACKET_CODEC.decode(buffer), buffer.getRegistryManager());
                     }
                 }
             }

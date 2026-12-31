@@ -21,14 +21,13 @@ import com.minelittlepony.unicopia.container.spellbook.SpellbookChapter;
 import com.minelittlepony.unicopia.container.spellbook.TabSide;
 import com.minelittlepony.unicopia.network.Channel;
 import com.minelittlepony.unicopia.network.MsgSpellbookStateChanged;
-import com.mojang.blaze3d.systems.RenderSystem;
-
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.Drawable;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.recipebook.RecipeBookProvider;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.component.ComponentMap;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.Item.TooltipContext;
@@ -147,9 +146,7 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
 
     @Override
     protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
-        RenderSystem.setShaderColor(1, 1, 1, 1);
-
-        context.drawTexture(RenderLayer::getGuiTextured, TEXTURE, x, y, 0, 0, backgroundWidth, backgroundHeight, 512, 256);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, 0, backgroundWidth, backgroundHeight, 512, 256);
 
         tabs.getAllTabs().forEach(tab -> {
             Bounds bounds = tab.bounds();
@@ -160,44 +157,44 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
             int v = 100 + (hover ? 24 : 0);
             if (color == 0xFFFFFF || color == 0) {
                 v += 48;
-            } else {
-                RenderSystem.setShaderColor(ColorHelper.getRedFloat(color), ColorHelper.getGreenFloat(color), ColorHelper.getBlueFloat(color), 1);
             }
 
             boolean isRight = tab.chapter().details().side() == TabSide.RIGHT;
 
-            context.drawTexture(RenderLayer::getGuiTextured, TEXTURE, bounds.left, bounds.top, isRight ? 510 - bounds.width : 402, v, bounds.width, bounds.height, 512, 256);
-            RenderSystem.setShaderColor(1, 1, 1, 1);
+            color = ColorHelper.fullAlpha(color);
+
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE, bounds.left, bounds.top, isRight ? 510 - bounds.width : 402, v, bounds.width, bounds.height, 512, 256, color);
 
             float widthScale = bounds.width / 35F;
             int resolution = (int)(16 * widthScale);
             int iconInset = (int)(Math.min(widthScale * 2, 1) * 10);
 
-            context.drawTexture(RenderLayer::getGuiTextured, tab.icon().get(),
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, tab.icon().get(),
                     isRight ? bounds.left + bounds.width - resolution - iconInset : bounds.left + iconInset,
                     bounds.top + (bounds.height - resolution) / 2,
                     0, 0,
                     resolution, resolution,
-                    resolution, resolution
+                    resolution, resolution,
+                    color
             );
 
             if (bounds.contains(mouseX, mouseY)) {
-                setTooltip(Text.translatable(Util.createTranslationKey("chapter", tab.chapter().id())));
+                context.drawTooltip(Text.translatable(Util.createTranslationKey("chapter", tab.chapter().id())), mouseX, mouseY);
             }
         });
 
-        MatrixStack matrices = context.getMatrices();
-        matrices.push();
-        matrices.translate(x, y, 0);
+        var matrices = context.getMatrices();
+        matrices.pushMatrix();
+        matrices.translate(x, y);
         chapters.getCurrentChapter().content().ifPresent(content -> content.draw(context, mouseX, mouseY, this));
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     @Override
     protected void drawMouseoverTooltip(DrawContext context, int x, int y) {
 
-        context.getMatrices().push();
-        context.getMatrices().translate(0, 0, 200);
+        context.getMatrices().pushMatrix();
+        //context.getMatrices().translate(0, 0, 200);
 
         if (!(focusedSlot instanceof SpellSlot sp)) {
             super.drawMouseoverTooltip(context, x, y);
@@ -215,17 +212,17 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
         spell.appendTooltip(TooltipContext.create(client.world), tooltip::add, TooltipType.BASIC, ComponentMap.EMPTY);
 
         context.drawTooltip(textRenderer, tooltip, x, y);
-        context.getMatrices().pop();
+        context.getMatrices().popMatrix();
     }
 
     void drawSlots(DrawContext context, int mouseX, int mouseY, float delta) {
-        MatrixStack matrices = context.getMatrices();
-        matrices.push();
-        matrices.translate(x, y, 0);
+        var matrices = context.getMatrices();
+        matrices.pushMatrix();
+        matrices.translate(x, y);
 
         for (Slot slot : handler.slots) {
             if (slot.isEnabled() && slot instanceof SpellbookSlot p) {
-                context.drawTexture(RenderLayer::getGuiTextured, SLOT, slot.x - 8, slot.y - 8, 0, 0, 32, 32, 32, 32);
+                context.drawTexture(RenderPipelines.GUI_TEXTURED, SLOT, slot.x - 8, slot.y - 8, 0, 0, 32, 32, 32, 32);
 
                 if (slot.getStack().isEmpty()) {
                     Identifier foreground = p.getForegroundIdentifier();
@@ -233,7 +230,7 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
                         if (p.isTrinket()) {
                             foreground = TrinketSlotBackSprites.getBackSprite(foreground);
                         }
-                        context.drawTexture(RenderLayer::getGuiTextured, foreground, slot.x, slot.y, 0, 0, 16, 16, 16, 16, ColorHelper.withAlpha(ColorHelper.channelFromFloat(p.getBackSpriteOpacity()), Colors.WHITE));
+                        context.drawTexture(RenderPipelines.GUI_TEXTURED, foreground, slot.x, slot.y, 0, 0, 16, 16, 16, 16, ColorHelper.withAlpha(ColorHelper.channelFromFloat(p.getBackSpriteOpacity()), Colors.WHITE));
                     }
                 }
 
@@ -241,11 +238,10 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
                     CustomisedSpellType<?> spell = sp.getSpell();
 
                     if (!spell.isEmpty()) {
-                        RenderSystem.setShaderColor(1, 1, 1, 1);
-                        context.getMatrices().push();
-                        context.getMatrices().translate(0, 0, 260);
+                        context.getMatrices().pushMatrix();
+                        //context.getMatrices().translate(0, 0, 260);
                         SpellIconRenderer.renderSpell(context, spell, slot.x, slot.y, 0.5F);
-                        context.getMatrices().pop();
+                        context.getMatrices().popMatrix();
                     }
                 }
 
@@ -256,7 +252,7 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
             }
         }
 
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     @Override
@@ -264,9 +260,9 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(Click click, boolean doubled) {
         return tabs.getAllTabs().anyMatch(tab -> {
-            if (tab.bounds().contains(mouseX, mouseY) && chapters.getCurrentChapter() != tab.chapter()) {
+            if (tab.bounds().contains(click.x(), click.y()) && chapters.getCurrentChapter() != tab.chapter()) {
                 getState().setCurrentPageId(tab.chapter().id());
                 GameGui.playSound(USounds.Vanilla.ITEM_BOOK_PAGE_TURN);
                 clearAndInit();
@@ -274,7 +270,7 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
             }
 
             return false;
-        }) || super.mouseClicked(mouseX, mouseY, button);
+        }) || super.mouseClicked(click, doubled);
     }
 
     @Override
@@ -283,17 +279,17 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        return hoveredElement(mouseX, mouseY).filter(e -> {
+    public boolean mouseReleased(Click click) {
+        return hoveredElement(click.x(), click.y()).filter(e -> {
             setDragging(false);
-            return e.mouseReleased(mouseX, mouseY, button);
-        }).isPresent() || super.mouseReleased(mouseX, mouseY, button);
+            return e.mouseReleased(click);
+        }).isPresent() || super.mouseReleased(click);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        return (getFocused() != null && isDragging() && button == 0 && getFocused().mouseDragged(mouseX, mouseY, button, deltaX, deltaY))
-            || super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+        return (getFocused() != null && isDragging() && click.button() == InputUtil.GLFW_MOUSE_BUTTON_LEFT && getFocused().mouseDragged(click, offsetX, offsetY))
+            || super.mouseDragged(click, offsetX, offsetY);
     }
 
     @Override
@@ -323,7 +319,7 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
         }
 
         @Override
-        public void renderWidget(DrawContext context, int mouseX, int mouseY, float tickDelta) {
+        protected void drawIcon(DrawContext context, int mouseX, int mouseY, float tickDelta) {
             if (!active) {
                return;
             }
@@ -331,7 +327,7 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
             int state = hovered ? 1 : 0;
 
             sprite.setTextureOffset(23 * state, (int)(479 + 6.5F - (increment * 6.5F)));
-            super.renderWidget(context, mouseX, mouseY, tickDelta);
+            super.drawIcon(context, mouseX, mouseY, tickDelta);
         }
     }
 
@@ -346,7 +342,7 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
         }
 
         @Override
-        public void renderWidget(DrawContext context, int mouseX, int mouseY, float tickDelta) {
+        protected void drawIcon(DrawContext context, int mouseX, int mouseY, float tickDelta) {
             if (getStyle().hasIcon()) {
                 getStyle().getIcon().render(context, getX(), getY(), mouseX, mouseY, tickDelta, alpha);
             }

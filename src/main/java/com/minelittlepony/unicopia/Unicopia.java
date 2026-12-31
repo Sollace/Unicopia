@@ -86,7 +86,7 @@ public class Unicopia implements ModInitializer {
         TrinketsDelegate.getInstance(null).bootstrap();
 
         ServerTickEvents.END_WORLD_TICK.register(w -> {
-            ((BlockDestructionManager.Source)w).getDestructionManager().tick();
+            ((BlockDestructionManager.Source)w).getDestructionManager().tick(w);
             ZapAppleStageStore.get(w).tick(w);
             WeatherConditions.get(w).tick(w);
             Ether.get(w).tick(w);

@@ -37,6 +37,10 @@ public interface Spell extends NbtSerialisable, Affine {
     @Nullable
     DataTracker getDataTracker();
 
+    default void onTrackedDataUpdate(DataTracker.Entry<?> entry) {
+
+    }
+
     default boolean isOf(SpellType<?> type) {
         return getTypeAndTraits().type() == type;
     }

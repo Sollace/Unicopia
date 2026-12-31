@@ -18,6 +18,7 @@ import com.minelittlepony.unicopia.util.serialization.NbtSerialisable;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
+import net.minecraft.world.World;
 
 public class AbilityDispatcher implements Tickable, NbtSerialisable {
 
@@ -78,7 +79,7 @@ public class AbilityDispatcher implements Tickable, NbtSerialisable {
     }
 
     @Override
-    public void tick() {
+    public void tick(World world) {
         stats.values().forEach(Stat::tick);
     }
 

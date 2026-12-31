@@ -42,7 +42,8 @@ import net.minecraft.entity.boss.dragon.EnderDragonEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.decoration.AbstractDecorationEntity;
 import net.minecraft.entity.mob.AmbientEntity;
-import net.minecraft.entity.mob.FlyingEntity;
+import net.minecraft.entity.mob.GhastEntity;
+import net.minecraft.entity.mob.PhantomEntity;
 import net.minecraft.entity.mob.ShulkerEntity;
 import net.minecraft.entity.mob.SpiderEntity;
 import net.minecraft.entity.mob.VexEntity;
@@ -252,7 +253,8 @@ public class EntityAppearance implements NbtSerialisable, PlayerDimensions.Provi
             return iplayer == null ? FlightType.NONE : iplayer.getSpecies().flightType();
         }
 
-        if (entity instanceof FlyingEntity
+        if (entity instanceof PhantomEntity
+                || entity instanceof GhastEntity
                 || entity instanceof AmbientEntity
                 || entity instanceof EnderDragonEntity
                 || entity instanceof VexEntity

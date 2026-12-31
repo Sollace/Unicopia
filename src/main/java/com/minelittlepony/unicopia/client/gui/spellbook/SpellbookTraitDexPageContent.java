@@ -251,7 +251,7 @@ public class SpellbookTraitDexPageContent implements SpellbookChapterList.Conten
         }
 
         @Override
-        public void renderWidget(DrawContext context, int mouseX, int mouseY, float tickDelta) {
+        public void drawIcon(DrawContext context, int mouseX, int mouseY, float tickDelta) {
             hovered = isMouseOver(mouseX, mouseY);
             TraitDiscovery discoveries = Pony.of(MinecraftClient.getInstance().player).getDiscoveries();
             boolean known = discoveries.isKnown(trait);
@@ -267,7 +267,7 @@ public class SpellbookTraitDexPageContent implements SpellbookChapterList.Conten
                 context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.TEXTURE, getX() - 8, getY() - 8, 225, 219, 35, 32, 512, 256);
             }
 
-            super.renderWidget(context, mouseX, mouseY, tickDelta);
+            super.drawIcon(context, mouseX, mouseY, tickDelta);
             hovered &= active;
         }
 

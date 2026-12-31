@@ -1,10 +1,10 @@
 package com.minelittlepony.unicopia.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import com.minelittlepony.unicopia.entity.duck.PlayerEntityDuck;
+
+import com.minelittlepony.unicopia.entity.duck.EntityDuck;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.minelittlepony.unicopia.EquinePredicates;
 import com.minelittlepony.unicopia.entity.Equine;
@@ -21,12 +21,8 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
 @Mixin(PlayerEntity.class)
-abstract class MixinPlayerEntity extends LivingEntity implements PlayerEntityDuck {
+abstract class MixinPlayerEntity extends LivingEntity implements EntityDuck {
     private MixinPlayerEntity() { super(null, null); }
-    @Override
-    @Invoker("updateCapeAngles")
-    public abstract void callUpdateCapeAngles();
-
     @Override
     public Equine<?> create() {
         return new Pony(Untyped.cast(this));

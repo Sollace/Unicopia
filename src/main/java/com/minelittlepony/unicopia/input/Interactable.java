@@ -4,6 +4,8 @@ import java.util.function.BooleanSupplier;
 
 import com.minelittlepony.unicopia.util.Tickable;
 
+import net.minecraft.world.World;
+
 public class Interactable implements Tickable {
 
     private final BooleanSupplier stateGetter;
@@ -19,7 +21,7 @@ public class Interactable implements Tickable {
     }
 
     @Override
-    public void tick() {
+    public void tick(World world) {
         prevState = currentState;
         currentState = stateGetter.getAsBoolean();
         if (prevState != currentState && currentState) {

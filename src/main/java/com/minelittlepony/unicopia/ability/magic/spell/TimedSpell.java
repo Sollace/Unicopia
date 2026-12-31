@@ -4,7 +4,6 @@ import com.minelittlepony.unicopia.ability.magic.spell.attribute.AttributeFormat
 import com.minelittlepony.unicopia.ability.magic.spell.attribute.SpellAttribute;
 import com.minelittlepony.unicopia.ability.magic.spell.attribute.SpellAttributeType;
 import com.minelittlepony.unicopia.ability.magic.spell.trait.Trait;
-import com.minelittlepony.unicopia.util.Tickable;
 import com.minelittlepony.unicopia.util.serialization.NbtSerialisable;
 
 import net.minecraft.nbt.NbtCompound;
@@ -20,7 +19,7 @@ public interface TimedSpell extends Spell {
 
     Timer getTimer();
 
-    class Timer implements Tickable, NbtSerialisable {
+    class Timer implements NbtSerialisable {
         private int maxDuration;
         private int duration;
         private int prevDuration;
@@ -30,7 +29,6 @@ public interface TimedSpell extends Spell {
             duration = initial;
         }
 
-        @Override
         public void tick() {
             prevDuration = duration;
             duration--;

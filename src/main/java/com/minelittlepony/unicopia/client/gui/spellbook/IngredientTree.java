@@ -14,6 +14,7 @@ import com.minelittlepony.unicopia.client.gui.ItemTraitsTooltipRenderer;
 import com.minelittlepony.unicopia.client.render.RenderLayers;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.item.ItemModelManager;
 import com.minelittlepony.unicopia.container.SpellbookState;
@@ -147,9 +148,9 @@ public class IngredientTree implements SpellbookRecipe.CraftingTreeBuilder {
         }
 
         @Override
-        public void renderWidget(DrawContext context, int mouseX, int mouseY, float tickDelta) {
+        protected void drawIcon(DrawContext context, int mouseX, int mouseY, float tickDelta) {
             this.hovered = isMouseOver(mouseX, mouseY);
-            context.drawTexture(RenderLayer::getGuiTextured, SpellbookScreen.SLOT, getX() - 8, getY() - 10, 0, 0, 32, 32, 32, 32);
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, SpellbookScreen.SLOT, getX() - 8, getY() - 10, 0, 0, 32, 32, 32, 32);
             context.drawText(getFont(), label,
                     getX() - MinecraftClient.getInstance().textRenderer.getWidth(label) / 2 - 3,
                     getY() + 4,
@@ -281,12 +282,12 @@ public class IngredientTree implements SpellbookRecipe.CraftingTreeBuilder {
             if (stack.isEmpty()) {
                 return;
             }
-            MatrixStack matrices = context.getMatrices();
-            matrices.push();
-            matrices.translate(x + 8, y + 8, 150);
+            var matrices = context.getMatrices();
+            matrices.pushMatrix();
+            matrices.translate(x + 8, y + 8);//, 150);
             itemModelManager.clearAndUpdate(itemRenderState, stack, ItemDisplayContext.GUI, null, null, 0);
             try {
-                matrices.scale(16, -16, 16);
+                matrices.scale(16, -16);
                 boolean lightingDisabled = !itemRenderState.isSideLit();
                 if (lightingDisabled) {
                     context.draw();
@@ -311,7 +312,7 @@ public class IngredientTree implements SpellbookRecipe.CraftingTreeBuilder {
                         .add("Item Components", () -> String.valueOf(stack.getComponents()))
                         .add("Item Foil", () -> String.valueOf(stack.hasGlint()))));*/
                 t.printStackTrace();
-                matrices.pop();
+                matrices.popMatrix();
                 super.drawItem(context, x, y);
             }
         }
