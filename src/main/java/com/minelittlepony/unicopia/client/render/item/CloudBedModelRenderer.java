@@ -1,5 +1,10 @@
 package com.minelittlepony.unicopia.client.render.item;
 
+import java.util.function.Consumer;
+
+import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
+
 import com.minelittlepony.unicopia.block.FancyBedBlock.SheetPattern;
 import com.minelittlepony.unicopia.client.render.entity.CloudBedBlockEntityRenderer;
 import com.minelittlepony.unicopia.item.FancyBedItem;
@@ -7,8 +12,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.model.LoadedEntityModels;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.item.model.special.SpecialModelRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemDisplayContext;
@@ -27,8 +31,13 @@ public class CloudBedModelRenderer implements SpecialModelRenderer<SheetPattern>
     }
 
     @Override
-    public void render(SheetPattern pattern, ItemDisplayContext displayContext, MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay, boolean glint) {
-        renderer.renderAsItem(pattern, texture, translucent, matrices, vertices, light, overlay);
+    public void render(@Nullable SheetPattern pattern, ItemDisplayContext displayContext, MatrixStack matrices, OrderedRenderCommandQueue queue, int light, int overlay, boolean glint, int ordinal) {
+        renderer.renderAsItem(pattern, texture, translucent, matrices, queue, light);
+    }
+
+    @Override
+    public void collectVertices(Consumer<Vector3fc> consumer) {
+        renderer.collectVertices(consumer);
     }
 
     @Override
@@ -48,7 +57,7 @@ public class CloudBedModelRenderer implements SpecialModelRenderer<SheetPattern>
         }
 
         @Override
-        public SpecialModelRenderer<?> bake(LoadedEntityModels models) {
+        public @Nullable SpecialModelRenderer<?> bake(BakeContext context) {
             return new CloudBedModelRenderer(new CloudBedBlockEntityRenderer(), texture, translucent);
         }
     }

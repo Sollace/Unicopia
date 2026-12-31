@@ -62,7 +62,7 @@ class BangleGear implements Gear {
 
     @Override
     public <S extends BipedEntityRenderState & PonyModel.AttributedHolder> void pose(PonyModel<S> model, S state, boolean rainboom, UUID interpolatorId, float move, float swing, float bodySwing, float ticks) {
-        alex = state instanceof PlayerEntityRenderState player && player.skinTextures.model() == Model.SLIM;
+        alex = state instanceof PlayerEntityRenderState player && player.skinTextures.model() == CloudChestModel.SLIM;
         this.state = slot == SlotKey.MAIN_GLOVE ? CasterState.of(state).mainhandBangle : CasterState.of(state).offhandBangle;
         BraceletModel m = alex ? alexModel : steveModel;
 

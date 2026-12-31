@@ -4,12 +4,14 @@ import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
 import org.joml.Vector2f;
+import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
 
 import com.minelittlepony.unicopia.Race;
 import com.minelittlepony.unicopia.client.render.RenderLayers;
 import com.minelittlepony.unicopia.util.math.CylindricalCoords;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.datafixers.util.Either;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
@@ -20,7 +22,9 @@ import net.minecraft.client.gui.render.state.special.SpecialGuiElementRenderStat
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.texture.TextureSetup;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 
@@ -90,7 +94,7 @@ public interface DrawableUtil {
 
         context.state.addSimpleElement(new ArcSegment(
                 RenderLayers.getMagicColored().getRenderPipeline(),
-                new Matrix3x2f(context.getMatrices()),
+                Either.right(new Matrix3x2f(context.getMatrices())),
                 startAngle, startAngle + arcAngle, innerRadius, outerRadius, color, notchAngle, notchSpacing,
                 context.scissorStack.peekLast()
         ));
@@ -103,8 +107,33 @@ public interface DrawableUtil {
         drawNotchedArc(context, innerRadius, outerRadius, startAngle, arcAngle, 0, 0, color);
     }
 
+    static void drawNotchedArc(MatrixStack matrices, VertexConsumerProvider vertices, double innerRadius, double outerRadius, double startAngle, double arcAngle, double notchAngle, double notchSpacing, int color) {
+        if (Math.abs(arcAngle) < INCREMENT) {
+            return;
+        }
+
+        arcAngle = Math.min(arcAngle, TAU - INCREMENT);
+
+        if (Math.abs(arcAngle) < INCREMENT) {
+            return;
+        }
+
+        var segment = new ArcSegment(
+                RenderLayers.getMagicColored().getRenderPipeline(),
+                Either.left(matrices.peek()),
+                startAngle, startAngle + arcAngle, innerRadius, outerRadius, color, notchAngle, notchSpacing,
+                null
+        );
+        segment.setupVertices(vertices.getBuffer(RenderLayers.getMagicColored()));
+    }
+
+
+    static void drawArc(MatrixStack matrices, VertexConsumerProvider vertices, double innerRadius, double outerRadius, double startAngle, double arcAngle, int color) {
+        drawNotchedArc(matrices, vertices, innerRadius, outerRadius, startAngle, arcAngle, 0, 0, color);
+    }
+
     public record ArcSegment(
-            RenderPipeline pipeline, Matrix3x2fc matrix,
+            RenderPipeline pipeline, Either<MatrixStack.Entry, Matrix3x2fc> matrix,
             double startAngle, double endAngle, double innerRadius, double outerRadius, int color,
             double notchAngle, double notchSpacing,
             @Nullable ScreenRect scissorArea
@@ -140,12 +169,25 @@ public interface DrawableUtil {
             }
         }
 
-        private static void cylendricalVertex(VertexConsumer bufferBuilder, Matrix3x2fc matrix, double radius, double angle, int color) {
-            Vector2f pos = matrix.transformPosition(
-                    CylindricalCoords.getY(radius, angle),
-                    CylindricalCoords.getX(radius, angle),
-                    new Vector2f());
-            bufferBuilder.vertex(pos.x, pos.y, 0, color, 0, 0, OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, 0, 0, 0);
+        private static void cylendricalVertex(VertexConsumer bufferBuilder, Either<MatrixStack.Entry, Matrix3x2fc> matrix, double radius, double angle, int color) {
+            if (matrix.right().isPresent()) {
+                Vector2f pos = matrix.right().get().transformPosition(
+                        CylindricalCoords.getY(radius, angle),
+                        CylindricalCoords.getX(radius, angle),
+                        new Vector2f());
+                bufferBuilder.vertex(pos.x, pos.y, 0, color, 0, 0, OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, 0, 0, 0);
+            } else {
+                var pos = matrix.left().get().getPositionMatrix().transform(new Vector4f(
+                        CylindricalCoords.getY(radius, angle),
+                        CylindricalCoords.getX(radius, angle),
+                        0,
+                        1
+                ));
+                bufferBuilder.vertex(
+                        pos.x, pos.y, pos.z, color, 0, 0,
+                        OverlayTexture.DEFAULT_UV,
+                        LightmapTextureManager.MAX_LIGHT_COORDINATE, 0, 0, 0);
+            }
         }
 
         @Override

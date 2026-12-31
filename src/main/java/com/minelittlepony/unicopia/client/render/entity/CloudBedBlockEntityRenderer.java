@@ -1,15 +1,14 @@
 package com.minelittlepony.unicopia.client.render.entity;
 
+import java.util.function.Consumer;
+
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3fc;
 
 import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.block.FancyBedBlock.SheetPattern;
 import com.minelittlepony.unicopia.block.cloud.CloudBedBlock;
 import net.minecraft.block.BedBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.DoubleBlockProperties;
-import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.block.enums.BedPart;
 import net.minecraft.client.model.ModelData;
 import net.minecraft.client.model.ModelPart;
@@ -17,21 +16,25 @@ import net.minecraft.client.model.ModelPartBuilder;
 import net.minecraft.client.model.ModelPartData;
 import net.minecraft.client.model.ModelTransform;
 import net.minecraft.client.model.TexturedModelData;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.render.block.entity.LightmapCoordinatesRetriever;
+import net.minecraft.client.render.block.entity.state.BlockEntityRenderState;
+import net.minecraft.client.render.command.ModelCommandRenderer.CrumblingOverlayCommand;
+import net.minecraft.client.render.command.ModelCommandRenderer;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Colors;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 
-public class CloudBedBlockEntityRenderer implements BlockEntityRenderer<CloudBedBlock.Tile> {
+public class CloudBedBlockEntityRenderer implements BlockEntityRenderer<CloudBedBlock.Tile, CloudBedBlockEntityRenderer.State> {
     private final ModelPart bedHead = getHeadTexturedModelData().createModel();
     private final ModelPart bedFoot = getFootTexturedModelData().createModel();
     private final ModelPart bedSheetsHead = getSheetsTexturedModelData(0, 3, 13).createModel();
@@ -73,97 +76,116 @@ public class CloudBedBlockEntityRenderer implements BlockEntityRenderer<CloudBed
     }
 
     @Override
-    public void render(CloudBedBlock.Tile entity, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay, Vec3d cameraPos) {
-        @Nullable
-        World world = entity.getWorld();
+    public State createRenderState() {
+        return new State();
+    }
 
-        CloudBedBlock.SheetPattern pattern = entity.getPattern();
+    @Override
+    public void updateRenderState(CloudBedBlock.Tile entity, State state, float tickProgress, Vec3d cameraPos, @Nullable ModelCommandRenderer.CrumblingOverlayCommand crumblingOverlay) {
+        BlockEntityRenderer.super.updateRenderState(entity, state, tickProgress, cameraPos, crumblingOverlay);
+        state.pattern = entity.getPattern();
+        state.base = entity.getBase();
+        state.facing = entity.getCachedState().get(BedBlock.FACING);
+        state.head = entity.getCachedState().get(BedBlock.PART) == BedPart.HEAD;
+        state.inWorld = entity.getWorld() != null;
+    }
 
-        VertexConsumer buffer = getBuffer(vertices, entity.getBase());
-        if (world == null) {
-            renderModel(matrices, vertices, bedHead, Direction.SOUTH, buffer, light, overlay, false, false);
-            renderModel(matrices, vertices, bedFoot, Direction.SOUTH, buffer, light, overlay, true, false);
-            if (pattern != CloudBedBlock.SheetPattern.NONE) {
-                buffer = getSheetsBuffer(vertices, pattern);
-                renderModel(matrices, vertices, bedSheetsHead, Direction.SOUTH, buffer, light, overlay, false, true);
-                renderModel(matrices, vertices, bedSheetsFoot, Direction.SOUTH, buffer, light, overlay, true, true);
+    @Override
+    public void render(State state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState) {
+        RenderLayer layer = getLayer(state.base);
+        if (!state.inWorld) {
+            renderModel(matrices, queue, bedHead, Direction.SOUTH, layer, state.lightmapCoordinates, state.crumblingOverlay, false, false);
+            renderModel(matrices, queue, bedFoot, Direction.SOUTH, layer, state.lightmapCoordinates, state.crumblingOverlay, true, false);
+            if (state.pattern != CloudBedBlock.SheetPattern.NONE) {
+                layer = getSheetsLayer(state.pattern);
+                renderModel(matrices, queue, bedSheetsHead, Direction.SOUTH, layer, state.lightmapCoordinates, state.crumblingOverlay, false, true);
+                renderModel(matrices, queue, bedSheetsFoot, Direction.SOUTH, layer, state.lightmapCoordinates, state.crumblingOverlay, true, true);
             }
 
             return;
         }
 
-        BlockState state = entity.getCachedState();
-
-        renderModel(matrices, vertices,
-                state.get(BedBlock.PART) == BedPart.HEAD ? bedHead : bedFoot,
-                state.get(BedBlock.FACING),
-                buffer,
-                getModelLight(entity, light),
-                overlay,
+        renderModel(matrices, queue,
+                state.head ? bedHead : bedFoot,
+                state.facing,
+                layer,
+                state.lightmapCoordinates,
+                state.crumblingOverlay,
                 false,
                 false
         );
-        if (pattern != CloudBedBlock.SheetPattern.NONE && pattern != CloudBedBlock.SheetPattern.WHITE) {
-            renderModel(matrices, vertices,
-                    state.get(BedBlock.PART) == BedPart.HEAD ? bedSheetsHead : bedSheetsFoot,
-                    state.get(BedBlock.FACING),
-                    getSheetsBuffer(vertices, pattern),
-                    getModelLight(entity, light),
-                    overlay,
+        if (state.pattern != CloudBedBlock.SheetPattern.NONE && state.pattern != CloudBedBlock.SheetPattern.WHITE) {
+            renderModel(matrices, queue,
+                    state.head ? bedSheetsHead : bedSheetsFoot,
+                    state.facing,
+                    getSheetsLayer(state.pattern),
+                    state.lightmapCoordinates,
+                    state.crumblingOverlay,
                     false,
                     true
             );
         }
     }
 
-    public void renderAsItem(SheetPattern pattern, Identifier texture, boolean translucent, MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay) {
-        VertexConsumer buffer = vertices.getBuffer(translucent
-                ? RenderLayer.getEntityTranslucent(texture)
-                : RenderLayer.getEntityCutout(texture)
-        );
-        renderModel(matrices, vertices, bedHead, Direction.SOUTH, buffer, light, overlay, false, false);
-        renderModel(matrices, vertices, bedFoot, Direction.SOUTH, buffer, light, overlay, true, false);
+    public void renderAsItem(SheetPattern pattern, Identifier texture, boolean translucent, MatrixStack matrices, OrderedRenderCommandQueue queue, int light) {
+        RenderLayer layer = translucent
+                ? RenderLayers.entityTranslucent(texture)
+                : RenderLayers.entityCutout(texture);
+        renderModel(matrices, queue, bedHead, Direction.SOUTH, layer, light, null, false, false);
+        renderModel(matrices, queue, bedFoot, Direction.SOUTH, layer, light, null, true, false);
         if (pattern != CloudBedBlock.SheetPattern.NONE) {
-            buffer = getSheetsBuffer(vertices, pattern);
-            renderModel(matrices, vertices, bedSheetsHead, Direction.SOUTH, buffer, light, overlay, false, true);
-            renderModel(matrices, vertices, bedSheetsFoot, Direction.SOUTH, buffer, light, overlay, true, true);
+            layer = getSheetsLayer(pattern);
+            renderModel(matrices, queue, bedSheetsHead, Direction.SOUTH, layer, light, null, false, true);
+            renderModel(matrices, queue, bedSheetsFoot, Direction.SOUTH, layer, light, null, true, true);
         }
     }
 
-    private VertexConsumer getBuffer(VertexConsumerProvider vertices, String base) {
-        Identifier texture = Unicopia.id("textures/entity/bed/" + base + ".png");
-        return vertices.getBuffer(base.equalsIgnoreCase("cloud")
-                ? RenderLayer.getEntityTranslucent(texture)
-                : RenderLayer.getEntityCutout(texture)
-        );
-    }
-
-    private VertexConsumer getSheetsBuffer(VertexConsumerProvider vertices, SheetPattern pattern) {
-        Identifier sheetsTexture = Unicopia.id("textures/entity/bed/sheets/" + pattern.asString() + ".png");
-        return vertices.getBuffer(RenderLayer.getEntityCutout(sheetsTexture));
-    }
-
-    private int getModelLight(CloudBedBlock.Tile entity, int worldLight) {
-        return DoubleBlockProperties.toPropertySource(
-                BlockEntityType.BED,
-                BedBlock::getBedPart,
-                BedBlock::getOppositePartDirection,
-                ChestBlock.FACING, entity.getCachedState(), entity.getWorld(),
-                entity.getPos(),
-                (w, pos) -> false
-        ).apply(new LightmapCoordinatesRetriever<>()).get(worldLight);
-    }
-
-    private void renderModel(MatrixStack matrices, VertexConsumerProvider vertices, ModelPart part, Direction direction, VertexConsumer buffer, int light, int overlay, boolean translate, boolean sheets) {
+    public void collectVertices(Consumer<Vector3fc> consumer) {
+        MatrixStack matrices = new MatrixStack();
         matrices.push();
-        matrices.translate(0, 0.5625F, translate ? -1 : 0);
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180 + direction.getPositiveHorizontalDegrees()), 0.5F, 0.5F, 0.5F);
+        applyBaseTransform(matrices, false, Direction.SOUTH);
+        bedHead.collectVertices(matrices, consumer);
+        matrices.pop();
+        matrices.push();
+        applyBaseTransform(matrices, true, Direction.SOUTH);
+        bedFoot.collectVertices(matrices, consumer);
+        matrices.pop();
+    }
+
+    private RenderLayer getLayer(String base) {
+        Identifier texture = Unicopia.id("textures/entity/bed/" + base + ".png");
+        return base.equalsIgnoreCase("cloud")
+                ? RenderLayers.entityTranslucent(texture)
+                : RenderLayers.entityCutout(texture);
+    }
+
+    private RenderLayer getSheetsLayer(SheetPattern pattern) {
+        Identifier sheetsTexture = Unicopia.id("textures/entity/bed/sheets/" + pattern.asString() + ".png");
+        return RenderLayers.entityCutout(sheetsTexture);
+    }
+
+    private void renderModel(MatrixStack matrices, OrderedRenderCommandQueue queue, ModelPart part, Direction direction, RenderLayer layer, int light, @Nullable CrumblingOverlayCommand overlay, boolean translate, boolean sheets) {
+        matrices.push();
+        applyBaseTransform(matrices, translate, direction);
         if (sheets) {
             final float beddingScale = 1.002F;
             matrices.scale(beddingScale, beddingScale, beddingScale);
         }
-        part.render(matrices, buffer, light, overlay);
+        queue.submitModelPart(part, matrices, layer, light, OverlayTexture.DEFAULT_UV, null, Colors.WHITE, overlay);
         matrices.pop();
+    }
+
+    private void applyBaseTransform(MatrixStack matrices, boolean translate, Direction direction) {
+        matrices.translate(0, 0.5625F, translate ? -1 : 0);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180 + direction.getPositiveHorizontalDegrees()), 0.5F, 0.5F, 0.5F);
+    }
+
+    static class State extends BlockEntityRenderState {
+        public CloudBedBlock.SheetPattern pattern = CloudBedBlock.SheetPattern.NONE;
+        public String base = "";
+        public Direction facing = Direction.NORTH;
+        public boolean head;
+        public boolean inWorld;
     }
 }

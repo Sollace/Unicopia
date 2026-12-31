@@ -59,7 +59,7 @@ public class BraceletFeatureRenderer<S extends BipedEntityRenderState, E extends
         }
         int j = state.color;
 
-        boolean alex = entity instanceof PlayerEntityRenderState s && s.skinTextures.model() == SkinTextures.Model.SLIM;
+        boolean alex = entity instanceof PlayerEntityRenderState s && s.skinTextures.model() == SkinTextures.CloudChestModel.SLIM;
 
         BraceletModel model = alex ? alexModel : steveModel;
         boolean isLeft = mainArm == Arm.LEFT;
@@ -91,7 +91,7 @@ public class BraceletFeatureRenderer<S extends BipedEntityRenderState, E extends
             }
 
             VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(TEXTURE), false);
-            boolean alex = entity instanceof PlayerEntityRenderState s && s.skinTextures.model() == SkinTextures.Model.SLIM;
+            boolean alex = entity instanceof PlayerEntityRenderState s && s.skinTextures.model() == SkinTextures.CloudChestModel.SLIM;
             BraceletModel model = alex ? alexModel : steveModel;
             model.setAngles(context.getModel());
             model.setVisible(arm);

@@ -1,5 +1,10 @@
 package com.minelittlepony.unicopia.client.render.item;
 
+import java.util.function.Consumer;
+
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3fc;
+
 import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.client.render.RenderLayers;
 import com.minelittlepony.unicopia.client.render.entity.CloudChestBlockEntityRenderer;
@@ -7,10 +12,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.model.LoadedEntityModels;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.item.model.special.SimpleSpecialModelRenderer;
 import net.minecraft.client.render.item.model.special.SpecialModelRenderer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -19,7 +21,7 @@ import net.minecraft.util.Identifier;
 
 public class CloudChestModelRenderer implements SimpleSpecialModelRenderer {
     public static final Identifier TEXTURE = Unicopia.id("textures/entity/chest/cloud.png");
-    private final CloudChestBlockEntityRenderer.Model model = new CloudChestBlockEntityRenderer.Model(CloudChestBlockEntityRenderer.Model.getSingleChestModelData().createModel(), TEXTURE);
+    private final CloudChestBlockEntityRenderer.CloudChestModel model = new CloudChestBlockEntityRenderer.CloudChestModel(CloudChestBlockEntityRenderer.CloudChestModel.getSingleChestModelData().createModel(), TEXTURE);
 
     private final Identifier texture;
     private final float openness;
@@ -30,10 +32,15 @@ public class CloudChestModelRenderer implements SimpleSpecialModelRenderer {
     }
 
     @Override
-    public void render(ItemDisplayContext displayContext, MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay, boolean glint) {
-        VertexConsumer vertexConsumer = vertices.getBuffer(RenderLayers.entityTranslucent(texture));
+    public void render(ItemDisplayContext displayContext, MatrixStack matrices, OrderedRenderCommandQueue queue, int light, int overlay, boolean glint, int ordinal) {
+        queue.submitModel(model, openness, matrices, RenderLayers.entityTranslucent(texture), light, overlay, -1, null);
+    }
+
+    @Override
+    public void collectVertices(Consumer<Vector3fc> consumer) {
+        MatrixStack matrices = new MatrixStack();
         model.setAngles(openness);
-        model.render(matrices, vertexConsumer, light, overlay);
+        model.getRootPart().collectVertices(matrices, consumer);
     }
 
     public record Unbaked(Identifier texture, float openness) implements SpecialModelRenderer.Unbaked {
@@ -48,7 +55,7 @@ public class CloudChestModelRenderer implements SimpleSpecialModelRenderer {
         }
 
         @Override
-        public SpecialModelRenderer<?> bake(LoadedEntityModels models) {
+        public @Nullable SpecialModelRenderer<?> bake(BakeContext context) {
             return new CloudChestModelRenderer(texture, openness);
         }
     }

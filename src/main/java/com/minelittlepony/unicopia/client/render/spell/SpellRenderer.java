@@ -88,16 +88,13 @@ public abstract class SpellRenderer<T extends Spell, S extends SpellRenderer.Spe
         float radius = 0.6F;
         float timeRemaining = spell.getTimer().getPercentTimeRemaining(tickDelta);
 
-        DrawContext context = new DrawContext(MinecraftClient.getInstance(),
-                vertices instanceof Immediate m ? m : MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers()
-        );
-        context.getMatrices().peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
-        context.getMatrices().peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
-        context.getMatrices().multiply(client.getEntityRenderDispatcher().getRotation().invert(new Quaternionf()));
+        matrices.push();
+        matrices.multiply(client.getEntityRenderDispatcher().camera.getRotation().invert(new Quaternionf()));
 
-        DrawableUtil.drawArc(context, radius, radius + 0.3F, 0, DrawableUtil.TAU * timeRemaining,
+        DrawableUtil.drawArc(matrices, vertices, radius, radius + 0.3F, 0, DrawableUtil.TAU * timeRemaining,
                 ColorHelper.lerp(MathHelper.clamp(timeRemaining * 4, 0, 1), Colors.BLUE, Colors.WHITE)
         );
+        matrices.pop();
     }
 
     protected void transformGemstone(MatrixStack matrices, VertexConsumerProvider vertices, S spell) {

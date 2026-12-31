@@ -3,58 +3,46 @@ package com.minelittlepony.unicopia.client.render.entity;
 import com.minelittlepony.unicopia.Unicopia;
 import net.minecraft.block.AbstractChestBlock;
 import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.ChestBlock;
 import net.minecraft.block.DoubleBlockProperties;
 import net.minecraft.block.entity.ChestBlockEntity;
-import net.minecraft.block.enums.ChestType;
 import net.minecraft.client.model.Dilation;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.model.ModelData;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.model.ModelPartBuilder;
 import net.minecraft.client.model.ModelPartData;
 import net.minecraft.client.model.ModelTransform;
 import net.minecraft.client.model.TexturedModelData;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactory.Context;
+import net.minecraft.client.render.block.entity.state.ChestBlockEntityRenderState;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.render.block.entity.ChestBlockEntityRenderer;
-import net.minecraft.client.render.block.entity.LightmapCoordinatesRetriever;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
 
 public class CloudChestBlockEntityRenderer extends ChestBlockEntityRenderer<ChestBlockEntity> {
-    private static final LightmapCoordinatesRetriever<ChestBlockEntity> LIGHTING = new LightmapCoordinatesRetriever<>();
-    private final Model[] models;
+    private final CloudChestModel[] models = new CloudChestModel[] {
+            new CloudChestModel(CloudChestModel.getSingleChestModelData().createModel(), Unicopia.id("textures/entity/chest/cloud.png")),
+            new CloudChestModel(CloudChestModel.getLeftChestModelData().createModel(), Unicopia.id("textures/entity/chest/cloud_left.png")),
+            new CloudChestModel(CloudChestModel.getRightChestModelData().createModel(), Unicopia.id("textures/entity/chest/cloud_right.png"))
+    };
 
     public CloudChestBlockEntityRenderer(Context ctx) {
         super(ctx);
-        models = new Model[] {
-                new Model(Model.getSingleChestModelData().createModel(), Unicopia.id("textures/entity/chest/cloud.png")),
-                new Model(Model.getLeftChestModelData().createModel(), Unicopia.id("textures/entity/chest/cloud_left.png")),
-                new Model(Model.getRightChestModelData().createModel(), Unicopia.id("textures/entity/chest/cloud_right.png"))
-        };
     }
 
     @Override
-    public void render(ChestBlockEntity entity, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay, Vec3d cameraPos) {
-        BlockState state = entity.getWorld() != null ? entity.getCachedState() : Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, Direction.SOUTH);
-
-        if (!(state.getBlock() instanceof AbstractChestBlock)) {
-            return;
-        }
-
-        Model model = models[state.getOrEmpty(ChestBlock.CHEST_TYPE).orElse(ChestType.SINGLE).ordinal()];
-        var properties = getProperties(state, entity);
+    public void render(ChestBlockEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState) {
+        CloudChestModel model = models[state.chestType.ordinal()];
 
         matrices.push();
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-state.get(ChestBlock.FACING).getPositiveHorizontalDegrees()), 0.5F, 0.5F, 0.5F);
-        model.setAngles(1 - (float)Math.pow(1 - properties.apply(ChestBlock.getAnimationProgressRetriever(entity)).get(tickDelta), 3));
-        model.render(matrices, vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(model.texture)), properties.apply(LIGHTING).applyAsInt(light), overlay);
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-state.yaw), 0.5F, 0.5F, 0.5F);
+
+        queue.submitModel(model, state.lidAnimationProgress, matrices, RenderLayers.entityTranslucent(model.texture), state.lightmapCoordinates, -1, -1, state.crumblingOverlay);
+
         matrices.pop();
     }
 
@@ -64,14 +52,13 @@ public class CloudChestBlockEntityRenderer extends ChestBlockEntityRenderer<Ches
                 : DoubleBlockProperties.PropertyRetriever::getFallback;
     }
 
-    public static class Model {
-        private final ModelPart tree;
+    public static class CloudChestModel extends Model<Float> {
         private final ModelPart lid;
 
         private final Identifier texture;
 
-        public Model(ModelPart tree, Identifier texture) {
-            this.tree = tree;
+        public CloudChestModel(ModelPart tree, Identifier texture) {
+            super(tree, RenderLayers::entityTranslucent);
             this.lid = tree.getChild("lid");
             this.texture = texture;
         }
@@ -113,12 +100,9 @@ public class CloudChestBlockEntityRenderer extends ChestBlockEntityRenderer<Ches
             return TexturedModelData.of(data, 64, 64);
         }
 
-        public void setAngles(float openness) {
+        @Override
+        public void setAngles(Float openness) {
             lid.pitch = -(openness * 1.5707964f);
-        }
-
-        public void render(MatrixStack matrices, VertexConsumer vertices, int light, int overlay) {
-            tree.render(matrices, vertices, light, overlay);
         }
     }
 }

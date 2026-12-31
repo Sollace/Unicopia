@@ -8,8 +8,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.render.item.property.numeric.NeedleAngleState;
 import net.minecraft.client.render.item.property.numeric.NumericProperty;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.HeldItemContext;
 
 public class ZapAppleCycleProperty extends NeedleAngleState implements NumericProperty {
     public static final MapCodec<ZapAppleCycleProperty> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -23,7 +23,7 @@ public class ZapAppleCycleProperty extends NeedleAngleState implements NumericPr
     }
 
     @Override
-    protected float getAngle(ItemStack stack, ClientWorld world, int seed, Entity user) {
+    protected float getAngle(ItemStack stack, ClientWorld world, int seed, HeldItemContext context) {
         float angle = UnicopiaClient.getInstance().getZapAppleStage().getCycleProgress(world);
         long time = world.getTime();
         if (angler.shouldUpdate(time)) {
@@ -37,5 +37,4 @@ public class ZapAppleCycleProperty extends NeedleAngleState implements NumericPr
     public MapCodec<? extends NumericProperty> getCodec() {
         return CODEC;
     }
-
 }

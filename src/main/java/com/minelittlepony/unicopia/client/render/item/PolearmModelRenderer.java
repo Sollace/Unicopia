@@ -1,6 +1,10 @@
 package com.minelittlepony.unicopia.client.render.item;
 
+import java.util.function.Consumer;
+
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import org.joml.Vector3fc;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -11,10 +15,8 @@ import net.minecraft.client.model.ModelPartBuilder;
 import net.minecraft.client.model.ModelPartData;
 import net.minecraft.client.model.ModelTransform;
 import net.minecraft.client.model.TexturedModelData;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.model.LoadedEntityModels;
-import net.minecraft.client.render.item.ItemRenderer;
+import net.minecraft.client.render.RenderLayers;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.item.model.special.SimpleSpecialModelRenderer;
 import net.minecraft.client.render.item.model.special.SpecialModelRenderer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -44,13 +46,20 @@ public class PolearmModelRenderer implements SimpleSpecialModelRenderer {
     }
 
     @Override
-    public void render(ItemDisplayContext displayContext, MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay, boolean glint) {
+    public void render(ItemDisplayContext displayContext, MatrixStack matrices, OrderedRenderCommandQueue queue, int light, int overlay, boolean glint, int ordinal) {
         if (displayContext != ItemDisplayContext.GUI && displayContext != ItemDisplayContext.GROUND && displayContext != ItemDisplayContext.FIXED) {
             matrices.push();
             applyTransforms(displayContext, matrices);
-            model.render(matrices, ItemRenderer.getItemGlintConsumer(vertices, RenderLayer.getEntitySolid(texture), false, glint), light, overlay, Colors.WHITE);
+            queue.submitModelPart(model, matrices, RenderLayers.entitySolid(texture), light, overlay, null, false, glint, Colors.WHITE, null, 0);
             matrices.pop();
         }
+    }
+    @Override
+    public void collectVertices(Consumer<Vector3fc> consumer) {
+        MatrixStack matrices = new MatrixStack();
+        matrices.push();
+        model.collectVertices(matrices, consumer);
+        matrices.pop();
     }
 
     protected void applyTransforms(ItemDisplayContext displayContext, MatrixStack matrices) {
@@ -77,7 +86,7 @@ public class PolearmModelRenderer implements SimpleSpecialModelRenderer {
         }
 
         @Override
-        public SpecialModelRenderer<?> bake(LoadedEntityModels models) {
+        public @Nullable SpecialModelRenderer<?> bake(BakeContext context) {
             return new PolearmModelRenderer(texture);
         }
     }
