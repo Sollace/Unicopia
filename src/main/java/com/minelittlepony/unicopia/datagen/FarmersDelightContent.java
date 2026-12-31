@@ -21,6 +21,7 @@ public interface FarmersDelightContent {
     TagKey<Item> COMFORT_FOODS = TagKey.of(RegistryKeys.ITEM, id("comfort_foods"));
     TagKey<Item> CABINETS = TagKey.of(RegistryKeys.ITEM, id("cabinets"));
     TagKey<Item> CANVAS_SIGNS = TagKey.of(RegistryKeys.ITEM, id("canvas_signs"));
+    TagKey<Item> GOLDEN_KNIFE = TagKey.of(RegistryKeys.ITEM, id("golden_knife"));
 
     Item APPLE_PIE = lateRegister(id("apple_pie"), Registries.ITEM, key -> new Item.Settings().registryKey(key), Item::new);
 
@@ -54,6 +55,10 @@ public interface FarmersDelightContent {
     }
 
     static void bootstrap() { }
+
+    static RegistryKey<Item> item(String name) {
+        return RegistryKey.of(RegistryKeys.ITEM, id(name));
+    }
 
     static Identifier id(String name) {
         return Identifier.of(DEFAULT_NAMESPACE, name);

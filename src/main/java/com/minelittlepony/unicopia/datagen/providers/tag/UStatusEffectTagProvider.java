@@ -15,10 +15,14 @@ public class UStatusEffectTagProvider extends FabricTagProvider<StatusEffect> {
         super(output, RegistryKeys.STATUS_EFFECT, registriesFuture);
     }
 
+    @SuppressWarnings("unchecked")
     @Override
     protected void configure(WrapperLookup lookup) {
-        getTagBuilder(UTags.StatusEffects.PINEAPPLE_EFFECTS).add(
-                StatusEffects.REGENERATION.value(), StatusEffects.ABSORPTION.value(), StatusEffects.LUCK.value(), StatusEffects.HASTE.value()
+        builder(UTags.StatusEffects.PINEAPPLE_EFFECTS).add(
+                StatusEffects.REGENERATION.getKey().get(),
+                StatusEffects.ABSORPTION.getKey().get(),
+                StatusEffects.LUCK.getKey().get(),
+                StatusEffects.HASTE.getKey().get()
         );
     }
 }

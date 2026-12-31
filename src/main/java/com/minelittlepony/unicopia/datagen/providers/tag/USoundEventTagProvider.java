@@ -4,20 +4,22 @@ import java.util.concurrent.CompletableFuture;
 
 import com.minelittlepony.unicopia.UTags;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricValueLookupTagProvider;
+import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 
-public class USoundEventTagProvider extends FabricTagProvider<SoundEvent> {
+public class USoundEventTagProvider extends FabricValueLookupTagProvider<SoundEvent> {
     public USoundEventTagProvider(FabricDataOutput output, CompletableFuture<WrapperLookup> registriesFuture) {
-        super(output, RegistryKeys.SOUND_EVENT, registriesFuture);
+        super(output, RegistryKeys.SOUND_EVENT, registriesFuture, type -> RegistryKey.of(RegistryKeys.SOUND_EVENT, type.id()));
     }
 
+    @SuppressWarnings("unchecked")
     @Override
     protected void configure(WrapperLookup lookup) {
-        getTagBuilder(UTags.Sounds.POISON_JOKE_EVENTS).add(
+        builder(UTags.Sounds.POISON_JOKE_EVENTS).add(
                 SoundEvents.AMBIENT_CAVE.registryKey(),
                 SoundEvents.MUSIC_MENU.registryKey(),
                 SoundEvents.ITEM_SHIELD_BREAK.registryKey(),
@@ -27,7 +29,8 @@ public class USoundEventTagProvider extends FabricTagProvider<SoundEvent> {
                 SoundEvents.AMBIENT_CRIMSON_FOREST_MOOD.registryKey(),
                 SoundEvents.AMBIENT_BASALT_DELTAS_MOOD.registryKey(),
                 SoundEvents.AMBIENT_BASALT_DELTAS_LOOP.registryKey()
-        ).add(
+        );
+        valueLookupBuilder(UTags.Sounds.POISON_JOKE_EVENTS).add(
                 SoundEvents.ENTITY_CREEPER_PRIMED,
                 SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON,
                 SoundEvents.BLOCK_STONE_BUTTON_CLICK_OFF,
