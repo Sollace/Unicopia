@@ -11,7 +11,7 @@ import com.minelittlepony.unicopia.client.render.spell.SpellEffectsRenderDispatc
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
@@ -43,34 +43,35 @@ public class AccessoryFeatureRenderer<
         features = REGISTRY.stream().map(f -> ((FeatureFactory<S, M>)f).create(context)).toList();
     }
 
+
     @Override
-    public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, S state, float limbAngle, float limbDistance) {
+    public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, S state, float limbAngle, float limbDistance) {
         if (MineLPDelegate.getInstance().getRace(state).isEquine()) {
             return;
         }
 
         if (state instanceof BipedEntityRenderState) {
-            features.forEach(feature -> feature.render(matrices, vertexConsumers, light, state, limbAngle, limbDistance));
+            features.forEach(feature -> feature.render(matrices, queue, light, state, limbAngle, limbDistance));
         }
 
         CasterState caster = CasterState.of(state);
         if (caster != null) {
-            SpellEffectsRenderDispatcher.INSTANCE.render(matrices, vertexConsumers, light, caster);
+            SpellEffectsRenderDispatcher.INSTANCE.render(matrices, queue, light, caster);
         }
     }
 
-    public void renderArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, S entity, ModelPart arm, Arm side) {
-        features.forEach(feature -> feature.renderArm(matrices, vertexConsumers, light, entity, arm, side));
+    public void renderArm(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, S entity, ModelPart arm, Arm side) {
+        features.forEach(feature -> feature.renderArm(matrices, queue, light, entity, arm, side));
     }
 
-    public boolean beforeRenderArms(ArmRenderer sender, MatrixStack matrices, VertexConsumerProvider vertexConsumers, S entity, int light) {
+    public boolean beforeRenderArms(ArmRenderer sender, MatrixStack matrices, OrderedRenderCommandQueue queue, S entity, int light) {
         CasterState caster = CasterState.of(entity);
         if (caster != null) {
-            SpellEffectsRenderDispatcher.INSTANCE.render(matrices, vertexConsumers, light, caster);
+            SpellEffectsRenderDispatcher.INSTANCE.render(matrices, queue, light, caster);
         }
         boolean cancelled = false;
         for (var feature : features) {
-            cancelled |= feature.beforeRenderArms(sender, matrices, vertexConsumers, entity, light);
+            cancelled |= feature.beforeRenderArms(sender, matrices, queue, entity, light);
         }
         return cancelled;
     }
@@ -80,11 +81,11 @@ public class AccessoryFeatureRenderer<
     }
 
     public interface Feature<S extends LivingEntityRenderState> {
-        void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, S entity, float limbAngle, float limbDistance);
+        void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, S entity, float limbAngle, float limbDistance);
 
-        default void renderArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, S entity, ModelPart arm, Arm side) {}
+        default void renderArm(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, S entity, ModelPart arm, Arm side) {}
 
-        default boolean beforeRenderArms(ArmRenderer sender, MatrixStack matrices, VertexConsumerProvider vertexConsumers, S entity, int light) {
+        default boolean beforeRenderArms(ArmRenderer sender, MatrixStack matrices, OrderedRenderCommandQueue queue, S entity, int light) {
             return false;
         }
     }

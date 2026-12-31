@@ -14,6 +14,7 @@ import net.minecraft.client.model.TexturedModelData;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.EntityModelPartNames;
@@ -44,7 +45,7 @@ public class HornFeatureRenderer<E extends BipedEntityRenderState> implements Ac
     }
 
     @Override
-    public void render(MatrixStack stack, VertexConsumerProvider vertices, int lightUv, E entity, float limbDistance, float limbAngle) {
+    public void render(MatrixStack stack, OrderedRenderCommandQueue queue, int lightUv, E entity, float limbDistance, float limbAngle) {
         if (canRender(entity)) {
             model.setAngles(context.getModel());
             model.setState(false);
@@ -63,7 +64,7 @@ public class HornFeatureRenderer<E extends BipedEntityRenderState> implements Ac
         }
     }
 
-    public static class HornModel extends Model {
+    public static class HornModel extends Model<Object> {
         public HornModel(ModelPart tree) {
             super(tree.getChild(EntityModelPartNames.HEAD), RenderLayers::entityTranslucent);
         }
@@ -86,7 +87,7 @@ public class HornFeatureRenderer<E extends BipedEntityRenderState> implements Ac
         }
 
         public void setAngles(BipedEntityModel<?> biped) {
-            getRootPart().copyTransform(biped.getHead());
+            copyTransforms(biped);
         }
 
         public void setState(boolean magic) {

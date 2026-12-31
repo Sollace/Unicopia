@@ -22,9 +22,10 @@ import net.minecraft.client.gui.render.state.special.SpecialGuiElementRenderStat
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.texture.TextureSetup;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.util.math.MatrixStack.Entry;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 
@@ -107,7 +108,7 @@ public interface DrawableUtil {
         drawNotchedArc(context, innerRadius, outerRadius, startAngle, arcAngle, 0, 0, color);
     }
 
-    static void drawNotchedArc(MatrixStack matrices, VertexConsumerProvider vertices, double innerRadius, double outerRadius, double startAngle, double arcAngle, double notchAngle, double notchSpacing, int color) {
+    static void submitNotchedArc(MatrixStack matrices, OrderedRenderCommandQueue queue, double innerRadius, double outerRadius, double startAngle, double arcAngle, double notchAngle, double notchSpacing, int color) {
         if (Math.abs(arcAngle) < INCREMENT) {
             return;
         }
@@ -118,18 +119,16 @@ public interface DrawableUtil {
             return;
         }
 
-        var segment = new ArcSegment(
+        queue.submitCustom(matrices, RenderLayers.getMagicColored(), new ArcSegment(
                 RenderLayers.getMagicColored().getRenderPipeline(),
                 Either.left(matrices.peek()),
                 startAngle, startAngle + arcAngle, innerRadius, outerRadius, color, notchAngle, notchSpacing,
                 null
-        );
-        segment.setupVertices(vertices.getBuffer(RenderLayers.getMagicColored()));
+        ));
     }
 
-
-    static void drawArc(MatrixStack matrices, VertexConsumerProvider vertices, double innerRadius, double outerRadius, double startAngle, double arcAngle, int color) {
-        drawNotchedArc(matrices, vertices, innerRadius, outerRadius, startAngle, arcAngle, 0, 0, color);
+    static void submitArc(MatrixStack matrices, OrderedRenderCommandQueue queue, double innerRadius, double outerRadius, double startAngle, double arcAngle, int color) {
+        submitNotchedArc(matrices, queue, innerRadius, outerRadius, startAngle, arcAngle, 0, 0, color);
     }
 
     public record ArcSegment(
@@ -137,7 +136,13 @@ public interface DrawableUtil {
             double startAngle, double endAngle, double innerRadius, double outerRadius, int color,
             double notchAngle, double notchSpacing,
             @Nullable ScreenRect scissorArea
-    ) implements SimpleGuiElementRenderState {
+    ) implements SimpleGuiElementRenderState, OrderedRenderCommandQueue.Custom {
+
+        @Override
+        public void render(Entry matricesEntry, VertexConsumer vertexConsumer) {
+            setupVertices(vertexConsumer);
+        }
+
         @Override
         public void setupVertices(VertexConsumer vertices) {
             if (notchAngle > 0) {

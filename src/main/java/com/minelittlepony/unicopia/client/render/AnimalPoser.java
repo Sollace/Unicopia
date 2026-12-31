@@ -1,5 +1,7 @@
 package com.minelittlepony.unicopia.client.render;
 
+import java.util.Optional;
+
 import com.minelittlepony.unicopia.client.render.entity.state.CasterState;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.render.entity.model.EntityModelPartNames;
@@ -14,7 +16,7 @@ public class AnimalPoser {
         CasterState state = CasterState.of(entity);
 
         if (state.type == EntityType.PIG) {
-            model.getPart(EntityModelPartNames.HEAD).ifPresent(part -> {
+            Optional.ofNullable(model.getRootPart().getChild(EntityModelPartNames.HEAD)).ifPresent(part -> {
                 part.originY = 12;
                 part.pitch = state.eatingHeadAngle;
             });

@@ -38,6 +38,7 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SpriteProvider;
 import net.minecraft.client.render.*;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
+import net.minecraft.client.render.entity.EntityRendererFactories;
 import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.fluid.Fluids;
@@ -71,27 +72,27 @@ public interface URenderers {
                 HeldEntityFeatureRenderer::new, DisguisedArmsFeatureRenderer::new
         );
 
-        EntityRendererRegistry.register(UEntities.THROWN_ITEM, FlyingItemEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.MUFFIN, FlyingItemEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.MAGIC_BEAM, MagicBeamEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.BUTTERFLY, ButterflyEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.FLOATING_ARTEFACT, FloatingArtefactEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.CAST_SPELL, CastSpellEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.TWITTERMITE, FairyEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.SPELLBOOK, SpellbookEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.SOMBRA, SombraEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.CRYSTAL_SHARDS, CrystalShardsEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.STORM_CLOUD, StormCloudEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.AIR_BALLOON, AirBalloonEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.FRIENDLY_CREEPER, FriendlyCreeperEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.LOOT_BUG, LootBugEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.TENTACLE, TentacleEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.IGNOMINIOUS_BULB, IgnominiousBulbEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.SPECTER, SpecterEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.MIMIC, MimicEntityRenderer::new);
-        EntityRendererRegistry.register(UEntities.PALM_BOAT, ctx -> new CustomBoatEntityRenderer<>(ctx, UEntities.PALM_BOAT, false));
-        EntityRendererRegistry.register(UEntities.PALM_CHEST_BOAT, ctx -> new CustomBoatEntityRenderer<>(ctx, UEntities.PALM_BOAT, true));
-        EntityRendererRegistry.register(UEntities.LEVITATING_ITEM, LevitatingItemEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.THROWN_ITEM, FlyingItemEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.MUFFIN, FlyingItemEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.MAGIC_BEAM, MagicBeamEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.BUTTERFLY, ButterflyEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.FLOATING_ARTEFACT, FloatingArtefactEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.CAST_SPELL, CastSpellEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.TWITTERMITE, FairyEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.SPELLBOOK, SpellbookEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.SOMBRA, SombraEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.CRYSTAL_SHARDS, CrystalShardsEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.STORM_CLOUD, StormCloudEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.AIR_BALLOON, AirBalloonEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.FRIENDLY_CREEPER, FriendlyCreeperEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.LOOT_BUG, LootBugEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.TENTACLE, TentacleEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.IGNOMINIOUS_BULB, IgnominiousBulbEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.SPECTER, SpecterEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.MIMIC, MimicEntityRenderer::new);
+        EntityRendererFactories.register(UEntities.PALM_BOAT, ctx -> new CustomBoatEntityRenderer<>(ctx, UEntities.PALM_BOAT, false));
+        EntityRendererFactories.register(UEntities.PALM_CHEST_BOAT, ctx -> new CustomBoatEntityRenderer<>(ctx, UEntities.PALM_BOAT, true));
+        EntityRendererFactories.register(UEntities.LEVITATING_ITEM, LevitatingItemEntityRenderer::new);
 
         BlockEntityRendererFactories.register(UBlockEntities.WEATHER_VANE, WeatherVaneBlockEntityRenderer::new);
         BlockEntityRendererFactories.register(UBlockEntities.FANCY_BED, CloudBedBlockEntityRenderer::new);
@@ -100,10 +101,10 @@ public interface URenderers {
 
         ColorProviderRegistry.BLOCK.register(BlockTintSource::getColor, TintedBlock.REGISTRY.stream().toArray(Block[]::new));
         ColorProviderRegistry.BLOCK.register((state, world, pos, tintIndex) -> world != null && pos != null ? BiomeColors.getFoliageColor(world, pos) : FoliageColors.DEFAULT, UBlocks.PALM_LEAVES);
-        BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutout(), UBlocks.TRANSLUCENT_BLOCKS.stream().toArray(Block[]::new));
-        BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(), UBlocks.SEMI_TRANSPARENT_BLOCKS.stream().toArray(Block[]::new));
+        BlockRenderLayerMap.INSTANCE.putBlocks(TexturedRenderLayers.getEntityCutout(), UBlocks.TRANSLUCENT_BLOCKS.stream().toArray(Block[]::new));
+        BlockRenderLayerMap.INSTANCE.putBlocks(TexturedRenderLayers.getBlockTranslucentCull(), UBlocks.SEMI_TRANSPARENT_BLOCKS.stream().toArray(Block[]::new));
         // for lava boats
-        BlockRenderLayerMap.INSTANCE.putFluids(RenderLayer.getTranslucent(), Fluids.LAVA, Fluids.FLOWING_LAVA);
+        BlockRenderLayerMap.INSTANCE.putFluids(TexturedRenderLayers.getBlockTranslucentCull(), Fluids.LAVA, Fluids.FLOWING_LAVA);
         LeavesAdditionsModel.bootstrap();
 
         UItemPredicates.bootstrap();

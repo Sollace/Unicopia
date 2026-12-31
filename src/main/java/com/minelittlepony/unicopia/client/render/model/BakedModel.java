@@ -8,7 +8,9 @@ import org.joml.Vector4f;
 import com.minelittlepony.unicopia.client.render.RenderUtil;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.util.math.MatrixStack;
 
 public class BakedModel {
@@ -30,6 +32,24 @@ public class BakedModel {
 
     protected void addVertex(float x, float y, float z, float u, float v) {
         vertices.add(new RenderUtil.Vertex(x, y, z, u, v));
+    }
+
+    public final void submit(MatrixStack matrices, RenderLayer layer, OrderedRenderCommandQueue queue, int light, int overlay, float scale, int color) {
+        scale = Math.abs(scale);
+        if (scale < 0.001F) {
+            return;
+        }
+        matrices.push();
+        matrices.scale(scale, scale, scale);
+        queue.submitCustom(matrices, layer, (transform, buffer) -> {
+            for (RenderUtil.Vertex vertex : vertices) {
+                Vector4f pos = vertex.position(transform.getPositionMatrix());
+                Vector4f tex = vertex.texture(textureMatrix);
+                buffer.vertex(pos.x, pos.y, pos.z, color, tex.x, tex.y, overlay, light, 0, 0, 0);
+            }
+            textureMatrix.identity();
+        });
+        matrices.pop();
     }
 
     public final void render(MatrixStack matrices, VertexConsumer buffer, int light, int overlay, float scale, int color) {

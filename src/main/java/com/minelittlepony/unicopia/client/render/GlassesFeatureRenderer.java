@@ -9,6 +9,7 @@ import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.EntityModelPartNames;
@@ -33,7 +34,7 @@ public class GlassesFeatureRenderer<S extends BipedEntityRenderState, E extends 
     }
 
     @Override
-    public void render(MatrixStack matrices, VertexConsumerProvider renderContext, int lightUv, S entity, float limbDistance, float limbAngle) {
+    public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int lightUv, S entity, float limbDistance, float limbAngle) {
         var casterState = CasterState.of(entity);
 
         if (!casterState.eyewear.empty) {
@@ -41,15 +42,15 @@ public class GlassesFeatureRenderer<S extends BipedEntityRenderState, E extends 
 
             VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(texture), false);
 
-            model.setAngles(entity, context.getModel());
+            model.setAngles(context.getModel());
             model.render(matrices, consumer, lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE);
         }
     }
 
-    public static class GlassesModel extends Model {
+    public static class GlassesModel extends Model<Object> {
 
         public GlassesModel(ModelPart tree) {
-            super(tree, RenderLayer::getEntityTranslucent);
+            super(tree, RenderLayers::entityTranslucent);
         }
 
         public static TexturedModelData getData(Dilation dilation, int y, int z) {
@@ -62,9 +63,8 @@ public class GlassesFeatureRenderer<S extends BipedEntityRenderState, E extends 
             return TexturedModelData.of(data, 64, 32);
         }
 
-        public void setAngles(BipedEntityRenderState entity, BipedEntityModel<?> biped) {
-            root.getChild(EntityModelPartNames.HEAD).copyTransform(biped.head);
-            root.getChild(EntityModelPartNames.HAT).copyTransform(biped.head);
+        public void setAngles(BipedEntityModel<?> biped) {
+            copyTransforms(biped);
         }
     }
 }

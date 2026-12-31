@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.minelittlepony.unicopia.client.FirstPersonRendererOverrides;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.render.item.HeldItemRenderer.HandRenderType;
 import net.minecraft.client.util.math.MatrixStack;
@@ -33,7 +33,7 @@ abstract class MixinHeldItemRenderer implements FirstPersonRendererOverrides.Arm
 
     @Override
     @Invoker("renderArmHoldingItem")
-    public abstract void invokeRenderArmHoldingItem(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, float equipProgress, float swingProgress, Arm arm);
+    public abstract void invokeRenderArmHoldingItem(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, float equipProgress, float swingProgress, Arm arm);
 
     @Override
     public float getEquipProgress(Hand hand, float tickDelta) {
@@ -53,7 +53,7 @@ abstract class MixinHeldItemRenderer implements FirstPersonRendererOverrides.Arm
     }
 
     @Inject(
-        method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider$Immediate;Lnet/minecraft/client/network/ClientPlayerEntity;I)V",
+        method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/network/ClientPlayerEntity;I)V",
         at = @At(
             value = "FIELD",
             target = "net/minecraft/client/render/item/HeldItemRenderer$HandRenderType.renderMainHand:Z",
@@ -61,8 +61,8 @@ abstract class MixinHeldItemRenderer implements FirstPersonRendererOverrides.Arm
             shift = Shift.BEFORE
         ),
         cancellable = true)
-    private void onRenderItem(float tickDelta, MatrixStack matrices, VertexConsumerProvider.Immediate vertexConsumers, ClientPlayerEntity player, int light, CallbackInfo info) {
-        if (FirstPersonRendererOverrides.INSTANCE.beforeRenderHands(this, tickDelta, matrices, vertexConsumers, player, light)) {
+    private void onRenderItem(float tickDelta, MatrixStack matrices, OrderedRenderCommandQueue queue, ClientPlayerEntity player, int light, CallbackInfo info) {
+        if (FirstPersonRendererOverrides.INSTANCE.beforeRenderHands(this, tickDelta, matrices, queue, player, light)) {
             info.cancel();
         }
     }

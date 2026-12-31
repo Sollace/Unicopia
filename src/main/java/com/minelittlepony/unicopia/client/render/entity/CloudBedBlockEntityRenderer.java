@@ -181,7 +181,7 @@ public class CloudBedBlockEntityRenderer implements BlockEntityRenderer<CloudBed
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180 + direction.getPositiveHorizontalDegrees()), 0.5F, 0.5F, 0.5F);
     }
 
-    static class State extends BlockEntityRenderState {
+    public static class State extends BlockEntityRenderState {
         public CloudBedBlock.SheetPattern pattern = CloudBedBlock.SheetPattern.NONE;
         public String base = "";
         public Direction facing = Direction.NORTH;

@@ -8,7 +8,7 @@ import com.minelittlepony.unicopia.entity.player.Pony;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.state.BipedEntityRenderState;
 import net.minecraft.client.render.item.HeldItemRenderer;
@@ -25,10 +25,10 @@ public class FirstPersonRendererOverrides {
     }
 
     @SuppressWarnings("unchecked")
-    public boolean beforeRenderHands(ArmRenderer sender, float tickDelta, MatrixStack matrices, VertexConsumerProvider.Immediate vertexConsumers, ClientPlayerEntity player, int light) {
+    public boolean beforeRenderHands(ArmRenderer sender, float tickDelta, MatrixStack matrices, OrderedRenderCommandQueue queue, ClientPlayerEntity player, int light) {
         var root = AccessoryFeatureRenderer.FeatureRoot.of(player);
         var state = ((EntityRenderer<PlayerEntity, BipedEntityRenderState>)root).getAndUpdateRenderState(player, tickDelta);
-        boolean cancelled = root != null && ((AccessoryFeatureRenderer<BipedEntityRenderState, ?>)root.getAccessories()).beforeRenderArms(sender, matrices, vertexConsumers, state, light);
+        boolean cancelled = root != null && ((AccessoryFeatureRenderer<BipedEntityRenderState, ?>)root.getAccessories()).beforeRenderArms(sender, matrices, queue, state, light);
 
         if (cancelled) {
             return true;
@@ -41,13 +41,13 @@ public class FirstPersonRendererOverrides {
 
             if (player.getMainHandStack().isEmpty()) {
                 matrices.push();
-                sender.invokeRenderArmHoldingItem(matrices, vertexConsumers, light, 1 - sender.getEquipProgress(Hand.MAIN_HAND, tickDelta), hand == Hand.MAIN_HAND ? swingProgress : 0, player.getMainArm());
+                sender.invokeRenderArmHoldingItem(matrices, queue, light, 1 - sender.getEquipProgress(Hand.MAIN_HAND, tickDelta), hand == Hand.MAIN_HAND ? swingProgress : 0, player.getMainArm());
                 matrices.pop();
             }
 
             if (player.getOffHandStack().isEmpty()) {
                 matrices.push();
-                sender.invokeRenderArmHoldingItem(matrices, vertexConsumers, light, 1 - sender.getEquipProgress(Hand.OFF_HAND, tickDelta), hand == Hand.OFF_HAND ? swingProgress : 0, player.getMainArm().getOpposite());
+                sender.invokeRenderArmHoldingItem(matrices, queue, light, 1 - sender.getEquipProgress(Hand.OFF_HAND, tickDelta), hand == Hand.OFF_HAND ? swingProgress : 0, player.getMainArm().getOpposite());
                 matrices.pop();
             }
         }
@@ -55,7 +55,7 @@ public class FirstPersonRendererOverrides {
     }
 
     public interface ArmRenderer {
-        void invokeRenderArmHoldingItem(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, float equipProgress, float swingProgress, Arm arm);
+        void invokeRenderArmHoldingItem(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, float equipProgress, float swingProgress, Arm arm);
 
         float getEquipProgress(Hand hand, float tickDelta);
     }

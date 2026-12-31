@@ -17,7 +17,6 @@ import com.minelittlepony.unicopia.entity.Physics;
 import com.minelittlepony.unicopia.entity.behaviour.Disguise;
 import com.minelittlepony.unicopia.entity.duck.LavaAffine;
 import com.minelittlepony.unicopia.entity.player.Pony;
-import com.minelittlepony.unicopia.util.ColorHelper;
 import com.minelittlepony.unicopia.util.Untyped;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.*;
@@ -141,7 +140,7 @@ public class WorldRenderDelegate {
     public VertexConsumerProvider applyOverlays(Entity entity, VertexConsumerProvider vertices, float tickDelta) {
         if (entity instanceof BoatEntity && entity instanceof LavaAffine affine && affine.isLavaAffine()) {
             Identifier frostingTexture = Unicopia.id("textures/entity/" + EntityType.getId(entity.getType()).getPath() + "/frosting.png");
-            vertices = RenderLayerUtil.createUnionBuffer(vertices, texture -> RenderLayer.getEntityTranslucent(frostingTexture));
+            vertices = RenderLayerUtil.createUnionBuffer(vertices, texture -> RenderLayers.entityTranslucent(frostingTexture));
         }
 
         if (Equine.of(entity).orElse(null) instanceof Creature creature && creature.isMinion()) {

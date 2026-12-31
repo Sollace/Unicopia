@@ -2,25 +2,28 @@ package com.minelittlepony.unicopia.client.render.entity;
 
 import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.block.WeatherVaneBlock;
-import com.minelittlepony.unicopia.block.WeatherVaneBlock.WeatherVane;
+import com.minelittlepony.unicopia.client.render.RenderLayers;
+
 import net.minecraft.client.model.*;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
+import net.minecraft.client.render.block.entity.state.BlockEntityRenderState;
+import net.minecraft.client.render.command.ModelCommandRenderer;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Colors;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 
-public class WeatherVaneBlockEntityRenderer implements BlockEntityRenderer<WeatherVaneBlock.WeatherVane> {
+public class WeatherVaneBlockEntityRenderer implements BlockEntityRenderer<WeatherVaneBlock.WeatherVane, WeatherVaneBlockEntityRenderer.State> {
     private static final Identifier TEXTURE = Unicopia.id("textures/entity/weather_vane.png");
 
-    private final ModelPart root;
-    private final ModelPart pole;
+    private final WeatherVaneModel model = new WeatherVaneModel(getTexturedModelData().createModel());
 
     public WeatherVaneBlockEntityRenderer(BlockEntityRendererFactory.Context ctx) {
-        root = getTexturedModelData().createModel();
-        pole = root.getChild("pole");
+
     }
 
     private static TexturedModelData getTexturedModelData() {
@@ -43,16 +46,42 @@ public class WeatherVaneBlockEntityRenderer implements BlockEntityRenderer<Weath
         return TexturedModelData.of(modelData, 64, 32);
     }
 
+    @Override
+    public State createRenderState() {
+        return new State();
+    }
 
     @Override
-    public void render(WeatherVane entity, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay, Vec3d cameraPos) {
+    public void updateRenderState(WeatherVaneBlock.WeatherVane data, State state, float tickProgress, Vec3d cameraPos, ModelCommandRenderer.CrumblingOverlayCommand crumblingOverlay) {
+        BlockEntityRenderer.super.updateRenderState(data, state, tickProgress, cameraPos, crumblingOverlay);
+        state.yaw = data.getAngle(tickProgress);
+    }
+
+    @Override
+    public void render(State state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState) {
         matrices.push();
         matrices.scale(1, -1, -1);
         matrices.translate(0.5F, 0, -0.5F);
-
-        pole.yaw = entity.getAngle(tickDelta);
-        root.render(matrices, vertices.getBuffer(RenderLayer.getEntityCutoutNoCull(TEXTURE, true)), light, overlay);
-
+        queue.submitModel(model, state, matrices, model.getLayer(TEXTURE), state.lightmapCoordinates, OverlayTexture.DEFAULT_UV, Colors.WHITE, null, 0, state.crumblingOverlay);
         matrices.pop();
+    }
+
+    public static class State extends BlockEntityRenderState {
+        public float yaw;
+    }
+
+    static class WeatherVaneModel extends Model<State> {
+        private final ModelPart pole;
+
+        public WeatherVaneModel(ModelPart root) {
+            super(root, texture -> RenderLayers.entityCutoutNoCull(texture, true));
+            pole = root.getChild("pole");
+        }
+
+        @Override
+        public void setAngles(State state) {
+            super.setAngles(state);
+            pole.yaw = state.yaw;
+        }
     }
 }

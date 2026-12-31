@@ -12,9 +12,9 @@ import com.minelittlepony.unicopia.ability.magic.spell.effect.CustomisedSpellTyp
 import com.minelittlepony.unicopia.client.gui.DrawableUtil;
 import com.minelittlepony.unicopia.client.render.entity.state.CasterState;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexConsumerProvider.Immediate;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.render.item.ItemRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.util.Colors;
@@ -43,6 +43,11 @@ public abstract class SpellRenderer<T extends Spell, S extends SpellRenderer.Spe
         state.casterState = casterState;
         state.uuid = spell.getUuid();
         state.type = spell.getTypeAndTraits();
+        if (EquinePredicates.IS_CASTER.test(client.player) && !(casterState.isCamera || casterState.isProjectile)) {
+            client.getItemModelManager().updateForNonLivingEntity(state.gemState, state.type.getDefaultStack(), ItemDisplayContext.FIXED, caster.asEntity());
+        } else {
+            state.gemState.clear();
+        }
     }
 
     public abstract S createRenderState();
@@ -51,53 +56,48 @@ public abstract class SpellRenderer<T extends Spell, S extends SpellRenderer.Spe
         return true;
     }
 
-    public void render(MatrixStack matrices, VertexConsumerProvider vertices, S spell, int light) {
-        if (spell.casterState.isCamera || spell.casterState.isProjectile) {
-            return;
-        }
-
-        if (EquinePredicates.IS_CASTER.test(client.player)) {
-            renderGemstone(matrices, vertices, spell, light);
+    public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, S spell, int light) {
+        if (!state.gemState.isEmpty()) {
+            renderGemstone(matrices, queue, spell, light);
         }
     }
 
-    private void renderGemstone(MatrixStack matrices, VertexConsumerProvider vertices, S spell, int light) {
-
+    private void renderGemstone(MatrixStack matrices, OrderedRenderCommandQueue queue, S spell, int light) {
         matrices.push();
         float scale = 1/8F;
         matrices.scale(scale, scale, scale);
 
-        transformGemstone(matrices, vertices, spell);
+        transformGemstone(matrices, queue, spell);
         matrices.push();
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(spell.casterState.entityState.age));
 
-        client.getItemRenderer().renderItem(spell.type.getDefaultStack(), ItemDisplayContext.FIXED, light, 0, matrices, vertices, null, 0);
+        spell.gemState.render(matrices, queue, light, OverlayTexture.DEFAULT_UV, 0);
         matrices.pop();
 
         if (spell instanceof TimedSpell timed) {
             if (spell.casterState.gemYaw != 0) {
                 matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(spell.casterState.gemYaw));
             }
-            renderCountdown(matrices, vertices, timed, spell.casterState.entityState.age);
+            renderCountdown(matrices, queue, timed, spell.casterState.entityState.age);
         }
 
         matrices.pop();
     }
 
-    protected void renderCountdown(MatrixStack matrices, VertexConsumerProvider vertices, TimedSpell spell, float tickDelta) {
+    protected void renderCountdown(MatrixStack matrices, OrderedRenderCommandQueue queue, TimedSpell spell, float tickDelta) {
         float radius = 0.6F;
         float timeRemaining = spell.getTimer().getPercentTimeRemaining(tickDelta);
 
         matrices.push();
         matrices.multiply(client.getEntityRenderDispatcher().camera.getRotation().invert(new Quaternionf()));
 
-        DrawableUtil.drawArc(matrices, vertices, radius, radius + 0.3F, 0, DrawableUtil.TAU * timeRemaining,
+        DrawableUtil.submitArc(matrices, queue, radius, radius + 0.3F, 0, DrawableUtil.TAU * timeRemaining,
                 ColorHelper.lerp(MathHelper.clamp(timeRemaining * 4, 0, 1), Colors.BLUE, Colors.WHITE)
         );
         matrices.pop();
     }
 
-    protected void transformGemstone(MatrixStack matrices, VertexConsumerProvider vertices, S spell) {
+    protected void transformGemstone(MatrixStack matrices, OrderedRenderCommandQueue queue, S spell) {
         float y = spell.casterState.isPlacement ? 1 : -spell.casterState.entityState.height;
         matrices.translate(0, y * 8 + MathHelper.sin(spell.casterState.entityState.age / 3F) * 0.2F, 0);
     }
@@ -106,5 +106,7 @@ public abstract class SpellRenderer<T extends Spell, S extends SpellRenderer.Spe
         public CasterState casterState;
         public UUID uuid;
         public CustomisedSpellType<?> type;
+
+        public final ItemRenderState gemState = new ItemRenderState();
     }
 }

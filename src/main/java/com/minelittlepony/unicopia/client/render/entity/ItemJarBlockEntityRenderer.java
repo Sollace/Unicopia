@@ -1,6 +1,7 @@
 package com.minelittlepony.unicopia.client.render.entity;
 
 import java.util.Arrays;
+import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -10,6 +11,7 @@ import com.minelittlepony.unicopia.block.ItemJarBlock.FluidJarContents;
 import com.minelittlepony.unicopia.block.jar.ItemsJarContents;
 import com.minelittlepony.unicopia.block.jar.FakeFluidJarContents;
 import com.minelittlepony.unicopia.block.jar.EntityJarContents;
+import com.minelittlepony.unicopia.client.render.RenderLayers;
 import com.minelittlepony.unicopia.client.render.model.CubeModel;
 import com.minelittlepony.unicopia.util.FluidHelper;
 import com.minelittlepony.unicopia.util.PosHelper;
@@ -18,12 +20,17 @@ import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.item.ItemModelManager;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.render.entity.EntityRenderDispatcher;
-import net.minecraft.client.render.item.ItemRenderer;
+import net.minecraft.client.render.block.entity.state.BlockEntityRenderState;
+import net.minecraft.client.render.command.ModelCommandRenderer;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.render.entity.EntityRenderManager;
+import net.minecraft.client.render.entity.state.EntityRenderState;
+import net.minecraft.client.render.item.ItemRenderState;
+import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.command.argument.EntityAnchorArgumentType.EntityAnchor;
@@ -33,7 +40,6 @@ import net.minecraft.fluid.Fluid;
 import net.minecraft.fluid.FluidState;
 import net.minecraft.fluid.Fluids;
 import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ColorHelper;
 import net.minecraft.util.math.Direction;
@@ -43,41 +49,89 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.World;
 
-public class ItemJarBlockEntityRenderer implements BlockEntityRenderer<ItemJarBlock.TileData> {
+public class ItemJarBlockEntityRenderer implements BlockEntityRenderer<ItemJarBlock.TileData, ItemJarBlockEntityRenderer.State> {
     private static final Direction[] GLASS_SIDES = Arrays.stream(PosHelper.ALL).filter(i -> i != Direction.UP).toArray(Direction[]::new);
-    private final ItemRenderer itemRenderer;
-    private final EntityRenderDispatcher dispatcher;
+    private final ItemModelManager itemModelManager;
+    private final EntityRenderManager dispatcher;
 
     public ItemJarBlockEntityRenderer(BlockEntityRendererFactory.Context ctx) {
-        itemRenderer = ctx.getItemRenderer();
-        dispatcher = ctx.getEntityRenderDispatcher();
+        itemModelManager = ctx.itemModelManager();
+        dispatcher = ctx.entityRenderDispatcher();
+    }
+
+
+    @Override
+    public State createRenderState() {
+        return new State();
     }
 
     @Override
-    public void render(ItemJarBlock.TileData data, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay, Vec3d cameraPos) {
-
-        ItemsJarContents items = data.getItems();
+    public void updateRenderState(ItemJarBlock.TileData data, State state, float tickProgress, Vec3d cameraPos, @Nullable ModelCommandRenderer.CrumblingOverlayCommand crumblingOverlay) {
+        BlockEntityRenderer.super.updateRenderState(data, state, tickProgress, cameraPos, crumblingOverlay);
+        @Nullable ItemsJarContents items = data.getItems();
         if (items != null) {
-            renderItemStacks(data, items, tickDelta, matrices, vertices, light, overlay);
+            state.items = items.stacks().stream().map(stack -> {
+               var itemState = new ItemRenderState();
+               itemModelManager.update(itemState, stack, ItemDisplayContext.FIXED, null, null, 0);
+               return itemState;
+            }).toList();
+        } else {
+            state.items = List.of();
         }
-
-        EntityJarContents entity = data.getEntity();
+        @Nullable EntityJarContents entity = data.getEntity();
         if (entity != null) {
-            renderEntity(data, entity, tickDelta, matrices, vertices, light, overlay);
+            PlayerEntity player = MinecraftClient.getInstance().player;
+            int age = player == null ? 0 : player.age;
+
+            Entity e = entity.entity().get();
+            e.age = age;
+
+            if (player != null) {
+                Vec3d center = data.getPos().toCenterPos();
+                Vec3d observerPos = MinecraftClient.getInstance().gameRenderer.getCamera().getCameraPos();
+                e.setPosition(center);
+                e.lookAt(EntityAnchor.FEET, observerPos);
+            }
+
+            state.entityState = dispatcher.getAndUpdateRenderState(e, tickProgress);
+
+            float size = Math.max(state.entityState.width, state.entityState.height);
+            float desiredSize = 0.25F;
+            state.entityScale = desiredSize / size;
+            float eyePos = state.entityState.standingEyeHeight * state.entityScale;
+            state.entityState.positionOffset = new Vec3d(0, MathHelper.sin(state.entityState.age / 19F) * 0.02F - eyePos, 0);
+        } else {
+            state.entityState = null;
         }
 
+        state.fluidSprites = null;
         FluidJarContents fluid = data.getFluid();
         if (fluid != null) {
-            renderFluid(data, fluid, tickDelta, matrices, vertices, light, overlay);
-        }
-
-        FakeFluidJarContents milk = data.getFakeFluid();
-        if (milk != null) {
-            renderFluid(data, Fluids.WATER.getDefaultState(), milk.color(), FluidConstants.BUCKET, tickDelta, matrices, vertices, light, overlay);
+            FluidState fluidState = FluidHelper.getFullFluidState(fluid.fluid());
+            state.fluidSprites = getFluidSprite(data.getWorld(), data.getPos(), fluidState);
+            state.fluidColor = getFluidColor(data.getWorld(), data.getPos(), fluidState);
+            state.fluidLevel = fluid.amount();
+        } else {
+            FakeFluidJarContents milk = data.getFakeFluid();
+            if (milk != null) {
+                state.fluidSprites = getFluidSprite(data.getWorld(), data.getPos(), Fluids.WATER.getDefaultState());
+                state.fluidColor = milk.color();
+                state.fluidLevel = FluidConstants.BUCKET;
+            }
         }
     }
 
-    private void renderItemStacks(ItemJarBlock.TileData data, ItemsJarContents items, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay) {
+    @Override
+    public void render(State state, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState) {
+        renderItemStacks(state.pos.asLong(), state.items, state.lightmapCoordinates, matrices, queue);
+        renderEntity(state.entityScale, state.entityState, matrices, queue, cameraState);
+        renderFluid(state.fluidSprites, state.fluidLevel, state.fluidColor, state.lightmapCoordinates, matrices, queue);
+    }
+
+    private void renderItemStacks(long seed, List<ItemRenderState> items, int light, MatrixStack matrices, OrderedRenderCommandQueue queue) {
+        if (items.isEmpty()) {
+            return;
+        }
         float itemScale = 0.35F;
         Quaternionf rotation = new Quaternionf();
 
@@ -86,84 +140,70 @@ public class ItemJarBlockEntityRenderer implements BlockEntityRenderer<ItemJarBl
         matrices.multiply(rotation.rotationX(MathHelper.HALF_PI));
         matrices.scale(itemScale, itemScale, itemScale);
 
-        Random rng = Random.create(data.getPos().asLong());
+        Random rng = Random.create(seed);
 
         float y = 0;
-        for (ItemStack stack : items.stacks()) {
+        for (ItemRenderState stack : items) {
             matrices.push();
 
             matrices.translate((rng.nextFloat() - 0.5F) * 0.5F, (rng.nextFloat() - 0.5F) * 0.8F, -0.05 + y);
             matrices.multiply(rotation.rotationXYZ((rng.nextFloat() * MathHelper.TAU) - MathHelper.PI, 0, (rng.nextFloat() * MathHelper.TAU) - MathHelper.PI));
             y -= 0.1F;
-            itemRenderer.renderItem(stack, ItemDisplayContext.FIXED, light, overlay, matrices, vertices, data.getWorld(), 0);
+            stack.render(matrices, queue, light, OverlayTexture.DEFAULT_UV, 0);
             matrices.pop();
         }
         matrices.pop();
     }
 
-    private void renderEntity(ItemJarBlock.TileData data, EntityJarContents entity, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay) {
-        Entity e = entity.entity().get();
-        if (e != null) {
-
-            PlayerEntity player = MinecraftClient.getInstance().player;
-            int age = player == null ? 0 : player.age;
-
-            float fullTick = age + tickDelta;
-
-            float size = Math.max(e.getWidth(), e.getHeight());
-            float desiredSize = 0.25F;
-            float scale = desiredSize / size;
-            float eyePos = (e.getEyeHeight(e.getPose())) * scale;
-
-            if (player != null) {
-                Vec3d center = data.getPos().toCenterPos();
-                Vec3d observerPos = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
-                e.setPosition(center);
-                e.lookAt(EntityAnchor.FEET, observerPos);
-            }
-
-            matrices.push();
-            matrices.translate(0.5, 0.48 + MathHelper.sin(fullTick / 19F) * 0.02F - eyePos, 0.5);
-            matrices.scale(scale, scale, scale);
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(10 * MathHelper.sin(fullTick / 19F)));
-            dispatcher.render(e, 0, 0, 0, tickDelta, matrices, vertices, light);
-            matrices.pop();
+    private void renderEntity(float scale, EntityRenderState entityState, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState) {
+        if (entityState == null) {
+            return;
         }
-    }
 
-    private void renderFluid(ItemJarBlock.TileData data, FluidJarContents fluid, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay) {
-        FluidState state = FluidHelper.getFullFluidState(fluid.fluid());
-        int color = getFluidColor(data.getWorld(), data.getPos(), state);
-        renderFluid(data, state, color, fluid.amount(), tickDelta, matrices, vertices, light, overlay);
-    }
-
-    private void renderFluid(ItemJarBlock.TileData data, FluidState state, int color, long amount, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertices, int light, int overlay) {
-        Sprite[] sprite = getFluidSprite(data.getWorld(), data.getPos(), state);
         matrices.push();
-        Sprite topSprite = sprite[0];
-        float height = 0.6F * (amount / (float)FluidConstants.BUCKET);
-        boolean opaque = ColorHelper.getAlphaFloat(color) >= 1;
-        CubeModel.render(
-                matrices,
-                vertices.getBuffer(opaque ? RenderLayer.getEntitySolid(topSprite.getAtlasId()) : RenderLayer.getEntityTranslucent(topSprite.getAtlasId())),
-                topSprite.getMinU(), topSprite.getMinV(),
-                topSprite.getMaxU(), topSprite.getMaxV(),
-                0.28F, 0.01F, 0.28F,
-                0.73F, 0.01F + height, 0.73F,
-                color | 0xFF000000,
-                light, overlay, Direction.UP
-        );
-        Sprite sideSprite = sprite[sprite.length - 1];
-        CubeModel.render(
-                matrices,
-                vertices.getBuffer(opaque ? RenderLayer.getEntitySolid(sideSprite.getAtlasId()) : RenderLayer.getEntityTranslucent(sideSprite.getAtlasId())),
-                sideSprite.getMinU(), sideSprite.getMinV(),
-                sideSprite.getMaxU(), sideSprite.getMaxV(),
-                0.28F, 0.01F, 0.28F,
-                0.73F, 0.01F + height, 0.73F,
-                color | 0xFF000000,
-                light, overlay, GLASS_SIDES
-        );
+        matrices.translate(entityState.positionOffset.x + 0.5, entityState.positionOffset.y + 0.48, entityState.positionOffset.z + 0.5);
+        matrices.scale(scale, scale, scale);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(10 * MathHelper.sin(entityState.age / 19F)));
+        dispatcher.render(entityState, cameraState, 0, 0, 0, matrices, queue);
+        matrices.pop();
+    }
+
+    private void renderFluid(@Nullable Sprite[] fluidSprites, long fluidLevel, int fluidColor, int light, MatrixStack matrices, OrderedRenderCommandQueue queue) {
+        if (fluidSprites == null || fluidLevel == 0) {
+            return;
+        }
+        matrices.push();
+        Sprite topSprite = fluidSprites[0];
+        float height = 0.6F * (fluidLevel / (float)FluidConstants.BUCKET);
+        boolean opaque = ColorHelper.getAlphaFloat(fluidColor) >= 1;
+
+        int color = ColorHelper.fullAlpha(fluidColor);
+
+        queue.submitCustom(matrices, opaque ? RenderLayers.entitySolid(topSprite.getAtlasId()) : RenderLayers.entityTranslucent(topSprite.getAtlasId()), (transform, buffer) -> {
+            CubeModel.render(
+                    matrices,
+                    buffer,
+                    topSprite.getMinU(), topSprite.getMinV(),
+                    topSprite.getMaxU(), topSprite.getMaxV(),
+                    0.28F, 0.01F, 0.28F,
+                    0.73F, 0.01F + height, 0.73F,
+                    color,
+                    light, OverlayTexture.DEFAULT_UV, Direction.UP
+            );
+        });
+        Sprite sideSprite = fluidSprites[fluidSprites.length - 1];
+        queue.submitCustom(matrices, opaque ? RenderLayers.entitySolid(sideSprite.getAtlasId()) : RenderLayers.entityTranslucent(sideSprite.getAtlasId()), (transform, buffer) -> {
+            CubeModel.render(
+                    matrices,
+                    buffer,
+                    sideSprite.getMinU(), sideSprite.getMinV(),
+                    sideSprite.getMaxU(), sideSprite.getMaxV(),
+                    0.28F, 0.01F, 0.28F,
+                    0.73F, 0.01F + height, 0.73F,
+                    color,
+                    light, OverlayTexture.DEFAULT_UV, GLASS_SIDES
+            );
+        });
         matrices.pop();
     }
 
@@ -182,4 +222,18 @@ public class ItemJarBlockEntityRenderer implements BlockEntityRenderer<ItemJarBl
         }
         return handler;
     }
+
+    public static class State extends BlockEntityRenderState {
+        public List<ItemRenderState> items = List.of();
+
+        @Nullable
+        public Sprite[] fluidSprites;
+        public int fluidColor;
+        public long fluidLevel;
+
+        @Nullable
+        public EntityRenderState entityState;
+        public float entityScale;
+    }
+
 }

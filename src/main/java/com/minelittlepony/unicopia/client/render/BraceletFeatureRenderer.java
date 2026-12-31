@@ -16,6 +16,7 @@ import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.ArmorStandEntityRenderer;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
@@ -28,6 +29,7 @@ import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.client.util.SkinTextures;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerSkinType;
 import net.minecraft.util.*;
 
 public class BraceletFeatureRenderer<S extends BipedEntityRenderState, E extends LivingEntity> implements AccessoryFeatureRenderer.Feature<S> {
@@ -47,19 +49,19 @@ public class BraceletFeatureRenderer<S extends BipedEntityRenderState, E extends
     }
 
     @Override
-    public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, S entity, float limbAngle, float limbDistance) {
+    public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, S entity, float limbAngle, float limbDistance) {
         CasterState caster = CasterState.of(entity);
-        renderBangleThirdPerson(caster.mainhandBangle, matrices, vertexConsumers, light, entity, limbDistance, limbAngle, entity.mainArm);
-        renderBangleThirdPerson(caster.offhandBangle, matrices, vertexConsumers, light, entity, limbDistance, limbAngle, entity.mainArm.getOpposite());
+        renderBangleThirdPerson(caster.mainhandBangle, matrices, queue, light, entity, limbDistance, limbAngle, entity.mainArm);
+        renderBangleThirdPerson(caster.offhandBangle, matrices, queue, light, entity, limbDistance, limbAngle, entity.mainArm.getOpposite());
     }
 
-    private void renderBangleThirdPerson(BangleState state, MatrixStack stack, VertexConsumerProvider renderContext, int lightUv, S entity, float limbDistance, float limbAngle, Arm mainArm) {
+    private void renderBangleThirdPerson(BangleState state, MatrixStack stack, OrderedRenderCommandQueue queue, int lightUv, S entity, float limbDistance, float limbAngle, Arm mainArm) {
         if (state.empty) {
             return;
         }
         int j = state.color;
 
-        boolean alex = entity instanceof PlayerEntityRenderState s && s.skinTextures.model() == SkinTextures.CloudChestModel.SLIM;
+        boolean alex = entity instanceof PlayerEntityRenderState s && s.skinTextures.model() == PlayerSkinType.SLIM;
 
         BraceletModel model = alex ? alexModel : steveModel;
         boolean isLeft = mainArm == Arm.LEFT;
@@ -80,7 +82,7 @@ public class BraceletFeatureRenderer<S extends BipedEntityRenderState, E extends
     }
 
     @Override
-    public void renderArm(MatrixStack stack, VertexConsumerProvider renderContext, int lightUv, S entity, ModelPart armModel, Arm arm) {
+    public void renderArm(MatrixStack stack, OrderedRenderCommandQueue queue, int light, S entity, ModelPart armModel, Arm arm) {
         var state = CasterState.of(entity);
         var bangle = arm == entity.mainArm ? state.mainhandBangle : state.offhandBangle;
         if (!bangle.empty) {
@@ -90,22 +92,22 @@ public class BraceletFeatureRenderer<S extends BipedEntityRenderState, E extends
                 stack.translate(0, -0.1, 0);
             }
 
-            VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(TEXTURE), false);
+            VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayers.armorCutoutNoCull(TEXTURE), false);
             boolean alex = entity instanceof PlayerEntityRenderState s && s.skinTextures.model() == SkinTextures.CloudChestModel.SLIM;
             BraceletModel model = alex ? alexModel : steveModel;
             model.setAngles(context.getModel());
             model.setVisible(arm);
-            model.render(stack, consumer, bangle.glowing ? LightmapTextureManager.MAX_LIGHT_COORDINATE : lightUv, OverlayTexture.DEFAULT_UV, bangle.color);
+            model.render(stack, consumer, bangle.glowing ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light, OverlayTexture.DEFAULT_UV, bangle.color);
         }
     }
 
-    public static class BraceletModel extends Model {
+    public static class BraceletModel extends Model<Object> {
 
         private final ModelPart leftArm;
         private final ModelPart rightArm;
 
         public BraceletModel(ModelPart tree) {
-            super(tree, RenderLayer::getEntityTranslucent);
+            super(tree, RenderLayers::entityTranslucent);
             this.leftArm = tree.getChild(EntityModelPartNames.LEFT_ARM);
             this.rightArm = tree.getChild(EntityModelPartNames.RIGHT_ARM);
         }
@@ -127,8 +129,7 @@ public class BraceletFeatureRenderer<S extends BipedEntityRenderState, E extends
         }
 
         public void setAngles(BipedEntityModel<?> biped) {
-            leftArm.copyTransform(biped.leftArm);
-            rightArm.copyTransform(biped.rightArm);
+            copyTransforms(biped);
         }
 
         public void setVisible(Arm arm) {

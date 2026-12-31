@@ -46,14 +46,11 @@ class EntityDisguiseRenderer {
 
         BlockEntity blockEntity = appearance.getBlockEntity();
         if (blockEntity != null) {
-            blockEntity.setWorld(e.getWorld());
+            blockEntity.setWorld(e.getEntityWorld());
         }
 
         int fireTicks = pony.asEntity().doesRenderOnFire() ? 1 : 0;
 
-        if (delegate.client.getEntityRenderDispatcher().shouldRenderHitboxes()) {
-            e.setBoundingBox(pony.asEntity().getBoundingBox());
-        }
         e.setFireTicks(fireTicks);
 
         appearance.getAttachments().forEach(attachment -> {
@@ -71,7 +68,7 @@ class EntityDisguiseRenderer {
             float tickDelta, MatrixStack matrices, VertexConsumerProvider vertices, int light) {
         Entity entity = appearance.getEntity();
 
-        Vec3d cameraPos = delegate.client.gameRenderer.getCamera().getPos();
+        Vec3d cameraPos = delegate.client.gameRenderer.getCamera().getCameraPos();
 
         if (appearance.isAxisAligned() && (x != 0 || y != 0 || z != 0)) {
             x = MathHelper.lerp(tickDelta, entity.lastRenderX, entity.getX()) - cameraPos.x;
@@ -84,9 +81,9 @@ class EntityDisguiseRenderer {
         if (blockEntity == null || !renderBlockEntity(updateBlockEntity(blockEntity, entity), matrices, vertices, x, y, z, light, cameraPos)) {
             dispatcher.render(entity, x, y, z, delegate.applyOverlays(entity, vertices), light);
         }
-        Vec3d origin = entity.getPos().subtract(x, y, z);
+        Vec3d origin = entity.getEntityPos().subtract(x, y, z);
         appearance.getAttachments().forEach(attachment -> {
-            Vec3d pos = attachment.entity().getPos().subtract(origin);
+            Vec3d pos = attachment.entity().getEntityPos().subtract(origin);
             if (blockEntity == null || !renderBlockEntity(updateBlockEntity(blockEntity, attachment.entity()), matrices, vertices, pos.x, pos.y, pos.z, light, cameraPos)) {
                 dispatcher.render(entity, pos.x, pos.y, pos.z, vertices, light);
             }

@@ -11,6 +11,7 @@ import com.minelittlepony.unicopia.entity.player.Pony;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.state.BipedEntityRenderState;
@@ -25,7 +26,7 @@ public class HeldEntityFeatureRenderer<S extends BipedEntityRenderState, E exten
     }
 
     @Override
-    public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, S entity, float limbAngle, float limbDistance) {
+    public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, S entity, float limbAngle, float limbDistance) {
         CasterState state = CasterState.of(entity);
         CasterState.PassengerState<?, ?> carriedEntity = state.carriedEntity;
         if (carriedEntity.state != null) {
@@ -43,12 +44,7 @@ public class HeldEntityFeatureRenderer<S extends BipedEntityRenderState, E exten
     }
 
     @Override
-    public void renderArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, S entity, ModelPart arm, Arm side) {
-
-    }
-
-    @Override
-    public boolean beforeRenderArms(ArmRenderer sender, MatrixStack matrices, VertexConsumerProvider vertexConsumers, S entity, int light) {
+    public boolean beforeRenderArms(ArmRenderer sender, MatrixStack matrices, OrderedRenderCommandQueue queue, S entity, int light) {
         CasterState state = CasterState.of(entity);
         CasterState.PassengerState<?, ?> carriedEntity = state.carriedEntity;
         if (carriedEntity.state != null) {

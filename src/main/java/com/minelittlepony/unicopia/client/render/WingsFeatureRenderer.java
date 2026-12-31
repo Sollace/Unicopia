@@ -18,6 +18,7 @@ import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.state.BipedEntityRenderState;
@@ -43,7 +44,7 @@ public class WingsFeatureRenderer<S extends BipedEntityRenderState> implements A
     }
 
     @Override
-    public void render(MatrixStack matrices, VertexConsumerProvider renderContext, int lightUv, S entity, float limbDistance, float limbAngle) {
+    public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int lightUv, S entity, float limbDistance, float limbAngle) {
         if (canRender(entity)) {
             model.setAngles(CasterState.of(entity), context.getModel());
             model.render(matrices, getBuffer(renderContext, getTexture(entity)), lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE);
@@ -55,8 +56,8 @@ public class WingsFeatureRenderer<S extends BipedEntityRenderState> implements A
         }
     }
 
-    protected VertexConsumer getBuffer(VertexConsumerProvider vertices, Identifier texture) {
-        return vertices.getBuffer(RenderLayer.getEntityTranslucent(texture));
+    protected RenderLayer getLayer(Identifier texture) {
+        return RenderLayers.entityTranslucent(texture);
     }
 
     protected boolean canRender(S state) {
@@ -99,12 +100,12 @@ public class WingsFeatureRenderer<S extends BipedEntityRenderState> implements A
         }
     }
 
-    private static class WingsModel extends Model {
+    private static class WingsModel extends Model<Object> {
         private final Wing leftWing;
         private final Wing rightWing;
 
         public WingsModel(ModelPart tree) {
-            super(tree, RenderLayer::getEntityTranslucent);
+            super(tree, RenderLayers::entityTranslucent);
             leftWing = new Wing(tree.getChild("left_wing"), -1);
             rightWing = new Wing(tree.getChild("right_wing"), 1);
         }

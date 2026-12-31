@@ -11,7 +11,7 @@ import com.minelittlepony.unicopia.ability.magic.spell.effect.SpellType;
 import com.minelittlepony.unicopia.client.render.entity.state.CasterState;
 import com.minelittlepony.unicopia.client.render.spell.SpellRenderer.SpellRenderState;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.resource.SynchronousResourceReloader;
@@ -51,16 +51,16 @@ public class SpellEffectsRenderDispatcher implements SynchronousResourceReloader
         return (SpellRenderer<?, S>)renderers.getOrDefault(spell.type.type(), SpellRenderer.DEFAULT);
     }
 
-    public void render(MatrixStack matrices, VertexConsumerProvider vertices, int light, SpellRenderState spell) {
+    public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, SpellRenderState spell) {
         var renderer = getRenderer(spell);
 
         if (renderer != SpellRenderer.DEFAULT) {
             client.getBufferBuilders().getEntityVertexConsumers().draw();
-            renderer.render(matrices, vertices, spell, light);
+            renderer.render(matrices, queue, spell, light);
         }
     }
 
-    public void render(MatrixStack matrices, VertexConsumerProvider vertices, int light, CasterState caster) {
+    public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, CasterState caster) {
         if (caster.entityState.shadowPieces.isEmpty()) {
             return;
         }
@@ -69,7 +69,7 @@ public class SpellEffectsRenderDispatcher implements SynchronousResourceReloader
             var renderer = getRenderer(spell);
             if (renderer != SpellRenderer.DEFAULT) {
                 client.getBufferBuilders().getEntityVertexConsumers().draw();
-                renderer.render(matrices, vertices, spell, light);
+                renderer.render(matrices, queue, spell, light);
             }
         });
     }

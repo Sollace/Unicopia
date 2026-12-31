@@ -18,7 +18,6 @@ import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
@@ -180,14 +179,16 @@ public class DisguisedArmsFeatureRenderer<S extends BipedEntityRenderState> impl
         }
 
         Identifier texture = renderer.getTexture(state);
-        part.render(matrices, vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(texture)), light, OverlayTexture.DEFAULT_UV);
+        part.render(matrices, vertexConsumers.getBuffer(RenderLayers.entityTranslucent(texture)), light, OverlayTexture.DEFAULT_UV);
 
         Identifier overlayTexture = OVERLAY_TEXTURES.get(entity.getType());
         if (overlayTexture != null) {
             overlayModelCache.apply(entity.getType()).forEach(arms -> {
                 ModelPart armPart = right ? arms.getSecond() : arms.getFirst();
-                armPart.copyTransform(part);
-                part.render(matrices, vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(overlayTexture)), light, OverlayTexture.DEFAULT_UV);
+                matrices.push();
+                armPart.applyTransform(matrices);
+                part.render(matrices, vertexConsumers.getBuffer(RenderLayers.entityTranslucent(overlayTexture)), light, OverlayTexture.DEFAULT_UV);
+                matrices.pop();
             });
         }
     }
