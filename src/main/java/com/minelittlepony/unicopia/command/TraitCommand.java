@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtHelper;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.text.*;
@@ -29,6 +30,11 @@ class TraitCommand {
                             source.getSource().getPlayer(),
                             source.getArgument("trait", Trait.class)
                     ))
+            ))
+            .then(CommandManager.literal("get").executes(source -> get(
+                            source.getSource(),
+                            source.getSource().getPlayer()
+                    )
             ));
     }
 
@@ -64,6 +70,12 @@ class TraitCommand {
 
         player.setStackInHand(Hand.MAIN_HAND, existing.map((t, v) -> t == trait ? 0 : v).applyTo(stack));
 
+        return 0;
+    }
+
+    static int get(ServerCommandSource source, PlayerEntity player) {
+        SpellTraits traits = SpellTraits.of(player.getMainHandStack());
+        source.sendFeedback(() -> NbtHelper.toPrettyPrintedText(traits.toNbt()), true);
         return 0;
     }
 }
