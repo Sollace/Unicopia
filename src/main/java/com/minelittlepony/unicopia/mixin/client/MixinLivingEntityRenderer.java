@@ -66,9 +66,7 @@ abstract class MixinLivingEntityRenderer<T extends LivingEntity, S extends Livin
                 value = "INVOKE",
                 target = "net/minecraft/client/render/entity/model/EntityModel.setAngles(Lnet/minecraft/client/render/entity/state/EntityRenderState;)V",
                 shift = Shift.AFTER))
-    private void onRender(
-            S state, MatrixStack matrices, VertexConsumerProvider vertices, int light,
-            CallbackInfo into) {
+    private void onRender(S state, MatrixStack matrices, VertexConsumerProvider vertices, int light, CallbackInfo info) {
         getAccessories();
         if (state instanceof PlayerEntityRenderState player) {
             PlayerPoser.INSTANCE.applyPosing(matrices, player, (BipedEntityModel<?>)getModel(), PlayerPoser.Context.THIRD_PERSON);

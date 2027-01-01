@@ -38,9 +38,9 @@ class SpeciesCommand {
                ))
             .then(CommandManager.literal("set")
                .then(CommandManager.argument("race", Race.argument()).suggests(UCommandSuggestion.ALL_RACE_SUGGESTIONS)
-                       .executes(context -> set(context.getSource(), context.getSource().getPlayer(), Race.fromArgument(context, "race"), true))
+                       .executes(context -> set(context.getSource(), context.getSource().getPlayer(), Race.fromArgument(context, "race")))
                .then(CommandManager.argument("target", EntityArgumentType.player())
-                       .executes(context -> set(context.getSource(), EntityArgumentType.getPlayer(context, "target"), Race.fromArgument(context, "race"), false)))
+                       .executes(context -> set(context.getSource(), EntityArgumentType.getPlayer(context, "target"), Race.fromArgument(context, "race"))))
                ))
             .then(CommandManager.literal("describe")
                .then(CommandManager.argument("race", Race.argument()).suggests(UCommandSuggestion.ALL_RACE_SUGGESTIONS)
@@ -51,7 +51,7 @@ class SpeciesCommand {
                ));
     }
 
-    static int set(ServerCommandSource source, PlayerEntity player, Race race, boolean isSelf) {
+    static int set(ServerCommandSource source, PlayerEntity player, Race race) {
 
         if (race.isPermitted(player)) {
             Pony pony = Pony.of(player);

@@ -134,12 +134,6 @@ abstract class MixinLivingEntity extends Entity implements LivingEntityDuck {
         get().tick(getEntityWorld());
     }
 
-    @Dynamic("Compiler-generated class-init() method")
-    @Inject(method = "<clinit>()V", at = @At("RETURN"), remap = false)
-    private static void clinit(CallbackInfo info) {
-        Creature.boostrap();
-    }
-
     @Inject(method = "damage(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/entity/damage/DamageSource;F)Z", at = @At("HEAD"), cancellable = true)
     private void onDamage(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> info) {
         this.<Living<?>>get().onDamage(world, source, amount).ifPresent(info::setReturnValue);

@@ -2,18 +2,15 @@ package com.minelittlepony.unicopia.command;
 
 import com.minelittlepony.unicopia.ability.magic.spell.trait.SpellTraits;
 import com.minelittlepony.unicopia.ability.magic.spell.trait.Trait;
-import com.minelittlepony.unicopia.entity.player.Pony;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
-
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtHelper;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.text.*;
 import net.minecraft.util.Hand;
-import net.minecraft.world.rule.GameRules;
 
 class TraitCommand {
     static LiteralArgumentBuilder<ServerCommandSource> create() {
@@ -33,10 +30,15 @@ class TraitCommand {
                             source.getSource().getPlayer(),
                             source.getArgument("trait", Trait.class)
                     ))
+            ))
+            .then(CommandManager.literal("get").executes(source -> get(
+                            source.getSource(),
+                            source.getSource().getPlayer()
+                    )
             ));
     }
 
-    static int add(ServerCommandSource source, PlayerEntity player, Trait trait, float amount) throws CommandSyntaxException {
+    static int add(ServerCommandSource source, PlayerEntity player, Trait trait, float amount) {
         if (trait == null) {
             source.sendError(Text.literal("Invalid trait"));
             return 0;
@@ -53,7 +55,7 @@ class TraitCommand {
         return 0;
     }
 
-    static int remove(ServerCommandSource source, PlayerEntity player, Trait trait) throws CommandSyntaxException {
+    static int remove(ServerCommandSource source, PlayerEntity player, Trait trait) {
         if (trait == null) {
             source.sendError(Text.literal("Invalid trait"));
             return 0;
@@ -71,21 +73,9 @@ class TraitCommand {
         return 0;
     }
 
-    static int get(ServerCommandSource source, PlayerEntity player, Trait trait, float amount) throws CommandSyntaxException {
-        String translationKey = "commands.gravity.get";
-
-        Pony iplayer = Pony.of(player);
-
-        float gravity = iplayer.getPhysics().getGravityModifier();
-
-        if (source.getPlayer() == player) {
-            if (source.getWorld().getGameRules().getValue(GameRules.SEND_COMMAND_FEEDBACK)) {
-                player.sendMessage(Text.translatable(translationKey, gravity), false);
-            }
-        } else {
-            source.sendFeedback(() -> Text.translatable(translationKey + ".other", player.getName(), gravity), true);
-        }
-
+    static int get(ServerCommandSource source, PlayerEntity player) {
+        SpellTraits traits = SpellTraits.of(player.getMainHandStack());
+        source.sendFeedback(() -> NbtHelper.toPrettyPrintedText(traits.toNbt()), true);
         return 0;
     }
 }

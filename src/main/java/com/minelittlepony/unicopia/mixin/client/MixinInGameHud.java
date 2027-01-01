@@ -33,6 +33,7 @@ abstract class MixinInGameHud {
         HudEffects.tryApply(getCameraPlayer(), tickCounter, false);
     }
 
+    // TODO: Custom hearts
     /*@ModifyArg(
             method = "drawHeart",
             at = @At(value = "INVOKE", target = "net/minecraft/client/gui/DrawContext.drawGuiTexture(Lnet/minecraft/util/Identifier;IIII)V"),

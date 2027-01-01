@@ -81,7 +81,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
-public abstract class Living<T extends LivingEntity> extends BaseEquine<T> implements Caster<T>, AttributeContainer, Physics.Source {
+public abstract class Living<T extends LivingEntity> extends BaseEquine<T> implements Caster<T>, AttributeContainer {
     private final SpellInventory spells;
 
     private final Interactable sneakingHeuristic;
@@ -385,14 +385,12 @@ public abstract class Living<T extends LivingEntity> extends BaseEquine<T> imple
             BreaksIntoItemComponent afterBroken = glasses.stack().get(UDataComponentTypes.ITEM_AFTER_BREAKING);
 
             if (afterBroken != null && magical.isIn(afterBroken.damageType())) {
-                if (afterBroken != null) {
-                    afterBroken.getItemAfterBreaking().ifPresent(b -> {
-                        glasses.swap(glasses.stack().withItem(b));
-                        afterBroken.getBreakingSound().ifPresent(sound -> {
-                            playSound(sound, 1, 1);
-                        });
+                afterBroken.getItemAfterBreaking().ifPresent(b -> {
+                    glasses.swap(glasses.stack().withItem(b));
+                    afterBroken.getBreakingSound().ifPresent(sound -> {
+                        playSound(sound, 1, 1);
                     });
-                }
+                });
             }
         }
 

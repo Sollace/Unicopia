@@ -38,7 +38,6 @@ public interface Caster<E extends Entity> extends
         Physics.Source,
         ParticleSource<E>,
         SoundEmitter<E>,
-        EntityConvertable<E>,
         UDamageSources {
 
     SpellSlots getSpellSlot();

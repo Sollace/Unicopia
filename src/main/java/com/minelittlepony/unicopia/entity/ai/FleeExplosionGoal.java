@@ -33,7 +33,7 @@ public class FleeExplosionGoal extends Goal {
     @Nullable
     private Path fleePath;
 
-    public FleeExplosionGoal(PathAwareEntity mob, float distance, double slowSpeed, double fastSpeed) {
+    public FleeExplosionGoal(PathAwareEntity mob, double slowSpeed, double fastSpeed) {
         this.setControls(EnumSet.of(Goal.Control.MOVE));
         this.mob = mob;
         this.slowSpeed = slowSpeed;

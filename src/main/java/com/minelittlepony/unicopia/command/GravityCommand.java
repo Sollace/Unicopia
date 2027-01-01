@@ -6,8 +6,6 @@ import java.util.Objects;
 import com.minelittlepony.unicopia.entity.Living;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
-
 import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -21,19 +19,19 @@ class GravityCommand {
     static LiteralArgumentBuilder<ServerCommandSource> create() {
         return CommandManager.literal("gravity").requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
             .then(CommandManager.literal("get")
-                            .executes(context -> get(context.getSource(), context.getSource().getPlayer(), true))
+                            .executes(context -> get(context.getSource(), context.getSource().getPlayer()))
                    .then(CommandManager.argument("target", EntityArgumentType.entity())
-                            .executes(context -> get(context.getSource(), EntityArgumentType.getEntity(context, "target"), false))
+                            .executes(context -> get(context.getSource(), EntityArgumentType.getEntity(context, "target")))
                     ))
             .then(CommandManager.literal("set")
                    .then(CommandManager.argument("gravity", FloatArgumentType.floatArg(-99, 99))
-                               .executes(context -> set(context.getSource(), List.of(context.getSource().getPlayer()), FloatArgumentType.getFloat(context, "gravity"), true))
+                               .executes(context -> set(context.getSource(), List.of(context.getSource().getPlayer()), FloatArgumentType.getFloat(context, "gravity")))
                    .then(CommandManager.argument("target", EntityArgumentType.entities())
-                               .executes(context -> set(context.getSource(), EntityArgumentType.getEntities(context, "target"), FloatArgumentType.getFloat(context, "gravity"), false))
+                               .executes(context -> set(context.getSource(), EntityArgumentType.getEntities(context, "target"), FloatArgumentType.getFloat(context, "gravity")))
                    )));
     }
 
-    static int get(ServerCommandSource source, Entity target, boolean isSelf) throws CommandSyntaxException {
+    static int get(ServerCommandSource source, Entity target) {
         Living<?> l = Living.living(target);
 
         float gravity = l == null ? 1 : l.getPhysics().getGravityModifier();
@@ -45,7 +43,7 @@ class GravityCommand {
         return 0;
     }
 
-    static int set(ServerCommandSource source, Collection<? extends Entity> targets, float gravity, boolean isSelf) {
+    static int set(ServerCommandSource source, Collection<? extends Entity> targets, float gravity) {
         List<Entity> affected = targets.stream().map(Living::living).filter(Objects::nonNull).map(l -> {
             l.getPhysics().setBaseGravityModifier(gravity);
             if (l.asEntity() instanceof PlayerEntity player) {

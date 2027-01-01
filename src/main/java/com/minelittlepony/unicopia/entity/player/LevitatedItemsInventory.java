@@ -94,11 +94,11 @@ public class LevitatedItemsInventory implements Copyable<LevitatedItemsInventory
             entity.setStack(i.getStack());
             i.discard();
             return addStack(i.getStack());
-        } else {
-            onEntitySpawned(entity);
-            passenger.startRiding(entity, true, false);
-            player.asWorld().spawnEntity(entity);
         }
+
+        onEntitySpawned(entity);
+        passenger.startRiding(entity, true, false);
+        player.asWorld().spawnEntity(entity);
 
         player.playSound(SoundEvents.ENTITY_ITEM_PICKUP, 1);
         return true;

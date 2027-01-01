@@ -10,7 +10,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -52,15 +51,15 @@ class RacelistCommand {
             )
             .then(CommandManager.literal("allow")
                 .then(CommandManager.argument("race", Race.argument()).suggests(UCommandSuggestion.ALL_RACE_SUGGESTIONS)
-                .executes(context -> toggle(context.getSource(), context.getSource().getPlayer(), Race.fromArgument(context, "race"), "allowed", AllowList.INSTANCE::add))
+                .executes(context -> toggle(context.getSource(), Race.fromArgument(context, "race"), "allowed", AllowList.INSTANCE::add))
             ))
             .then(CommandManager.literal("disallow")
                 .then(CommandManager.argument("race", Race.argument()).suggests(UCommandSuggestion.ALL_RACE_SUGGESTIONS)
-                .executes(context -> toggle(context.getSource(), context.getSource().getPlayer(), Race.fromArgument(context, "race"), "disallowed", AllowList.INSTANCE::remove))
+                .executes(context -> toggle(context.getSource(), Race.fromArgument(context, "race"), "disallowed", AllowList.INSTANCE::remove))
             ));
     }
 
-    static int toggle(ServerCommandSource source, ServerPlayerEntity player, Race race, String action, BiFunction<MinecraftServer, Race, Boolean> func) {
+    static int toggle(ServerCommandSource source, Race race, String action, BiFunction<MinecraftServer, Race, Boolean> func) {
         boolean enabled = AllowList.INSTANCE.isEnabled();
         boolean success = func.apply(source.getServer(), race);
 

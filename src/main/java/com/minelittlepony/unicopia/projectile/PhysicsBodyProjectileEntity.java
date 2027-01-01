@@ -157,18 +157,18 @@ public class PhysicsBodyProjectileEntity extends PersistentProjectileEntity impl
             setYaw(getYaw() + 180);
             lastYaw += 180;
             return;
-        } else {
-            ItemStack stack = asItemStack();
-            if (stack.isIn(UTags.Items.HORSE_SHOES)) {
-                if (getEntityWorld() instanceof ServerWorld sw) {
-                    stack.damage(1 + random.nextInt(10), sw, null, i -> {
-                        playSound(USounds.Vanilla.ENTITY_ITEM_BREAK.value(), 1, 1);
-                    });
-                    if (!stack.isEmpty()) {
-                        dropStack(sw, stack);
-                    }
-                    discard();
+        }
+
+        ItemStack stack = asItemStack();
+        if (stack.isIn(UTags.Items.HORSE_SHOES)) {
+            if (getEntityWorld() instanceof ServerWorld sw) {
+                stack.damage(1 + random.nextInt(10), sw, null, i -> {
+                    playSound(USounds.Vanilla.ENTITY_ITEM_BREAK.value(), 1, 1);
+                });
+                if (!stack.isEmpty()) {
+                    dropStack(sw, stack);
                 }
+                discard();
             }
         }
         super.onEntityHit(hit);

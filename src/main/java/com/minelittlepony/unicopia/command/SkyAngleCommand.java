@@ -3,8 +3,6 @@ package com.minelittlepony.unicopia.command;
 import com.minelittlepony.unicopia.server.world.UnicopiaWorldProperties;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
-
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.text.Text;
@@ -19,7 +17,7 @@ class SkyAngleCommand {
                             .executes(context -> set(context.getSource(), FloatArgumentType.getFloat(context, "angle")))));
     }
 
-    static int get(ServerCommandSource source) throws CommandSyntaxException {
+    static int get(ServerCommandSource source) {
         source.sendFeedback(() -> Text.translatable("commands.skyangle.get", UnicopiaWorldProperties.forWorld(source.getWorld()).getTangentalSkyAngle()), true);
         return 0;
     }

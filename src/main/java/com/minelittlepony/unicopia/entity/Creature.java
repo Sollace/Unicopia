@@ -42,8 +42,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
 public class Creature extends Living<LivingEntity> implements WeaklyOwned.Mutable<LivingEntity> {
-    public static void boostrap() {}
-
     private final EntityPhysics<LivingEntity> physics;
 
     private final EntityReference<LivingEntity> owner = new EntityReference<>();
@@ -143,7 +141,7 @@ public class Creature extends Living<LivingEntity> implements WeaklyOwned.Mutabl
             goals.add(3, eatMuffinGoal);
         }
         if (entity instanceof TameableEntity tameable) {
-            goals.add(3, new FleeExplosionGoal(tameable, 6, 1, 1.2));
+            goals.add(3, new FleeExplosionGoal(tameable, 1, 1.2));
         }
 
         if (entity instanceof CreeperEntity mob) {

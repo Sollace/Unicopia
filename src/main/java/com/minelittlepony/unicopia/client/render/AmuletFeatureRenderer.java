@@ -46,6 +46,8 @@ public class AmuletFeatureRenderer<E extends BipedEntityRenderState> implements 
             Identifier texture = textures.computeIfAbsent(casterState.amulet.key, key -> key.getValue().withPath(p -> "textures/models/armor/" + p + ".png"));
             RenderLayer layer = model.getLayer(texture);
             context.getModel().setAngles(entity);
+            // TODO: Glint
+            // VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(texture), casterState.amulet.hasGlint);
             queue.submitModel(model, context.getModel().body.getTransform(), matrices, layer, lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE, null, 0, null);
         }
     }

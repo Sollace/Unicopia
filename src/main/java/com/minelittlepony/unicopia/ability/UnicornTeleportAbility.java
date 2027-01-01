@@ -117,9 +117,8 @@ public class UnicornTeleportAbility implements Ability<Pos> {
                         if (originalPosValid) {
                             pos = originalPos.offset(globalUp);
                             break;
-                        } else {
-                            return null;
                         }
+                        return null;
                     }
                 }
             }

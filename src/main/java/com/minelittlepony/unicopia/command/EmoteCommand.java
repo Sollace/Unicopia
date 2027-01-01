@@ -4,8 +4,6 @@ import com.minelittlepony.unicopia.client.render.PlayerPoser.Animation;
 import com.minelittlepony.unicopia.entity.player.Pony;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
-
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
@@ -34,11 +32,11 @@ public class EmoteCommand {
         ));
     }
 
-    static int apply(ServerCommandSource source, Animation animation, Animation.Recipient recipient) throws CommandSyntaxException {
+    static int apply(ServerCommandSource source, Animation animation, Animation.Recipient recipient) {
         return apply(source, animation, recipient, animation.getDuration());
     }
 
-    static int apply(ServerCommandSource source, Animation animation, Animation.Recipient recipient, int duration) throws CommandSyntaxException {
+    static int apply(ServerCommandSource source, Animation animation, Animation.Recipient recipient, int duration) {
         Pony.of(source.getPlayer()).setAnimation(animation, recipient, duration);
         return 0;
     }
