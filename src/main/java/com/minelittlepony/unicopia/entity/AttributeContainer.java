@@ -51,7 +51,6 @@ public interface AttributeContainer {
             return;
         }
 
-        @Nullable
         boolean present = instance.hasModifier(modifier.id());
 
         if (present != apply) {

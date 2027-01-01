@@ -100,9 +100,8 @@ public class ChangelingFeedingSpell extends AbstractSpell {
             if (l != null && !l.isRemoved() && l.distanceTo(changeling.asEntity()) < 4) {
                 nextTargetIndex = (nextTargetIndex + 1) % targets.size();
                 return drainFrom(changeling, l, max);
-            } else {
-                targets.remove(index);
             }
+            targets.remove(index);
         }
         return 0;
     }

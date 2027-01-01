@@ -109,9 +109,8 @@ public class CrystalDoorBlock extends DoorBlock implements BlockEntityProvider {
                 playOpenCloseSound(player, world, pos, false);
                 setOnGuard(state, world, pos, true);
                 return ActionResult.CONSUME;
-            } else {
-                world.playSound(player, pos, USounds.ENTITY_CRYSTAL_SHARDS_AMBIENT, SoundCategory.BLOCKS, 1, world.getRandom().nextFloat() * 0.1F + 0.9F);
             }
+            world.playSound(player, pos, USounds.ENTITY_CRYSTAL_SHARDS_AMBIENT, SoundCategory.BLOCKS, 1, world.getRandom().nextFloat() * 0.1F + 0.9F);
         } else if (!isLocked(world, pos)) {
             if (stack.isOf(UItems.FRIENDSHIP_BRACELET)) {
                 @Nullable

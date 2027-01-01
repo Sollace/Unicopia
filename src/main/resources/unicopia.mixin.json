@@ -95,7 +95,6 @@
     "client.MixinAbstractClientPlayerEntity",
     "client.MixinBackgroundRenderer",
     "client.MixinCamera",
-    "client.MixinClientWorld",
     "client.MixinClientPlayNetworkHandler",
     "client.MixinEntityRenderDispatcher",
     "client.MixinEntityRenderer",

@@ -50,9 +50,7 @@ public class AmuletFeatureRenderer<E extends BipedEntityRenderState> implements 
             VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(texture), casterState.amulet.hasGlint);
 
             model.getRootPart().resetTransform();
-            if (context.getModel() instanceof BipedEntityModel) {
-                model.setAngles(context.getModel());
-            }
+            model.setAngles(context.getModel());
             model.render(matrices, consumer, lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE);
         }
     }

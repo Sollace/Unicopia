@@ -193,7 +193,7 @@ public class HydrophobicSpell extends AbstractSpell {
                 return false;
             }
             var spell = entry.getSpell();
-            return spell != null && target != null && spell.blocksFlow(entry, target.pos(), pos, state);
+            return spell != null && spell.blocksFlow(entry, target.pos(), pos, state);
         });
     }
 }

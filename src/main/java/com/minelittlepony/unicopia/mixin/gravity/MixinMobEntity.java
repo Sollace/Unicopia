@@ -23,7 +23,7 @@ abstract class MixinMobEntity extends LivingEntity implements LivingEntityDuck {
     }
 
     @Inject(method = "tickNewAi", at = @At("RETURN"))
-    public void afterTickAi(CallbackInfo into) {
+    public void afterTickAi(CallbackInfo info) {
         ((RotatedView)getWorld()).popRotation();
     }
 }

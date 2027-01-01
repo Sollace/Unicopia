@@ -19,8 +19,7 @@ import net.minecraft.util.math.MathHelper;
 public class ShockwaveParticle extends AbstractBillboardParticle {
     private static final Identifier TEXTURE = Unicopia.id("textures/particles/shockwave.png");
 
-    public ShockwaveParticle(SimpleParticleType effect, ClientWorld world, double x, double y, double z, double velocityX, double velocityY,
-            double velocityZ) {
+    public ShockwaveParticle(SimpleParticleType effect, ClientWorld world, double x, double y, double z, double velocityX, double velocityY, double velocityZ) {
         super(world, x, y, z, 0, 0, 0);
         maxAge = 20;
         setVelocity(0, 0, 0);
