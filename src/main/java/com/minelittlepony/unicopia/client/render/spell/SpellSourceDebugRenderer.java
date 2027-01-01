@@ -56,6 +56,7 @@ public class SpellSourceDebugRenderer implements DebugRenderer.Renderer {
         Box boundingBox = Box.of(Vec3d.ZERO, 0.5, 0.5, 0.5);
 
         for (float i = -1; i < 1; i += 0.2F) {
+            // TODO: 1.21.5 -> 1.21.11 Need a rotated box gizmo
             //matrices.push();
             float angle = i * entity.age * MathHelper.RADIANS_PER_DEGREE;
             //matrices.multiply(rotation.rotationXYZ(angle, angle, angle));

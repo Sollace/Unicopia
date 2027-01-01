@@ -91,7 +91,7 @@ public class FloatingArtefactEntityRenderer extends EntityRenderer<FloatingArtef
         if (stage <= 0) {
             return queue;
         }
-        // TODO:
+        // TODO: (1.21.5 -> 1.21.11) implement damage overlays for floating artefacts
         /*final MatrixStack.Entry entry = matrices.peek();
         final OverlayVertexConsumer destructionOverlay = new OverlayVertexConsumer(
                 MinecraftClient.getInstance().getBufferBuilders().getEffectVertexConsumers().getBuffer(RenderLayers.getCrumbling(MathHelper.clamp(stage, 0, ModelBaker.MAX_BLOCK_DESTRUCTION_STAGE - 1))),

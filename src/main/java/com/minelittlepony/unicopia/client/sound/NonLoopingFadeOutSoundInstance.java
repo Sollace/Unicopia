@@ -5,7 +5,6 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.random.Random;
 
 public class NonLoopingFadeOutSoundInstance extends FadeOutSoundInstance {
-
     private final long duration;
     private long ticks;
 
@@ -18,5 +17,4 @@ public class NonLoopingFadeOutSoundInstance extends FadeOutSoundInstance {
     protected boolean shouldKeepPlaying() {
         return ticks++ < duration;
     }
-
 }
