@@ -284,6 +284,7 @@ public class IngredientTree implements SpellbookRecipe.CraftingTreeBuilder {
             }
             var matrices = context.getMatrices();
             matrices.pushMatrix();
+            // TODO: 1.21.5 -> 1.21.11 Gui layering
             matrices.translate(x + 8, y + 8);//, 150);
             itemModelManager.clearAndUpdate(itemRenderState, stack, ItemDisplayContext.GUI, null, null, 0);
             try {

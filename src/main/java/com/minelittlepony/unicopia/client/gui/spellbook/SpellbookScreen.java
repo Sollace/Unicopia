@@ -194,6 +194,7 @@ public class SpellbookScreen extends /*RecipeBookScreen*/ HandledScreen<Spellboo
     protected void drawMouseoverTooltip(DrawContext context, int x, int y) {
 
         context.getMatrices().pushMatrix();
+        // TODO: 1.21.5 -> 1.21.11 Gui layering
         //context.getMatrices().translate(0, 0, 200);
 
         if (!(focusedSlot instanceof SpellSlot sp)) {

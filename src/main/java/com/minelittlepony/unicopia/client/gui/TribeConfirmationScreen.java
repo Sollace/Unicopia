@@ -107,6 +107,7 @@ public class TribeConfirmationScreen extends GameGui implements HidesHud {
         context.getMatrices().translate(0, 0/*, -2*/);
         if (parent != null) {
             context.getMatrices().pushMatrix();
+            // TODO: 1.21.5 -> 1.21.11 Gui layering
             //context.getMatrices().translate(0, 0, -100);
             parent.render(context, -1, -1, delta);
             context.getMatrices().popMatrix();

@@ -160,6 +160,7 @@ public class SpellbookTraitDexPageContent implements SpellbookChapterList.Conten
             var matrices = context.getMatrices();
             matrices.pushMatrix();
             matrices.translate(margin.left, margin.top);
+            // TODO: 1.21.5 -> 1.21.11 Gui layering
             //matrices.translate(-2, -2, 200);
             int tileSize = 25;
 

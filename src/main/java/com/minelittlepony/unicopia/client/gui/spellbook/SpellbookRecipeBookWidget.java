@@ -16,6 +16,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.context.ContextParameterMap;
 
+// TODO: Craftbook support for the spellbook
 public class SpellbookRecipeBookWidget extends RecipeBookWidget<SpellbookScreenHandler> {
     private static final Text TOGGLE_CRAFTABLE_TEXT = Text.translatable("gui.recipebook.toggleRecipes.craftable");
     private static final ButtonTextures TEXTURES = new ButtonTextures(
