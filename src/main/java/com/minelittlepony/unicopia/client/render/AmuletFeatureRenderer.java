@@ -14,13 +14,10 @@ import net.minecraft.client.model.ModelTransform;
 import net.minecraft.client.model.TexturedModelData;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.state.BipedEntityRenderState;
-import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.Item;
 import net.minecraft.util.Colors;
@@ -47,21 +44,16 @@ public class AmuletFeatureRenderer<E extends BipedEntityRenderState> implements 
 
         if (!casterState.amulet.empty) {
             Identifier texture = textures.computeIfAbsent(casterState.amulet.key, key -> key.getValue().withPath(p -> "textures/models/armor/" + p + ".png"));
-
-            VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(texture), false);
-
-            model.getRootPart().resetTransform();
-            if (context.getModel() instanceof BipedEntityModel) {
-                model.setAngles(context.getModel());
-            }
-            model.render(matrices, consumer, lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE);
+            RenderLayer layer = model.getLayer(texture);
+            context.getModel().setAngles(entity);
+            queue.submitModel(model, context.getModel().body.getTransform(), matrices, layer, lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE, null, 0, null);
         }
     }
 
-    public static class AmuletModel extends Model {
+    public static class AmuletModel extends Model<ModelTransform> {
 
         public AmuletModel(ModelPart tree) {
-            super(tree.getChild("amulet"), RenderLayer::getEntityTranslucent);
+            super(tree.getChild("amulet"), RenderLayers::armorCutoutNoCull);
         }
 
         public static TexturedModelData getData(Dilation dilation) {
@@ -73,8 +65,10 @@ public class AmuletFeatureRenderer<E extends BipedEntityRenderState> implements 
             return TexturedModelData.of(data, 64, 32);
         }
 
-        public void setAngles(BipedEntityModel<?> biped) {
-            getRootPart().copyTransform(biped.body);
+        @Override
+        public void setAngles(ModelTransform state) {
+            super.setAngles(state);
+            getRootPart().setTransform(state);
         }
     }
 }

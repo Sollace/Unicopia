@@ -9,6 +9,7 @@ import com.minelittlepony.unicopia.entity.mob.FairyEntity;
 
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.*;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.MobEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
@@ -57,15 +58,11 @@ public class FairyEntityRenderer extends MobEntityRenderer<FairyEntity, FairyEnt
         }
 
         @Override
-        public void render(MatrixStack matrices, VertexConsumerProvider vertices, int light, State state, float limbAngle, float limbDistance) {
+        public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, State state, float limbAngle, float limbDistance) {
             matrices.push();
             matrices.translate(0, 1.5, 0);
-
-            VertexConsumer buffer = vertices.getBuffer(RenderLayers.getMagicColored());
-
-            SphereModel.SPHERE.render(matrices, buffer, light, OverlayTexture.DEFAULT_UV, state.radius - state.thickness, ColorHelper.withAlpha(Colors.WHITE, 127));
-            SphereModel.SPHERE.render(matrices, buffer, light, OverlayTexture.DEFAULT_UV, state.radius, ColorHelper.withAlpha(Colors.WHITE, 85));
-
+            SphereModel.SPHERE.submit(matrices, RenderLayers.getMagicColored(), queue, light, OverlayTexture.DEFAULT_UV, state.radius - state.thickness, ColorHelper.withAlpha(Colors.WHITE, 127));
+            SphereModel.SPHERE.submit(matrices, RenderLayers.getMagicColored(), queue, light, OverlayTexture.DEFAULT_UV, state.radius, ColorHelper.withAlpha(Colors.WHITE, 85));
             matrices.pop();
         }
     }

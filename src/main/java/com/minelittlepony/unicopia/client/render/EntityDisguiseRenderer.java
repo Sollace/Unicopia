@@ -79,7 +79,7 @@ class EntityDisguiseRenderer {
         BlockEntity blockEntity = appearance.getBlockEntity();
 
         if (blockEntity == null || !renderBlockEntity(updateBlockEntity(blockEntity, entity), matrices, vertices, x, y, z, light, cameraPos)) {
-            dispatcher.render(entity, x, y, z, delegate.applyOverlays(entity, vertices), light);
+            dispatcher.render(entity, x, y, z, delegate.applyOverlays(entity, vertices, tickDelta), light);
         }
         Vec3d origin = entity.getEntityPos().subtract(x, y, z);
         appearance.getAttachments().forEach(attachment -> {
@@ -106,7 +106,10 @@ class EntityDisguiseRenderer {
             matrices.translate(x - 0.5, y, z - 0.5);
             matrices.translate(-0.5, 0, -0.5);
 
-            renderer.render(blockEntity, 1, matrices, vertices, light, OverlayTexture.DEFAULT_UV, cameraPos);
+            var state = renderer.createRenderState();
+            renderer.updateRenderState(blockEntity, state, tickDelta, cameraPos, null);
+
+            renderer.render(state, matrices, null, cameraState);
 
             matrices.pop();
 

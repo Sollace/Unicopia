@@ -1,18 +1,18 @@
 package com.minelittlepony.unicopia.client.render;
 
+import java.util.List;
+
 import org.jetbrains.annotations.Nullable;
 
 import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.client.render.entity.state.CasterState;
 
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.state.BipedEntityRenderState;
 import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.util.Identifier;
-
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderLayers;
 
 public class IcarusWingsFeatureRenderer<S extends BipedEntityRenderState> extends WingsFeatureRenderer<S> {
@@ -29,8 +29,8 @@ public class IcarusWingsFeatureRenderer<S extends BipedEntityRenderState> extend
     }
 
     @Override
-    protected VertexConsumer getBuffer(VertexConsumerProvider vertices, Identifier texture) {
-        return ItemRenderer.getItemGlintConsumer(vertices, RenderLayers.entityTranslucent(texture), true, true);
+    protected List<RenderLayer> getLayers(Identifier texture) {
+        return ItemRenderer.getGlintRenderLayers(RenderLayers.entityTranslucent(texture), true, true);
     }
 
     @Override

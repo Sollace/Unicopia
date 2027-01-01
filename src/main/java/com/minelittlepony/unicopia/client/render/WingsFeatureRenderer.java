@@ -1,5 +1,7 @@
 package com.minelittlepony.unicopia.client.render;
 
+import java.util.List;
+
 import org.jetbrains.annotations.Nullable;
 
 import com.minelittlepony.unicopia.FlightType;
@@ -16,8 +18,6 @@ import net.minecraft.client.model.ModelTransform;
 import net.minecraft.client.model.TexturedModelData;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
@@ -46,18 +46,30 @@ public class WingsFeatureRenderer<S extends BipedEntityRenderState> implements A
     @Override
     public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int lightUv, S entity, float limbDistance, float limbAngle) {
         if (canRender(entity)) {
-            model.setAngles(CasterState.of(entity), context.getModel());
-            model.render(matrices, getBuffer(renderContext, getTexture(entity)), lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE);
+            State state = new State();
+            state.caster = CasterState.of(entity);
+
+            context.getModel().setAngles(entity);
+            state.bodyTransform = context.getModel().body.getTransform();
+
+            var layers = getLayers(getTexture(entity));
+            for (int i = 0; i < layers.size(); i++) {
+                queue.getBatchingQueue(i).submitModel(model, state, matrices, layers.get(i), lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE, null, 0, null);
+            }
 
             Identifier overlayTexture = getOverlayTexture(entity);
             if (overlayTexture != null) {
-                model.render(matrices, getBuffer(renderContext, overlayTexture), lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE);
+                layers = getLayers(overlayTexture);
+
+                for (int i = 0; i < layers.size(); i++) {
+                    queue.getBatchingQueue(i).submitModel(model, state, matrices, layers.get(i), lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE, null, 0, null);
+                }
             }
         }
     }
 
-    protected RenderLayer getLayer(Identifier texture) {
-        return RenderLayers.entityTranslucent(texture);
+    protected List<RenderLayer> getLayers(Identifier texture) {
+        return List.of(RenderLayers.entityTranslucent(texture));
     }
 
     protected boolean canRender(S state) {
@@ -100,7 +112,12 @@ public class WingsFeatureRenderer<S extends BipedEntityRenderState> implements A
         }
     }
 
-    private static class WingsModel extends Model<Object> {
+    static class State {
+        public CasterState caster;
+        public ModelTransform bodyTransform;
+    }
+
+    private static class WingsModel extends Model<State> {
         private final Wing leftWing;
         private final Wing rightWing;
 
@@ -110,10 +127,11 @@ public class WingsFeatureRenderer<S extends BipedEntityRenderState> implements A
             rightWing = new Wing(tree.getChild("right_wing"), 1);
         }
 
-        public void setAngles(CasterState entity, BipedEntityModel<?> biped) {
-            root.copyTransform(biped.body);
-            leftWing.setAngles(entity);
-            rightWing.setAngles(entity);
+        @Override
+        public void setAngles(State state) {
+            root.setTransform(state.bodyTransform);
+            leftWing.setAngles(state.caster);
+            rightWing.setAngles(state.caster);
         }
 
         static class Wing {
