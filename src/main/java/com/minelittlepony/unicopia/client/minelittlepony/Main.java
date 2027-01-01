@@ -65,10 +65,10 @@ public class Main extends MineLPDelegate implements ClientModInitializer {
     public void onInitializeClient() {
         INSTANCE = this;
 
-        PonyForm.register(Unicopia.id("seapony"), PonyPosture::hasSeaponyForm, (context, slimArms) -> new AquaticPlayerPonyRenderer(context, slimArms, DefaultPonySkinHelper.SEAPONY_SKIN_TYPE_ID, entity -> {
+        PonyForm.register(Unicopia.id("seapony"), PonyPosture::hasSeaponyForm, (context, slimArms) -> new AquaticPlayerPonyRenderer<>(context, slimArms, DefaultPonySkinHelper.SEAPONY_SKIN_TYPE_ID, entity -> {
             return EquinePredicates.PLAYER_SEAPONY.test(entity);
         }));
-        PonyForm.register(Unicopia.id("nirik"), PonyPosture::hasNirikForm, (context, slimArms) -> new FormChangingPlayerPonyRenderer(context, slimArms, DefaultPonySkinHelper.NIRIK_SKIN_TYPE_ID, entity -> {
+        PonyForm.register(Unicopia.id("nirik"), PonyPosture::hasNirikForm, (context, slimArms) -> new FormChangingPlayerPonyRenderer<>(context, slimArms, DefaultPonySkinHelper.NIRIK_SKIN_TYPE_ID, entity -> {
             return EquinePredicates.PLAYER_KIRIN.test(entity) && EquinePredicates.RAGING.test(entity);
         }));
 

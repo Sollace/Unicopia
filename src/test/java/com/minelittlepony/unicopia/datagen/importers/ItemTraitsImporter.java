@@ -98,9 +98,8 @@ public class ItemTraitsImporter implements DataImportProvider.DataImporter {
         if (id.getNamespace().equals(Unicopia.DEFAULT_NAMESPACE)) {
             if (referenceExists(FarmersDelightContent.class, fieldName)) {
                 return "FarmersDelightContent." + fieldName;
-            } else {
-                Datagen.LOGGER.warn("No content defined for farmer'd delight entry: ItemConvertible " + fieldName);
             }
+            Datagen.LOGGER.warn("No content defined for farmer'd delight entry: ItemConvertible " + fieldName);
         }
 
         return createIdentifierReference(id);
@@ -124,9 +123,8 @@ public class ItemTraitsImporter implements DataImportProvider.DataImporter {
         if (id.getNamespace().equals(Unicopia.DEFAULT_NAMESPACE)) {
             if (referenceExists(FarmersDelightContent.class, fieldName)) {
                 return "FarmersDelightContent." + fieldName;
-            } else {
-                Datagen.LOGGER.warn("No content defined for farmer'd delight entry: TagKey<Item> " + fieldName);
             }
+            Datagen.LOGGER.warn("No content defined for farmer'd delight entry: TagKey<Item> " + fieldName);
         }
 
         return String.format("TagKey.of(RegistryKeys.ITEM, %s)", createIdentifierReference(id));
