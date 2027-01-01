@@ -48,7 +48,7 @@ public class UItemTagProvider extends FabricTagProvider.ItemTagProvider {
     public UItemTagProvider(FabricDataOutput output, CompletableFuture<RegistryWrapper.WrapperLookup> registriesFuture, UBlockTagProvider blockTagProvider) {
         super(output, registriesFuture, blockTagProvider);
         this.blockTagProvider = blockTagProvider;
-        this.tagRegistry = new DatagenItemTagsRegistry(output, getTagLookupFuture());
+        this.tagRegistry = new DatagenItemTagsRegistry(getTagLookupFuture());
     }
 
     public DatagenItemTagsRegistry getTagRegistry() {

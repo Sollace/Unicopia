@@ -78,7 +78,7 @@ public class CastCommand {
             );
     }
 
-    private static Optional<SpellTraits> getTraits(CommandContext<ServerCommandSource> source) throws CommandSyntaxException {
+    private static Optional<SpellTraits> getTraits(CommandContext<ServerCommandSource> source) {
         return Optional.of(TraitsArgumentType.getSpellTraits(source, "traits"));
     }
 

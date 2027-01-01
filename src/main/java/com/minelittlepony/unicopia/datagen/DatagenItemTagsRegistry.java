@@ -17,7 +17,6 @@ import com.minelittlepony.unicopia.Debug;
 import com.minelittlepony.unicopia.Unicopia;
 import com.minelittlepony.unicopia.util.Untyped;
 
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
 import net.fabricmc.fabric.impl.datagen.ForcedTagEntry;
 import net.fabricmc.fabric.impl.resource.loader.ModResourcePackUtil;
 import net.minecraft.data.tag.TagProvider.TagLookup;
@@ -42,7 +41,7 @@ public class DatagenItemTagsRegistry {
 
     private final Map<Identifier, TagBuilder> builders = new HashMap<>();
 
-    public DatagenItemTagsRegistry(FabricDataOutput output, CompletableFuture<TagLookup<Item>> downstreamFuture) {
+    public DatagenItemTagsRegistry(CompletableFuture<TagLookup<Item>> downstreamFuture) {
         this.resolutionFuture = downstreamFuture;
     }
 
