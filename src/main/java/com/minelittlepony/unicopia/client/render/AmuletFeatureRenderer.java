@@ -48,7 +48,7 @@ public class AmuletFeatureRenderer<E extends LivingEntity> implements AccessoryF
         if (!stack.isEmpty()) {
             Identifier texture = textures.computeIfAbsent(Registries.ITEM.getId(stack.getItem()), id -> id.withPath(p -> "textures/models/armor/" + p + ".png"));
 
-            VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(texture), false);
+            VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(texture), stack.hasGlint());
 
             if (context.getModel() instanceof BipedEntityModel) {
                 model.setAngles(entity, context.getModel());
