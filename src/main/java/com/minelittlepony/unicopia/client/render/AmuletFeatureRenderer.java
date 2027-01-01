@@ -47,7 +47,7 @@ public class AmuletFeatureRenderer<E extends BipedEntityRenderState> implements 
         if (!casterState.amulet.empty) {
             Identifier texture = textures.computeIfAbsent(casterState.amulet.key, key -> key.getValue().withPath(p -> "textures/models/armor/" + p + ".png"));
 
-            VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(texture), false);
+            VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(texture), casterState.amulet.hasGlint);
 
             model.getRootPart().resetTransform();
             if (context.getModel() instanceof BipedEntityModel) {
