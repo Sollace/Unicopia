@@ -43,7 +43,7 @@ public class CarryAbility implements Ability<Hit> {
         return Hit.INSTANCE;
     }
 
-    protected LivingEntity findRider(PlayerEntity player, World w) {
+    protected LivingEntity findRider(PlayerEntity player, World world) {
         return TraceHelper.<LivingEntity>findEntity(player, 10, 1, hit -> {
             return EquinePredicates.VALID_LIVING_AND_NOT_MAGIC_IMMUNE.test(hit) && !player.isConnectedThroughVehicle(hit);
         }).orElse(null);

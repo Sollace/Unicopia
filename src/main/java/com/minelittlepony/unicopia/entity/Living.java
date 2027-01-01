@@ -404,14 +404,12 @@ public abstract class Living<T extends LivingEntity> implements Equine<T>, Caste
             BreaksIntoItemComponent afterBroken = glasses.stack().get(UDataComponentTypes.ITEM_AFTER_BREAKING);
 
             if (afterBroken != null && magical.isIn(afterBroken.damageType())) {
-                if (afterBroken != null) {
-                    afterBroken.getItemAfterBreaking().ifPresent(b -> {
-                        glasses.set(glasses.stack().withItem(b));
-                        afterBroken.getBreakingSound().ifPresent(sound -> {
-                            playSound(sound, 1, 1);
-                        });
+                afterBroken.getItemAfterBreaking().ifPresent(b -> {
+                    glasses.set(glasses.stack().withItem(b));
+                    afterBroken.getBreakingSound().ifPresent(sound -> {
+                        playSound(sound, 1, 1);
                     });
-                }
+                });
             }
         }
 

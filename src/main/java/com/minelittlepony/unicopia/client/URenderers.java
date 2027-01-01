@@ -173,12 +173,11 @@ public interface URenderers {
         ModelPredicateProviderRegistry.register(UItems.BAITED_FISHING_ROD, Identifier.ofVanilla("cast"), (stack, world, entity, seed) -> {
             if (entity == null) {
                 return 0;
-            } else {
-                boolean main = entity.getMainHandStack() == stack;
-                boolean offhand = entity.getOffHandStack() == stack && !(entity.getMainHandStack().getItem() instanceof FishingRodItem);
-
-                return (main || offhand) && entity instanceof PlayerEntity p && p.fishHook != null ? 1 : 0;
             }
+            boolean main = entity.getMainHandStack() == stack;
+            boolean offhand = entity.getOffHandStack() == stack && !(entity.getMainHandStack().getItem() instanceof FishingRodItem);
+
+            return (main || offhand) && entity instanceof PlayerEntity p && p.fishHook != null ? 1 : 0;
         });
 
         ColorProviderRegistry.BLOCK.register(URenderers::getTintedBlockColor, TintedBlock.REGISTRY.stream().toArray(Block[]::new));

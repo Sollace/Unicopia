@@ -30,7 +30,7 @@ import net.minecraft.registry.RegistryWrapper.WrapperLookup;
  *
  * @param <T> The owning entity
  */
-class MultiSpellSlot implements SpellSlots, NbtSerialisable {
+class MultiSpellSlot implements SpellSlots {
     private final Caster<?> owner;
     private final ObjectTracker<Entry<Spell>> tracker;
 

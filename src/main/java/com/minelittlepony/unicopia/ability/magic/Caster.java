@@ -36,7 +36,6 @@ public interface Caster<E extends Entity> extends
         Affine,
         ParticleSource<E>,
         SoundEmitter<E>,
-        EntityConvertable<E>,
         UDamageSources {
 
     Physics getPhysics();

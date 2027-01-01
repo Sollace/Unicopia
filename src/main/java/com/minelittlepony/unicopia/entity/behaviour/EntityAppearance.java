@@ -152,7 +152,7 @@ public class EntityAppearance implements NbtSerialisable, PlayerDimensions.Provi
 
         entity = InteractionManager.getInstance().createPlayer(source.asEntity(), profile);
         entity.setCustomName(source.asEntity().getName());
-        ((PlayerEntity)entity).readNbt(nbt.getCompound("playerNbt"));
+        entity.readNbt(nbt.getCompound("playerNbt"));
         if (nbt.contains("playerVisibleParts", NbtElement.BYTE_TYPE)) {
             entity.getDataTracker().set(Disguise.PlayerAccess.getModelBitFlag(), nbt.getByte("playerVisibleParts"));
         }

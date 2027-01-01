@@ -7,8 +7,6 @@ import org.jetbrains.annotations.Nullable;
 
 import com.minelittlepony.unicopia.ability.magic.spell.Spell;
 import com.minelittlepony.unicopia.network.track.Trackable;
-import com.minelittlepony.unicopia.util.serialization.NbtSerialisable;
-
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
 
@@ -17,7 +15,7 @@ import net.minecraft.registry.RegistryWrapper.WrapperLookup;
  *
  * @param <T> The owning entity
  */
-class SingleSpellSlot implements SpellSlots, NbtSerialisable {
+class SingleSpellSlot implements SpellSlots {
     private final Caster<?> owner;
     private final MultiSpellSlot.Entry<Spell> entry;
 

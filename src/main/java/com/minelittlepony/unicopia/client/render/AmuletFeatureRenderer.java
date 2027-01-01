@@ -50,9 +50,7 @@ public class AmuletFeatureRenderer<E extends LivingEntity> implements AccessoryF
 
             VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(renderContext, RenderLayer.getArmorCutoutNoCull(texture), stack.hasGlint());
 
-            if (context.getModel() instanceof BipedEntityModel) {
-                model.setAngles(entity, context.getModel());
-            }
+            model.setAngles(entity, context.getModel());
             model.render(matrices, consumer, lightUv, OverlayTexture.DEFAULT_UV, Colors.WHITE);
         }
     }

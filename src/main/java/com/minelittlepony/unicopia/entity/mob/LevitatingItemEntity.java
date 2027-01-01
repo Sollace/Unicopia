@@ -375,12 +375,12 @@ public class LevitatingItemEntity extends TrapEntity implements Owned<PlayerEnti
         if (master == null) {
             setInvisible(true);
             return;
-        } else {
-            setInvisible(false);
+        }
 
-            if (master.isDead()) {
-                kill();
-            }
+        setInvisible(false);
+
+        if (master.isDead()) {
+            kill();
         }
 
         calculateDimensions();

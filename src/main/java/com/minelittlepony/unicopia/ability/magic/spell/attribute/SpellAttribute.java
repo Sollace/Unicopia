@@ -101,7 +101,7 @@ public record SpellAttribute<T> (
         });
     }
 
-    public static <T extends Enum<T>> SpellAttribute<T> createEnumerated(SpellAttributeType id, Trait trait, Float2ObjectFunction<T> valueGetter) {
+    public static <T extends Enum<T>> SpellAttribute<T> createEnumerated(SpellAttributeType id, Trait trait, Float2ObjectFunction<@NotNull T> valueGetter) {
         return createEnumerated(id, trait, (traits, value) -> valueGetter.get(value.floatValue()));
     }
 
@@ -114,6 +114,7 @@ public record SpellAttribute<T> (
                 int max = t.getClass().getEnumConstants().length;
                 tooltip.add(Text.translatable(" %s (%s/%s)", cache.apply(t), Text.literal("" + (t.ordinal() + 1)).formatted(Formatting.LIGHT_PURPLE), max).formatted(Formatting.DARK_PURPLE));
             }
+
             float difference = type.relativeTraits().get(trait);
             if (difference != 0) {
                 tooltip.add(AttributeFormat.formatTraitDifference(trait, difference));

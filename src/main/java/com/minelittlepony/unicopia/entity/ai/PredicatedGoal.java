@@ -79,11 +79,7 @@ public class PredicatedGoal extends Goal {
 
     @Override
     public boolean equals(@Nullable Object o) {
-        if (this == o) {
-            return true;
-        } else {
-            return o != null && getClass() == o.getClass() ? goal.equals(((PredicatedGoal)o).goal) : false;
-        }
+        return this == o || o != null && getClass() == o.getClass() && goal.equals(((PredicatedGoal)o).goal);
     }
 
     @Override

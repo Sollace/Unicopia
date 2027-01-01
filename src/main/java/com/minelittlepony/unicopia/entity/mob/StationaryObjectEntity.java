@@ -13,7 +13,7 @@ import net.minecraft.nbt.NbtElement;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
-import static net.minecraft.entity.data.DataTracker.Builder;;
+import static net.minecraft.entity.data.DataTracker.Builder;
 
 public abstract class StationaryObjectEntity extends Entity implements UDamageSources, MagicImmune {
     private static final TrackedData<Float> HEALTH = DataTracker.registerData(StationaryObjectEntity.class, TrackedDataHandlerRegistry.FLOAT);
