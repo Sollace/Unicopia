@@ -35,6 +35,6 @@ public interface SoundEmitter<E extends Entity> extends EntityConvertable<E> {
     }
 
     static float getRandomPitch(Random rng) {
-        return (float)rng.nextTriangular(0.5F, 0.2F);
+        return rng.nextTriangular(0.5F, 0.2F);
     }
 }

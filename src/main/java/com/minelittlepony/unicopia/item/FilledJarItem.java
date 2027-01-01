@@ -45,11 +45,11 @@ public class FilledJarItem extends ProjectileItem implements ProjectileDelegate.
     public void onImpact(MagicProjectileEntity projectile, EntityHitResult hit) {
         Entity entity = hit.getEntity();
 
-        if (!entity.isAttackable() || !(projectile instanceof FlyingItemEntity)) {
+        if (!entity.isAttackable() || !(projectile instanceof FlyingItemEntity fie)) {
             return;
         }
 
-        ItemStack stack = Appearance.upwrapAppearance(((FlyingItemEntity)projectile).getStack());
+        ItemStack stack = Appearance.upwrapAppearance(fie.getStack());
 
         boolean onFire = false;
 

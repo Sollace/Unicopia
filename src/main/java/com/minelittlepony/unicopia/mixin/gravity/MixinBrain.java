@@ -17,14 +17,14 @@ import net.minecraft.server.world.ServerWorld;
 abstract class MixinBrain<E extends LivingEntity> {
 
     @Inject(method = "tick", at = @At("HEAD"))
-    public void beforeTickAi(ServerWorld world, E entity, CallbackInfo into) {
+    public void beforeTickAi(ServerWorld world, E entity, CallbackInfo info) {
         if (Equine.cast(entity) instanceof Physics.Source s && s.getPhysics().isGravityNegative()) {
             ((RotatedView)world).pushRotation((int)(entity.getY() + entity.getHeight() * 0.5F));
         }
     }
 
     @Inject(method = "tick", at = @At("RETURN"))
-    public void afterTickAi(ServerWorld world, E entity, CallbackInfo into) {
+    public void afterTickAi(ServerWorld world, E entity, CallbackInfo info) {
         ((RotatedView)world).popRotation();
     }
 }

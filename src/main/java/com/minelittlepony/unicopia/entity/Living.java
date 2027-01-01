@@ -80,7 +80,7 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
-public abstract class Living<T extends LivingEntity> extends BaseEquine<T> implements Caster<T>, AttributeContainer, Physics.Source {
+public abstract class Living<T extends LivingEntity> extends BaseEquine<T> implements Caster<T>, AttributeContainer {
     private final SpellInventory spells;
 
     private final Interactable sneakingHeuristic;
