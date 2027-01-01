@@ -27,7 +27,7 @@ public class FirstPersonRendererOverrides {
     @SuppressWarnings("unchecked")
     public boolean beforeRenderHands(ArmRenderer sender, float tickDelta, MatrixStack matrices, VertexConsumerProvider.Immediate vertexConsumers, ClientPlayerEntity player, int light) {
         var root = AccessoryFeatureRenderer.FeatureRoot.of(player);
-        var state = ((EntityRenderer<PlayerEntity, BipedEntityRenderState>)root).getAndUpdateRenderState(player, tickDelta);
+        var state = root == null ? null : ((EntityRenderer<PlayerEntity, BipedEntityRenderState>)root).getAndUpdateRenderState(player, tickDelta);
         boolean cancelled = root != null && ((AccessoryFeatureRenderer<BipedEntityRenderState, ?>)root.getAccessories()).beforeRenderArms(sender, matrices, vertexConsumers, state, light);
 
         if (cancelled) {
